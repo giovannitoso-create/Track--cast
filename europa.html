@@ -205,33 +205,50 @@ document.querySelector('.logo svg g').innerHTML=Array.from({length:12},(_,i)=>{c
 // ---- dati ----
 const fmt=(v,d=0)=>v==null||!isFinite(v)?'—':Number(v).toLocaleString(LANG==='en'?'en-GB':'it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
 async function getJ(u,ms=12000){const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json();}finally{clearTimeout(tm);}}
-async function locate(){const cache=store.get('tc_eu_pos',{});const todo=[];T.forEach(x=>{const c=cache[x.id];if(c){x.lat=c.lat;x.lon=c.lon;x.osm=c.src==='osm';}else todo.push(x);});
+async function locate(){const cache=store.get('tc_eu_pos',{});const todo=[];T.forEach(x=>{const c=cache[x.id];if(c){x.lat=c.lat;x.lon=c.lon;x.osm=(c.src==='osm'&&c.v===2)||c.src==='manuale';x.man=c.src==='manuale';}else todo.push(x);});
   for(let i=0;i<todo.length;i+=6){await Promise.all(todo.slice(i,i+6).map(async x=>{try{const j=await getJ(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(x.town)}&count=3&language=it&countryCode=${x.cc}`,8000);const r=(j.results||[])[0];if(r){x.lat=r.latitude;x.lon=r.longitude;cache[x.id]={lat:x.lat,lon:x.lon,src:'comune'};}}catch(e){}}));}
   store.set('tc_eu_pos',cache);snapTracks(cache).catch(()=>{});}
 // ---- posizione precisa: come per le piste italiane, il punto va sul tracciato vero (OpenStreetMap), non sul centro del paese ----
 const GEN=/^(kart(ing|bahn|baan|circuit|odrom|odromo|ódromo)?|circuit[oe]?|circuit|internacional|international|de|du|des|del|la|le|el|do|da|park|ring|track|raceway|center|centre|racing|pista|the)$/;
 const toks=n=>norm(n).replace(/[^a-z0-9 ]+/g,' ').split(' ').filter(w=>w.length>2&&!GEN.test(w));
 function simplify(ll,max){if(ll.length<=max)return ll;const k=Math.ceil(ll.length/max);return ll.filter((_,i)=>i%k===0||i===ll.length-1);}
+// Come per l'Italia: una sola richiesta leggera per nazione con TUTTE le piste di kart mappate (OpenStreetMap),
+// poi ogni pista va sul kartodromo con lo stesso nome vicino al paese, o sull'unico kartodromo vicino. Rinnovo ogni 30 giorni.
+async function kfix(cc){const k='tc_eu_kfix_'+cc,c=store.get(k,null);if(c&&Date.now()-c.at<30*864e5)return c.els;
+  const q=`[out:json][timeout:90];area["ISO3166-1"="${cc}"][admin_level=2]->.a;(nwr["sport"="karting"](area.a);way["highway"="raceway"]["name"~"[Kk]art|[Kk]arting"](area.a););out center tags;`;
+  const j=await ovp(q);const els=(j.elements||[]).map(e=>{const tg=e.tags||{},la=e.center?e.center.lat:e.lat,lo=e.center?e.center.lon:e.lon;return la==null?null:[+la.toFixed(6),+lo.toFixed(6),tg.name||'',tg.highway==='raceway'?1:0,tg.indoor==='yes'||tg.building?1:0];}).filter(Boolean);
+  store.set(k,{at:Date.now(),els});return els;}
+const SNAP={ok:0,tot:0,busy:false};
 async function snapTracks(cache){const G=store.get('tc_eu_geo',{});T.forEach(x=>{if(G[x.id])x.geo=G[x.id];});
-  const todo=T.filter(x=>x.cur&&!x.osmT&&x.lat!=null&&(cache[x.id]||{}).src!=='osm'&&!((cache[x.id]||{}).miss>Date.now()));if(!todo.length)return;
-  const R=9000;
-  for(let i=0;i<todo.length;i+=12){const part=todo.slice(i,i+12);
-    const q='[out:json][timeout:90];('+part.map(x=>`way["highway"="raceway"](around:${R},${x.lat},${x.lon});nw["sport"="karting"](around:${R},${x.lat},${x.lon});`).join('')+');out tags geom;';
-    let j;try{j=await ovp(q);}catch(e){continue;}
-    const els=(j.elements||[]).map(e=>{const tg=e.tags||{};let ll=e.geometry?e.geometry.map(g=>[g.lat,g.lon]):[[e.lat,e.lon]];ll=ll.filter(p=>p[0]!=null);if(!ll.length)return null;
-      const c=[ll.reduce((a,p)=>a+p[0],0)/ll.length,ll.reduce((a,p)=>a+p[1],0)/ll.length];const line=tg.highway==='raceway'&&tg.area!=='yes';
-      return{tg,ll,c,line,kart:tg.sport==='karting'||/kart/i.test(tg.name||''),nm:toks(tg.name||'')};}).filter(Boolean);
-    for(const x of part){const my=[...new Set(toks(x.name+' '+(x.alt||'')))];
-      const cand=els.map(e=>{const d=hav(x.lat,x.lon,e.c[0],e.c[1]);const nm=my.filter(w=>e.nm.includes(w)).length;return{e,d,nm};}).filter(o=>o.d<=R/1000&&(o.nm>0||o.e.kart));
-      if(!cand.length){cache[x.id]={...(cache[x.id]||{}),miss:Date.now()+3*864e5};continue;}
-      cand.sort((a,b)=>(b.nm-a.nm)||((b.e.kart?1:0)-(a.e.kart?1:0))||(a.d-b.d));const best=cand[0].e;
-      // il tracciato: le linee "raceway" entro 600 m dal punto scelto, pesate sulla lunghezza (come in Italia)
-      const grp=els.filter(e=>e.line&&hav(best.c[0],best.c[1],e.c[0],e.c[1])<0.6);let c=best.c;
-      if(grp.length){let sx=0,sy=0,sw=0;grp.forEach(g=>{let w=0;for(let k=1;k<g.ll.length;k++)w+=hav(g.ll[k-1][0],g.ll[k-1][1],g.ll[k][0],g.ll[k][1]);w=w||0.01;sx+=g.c[0]*w;sy+=g.c[1]*w;sw+=w;});c=[sx/sw,sy/sw];
-        x.geo=grp.map(g=>simplify(g.ll,250).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]));G[x.id]=x.geo;}
-      else if(best.ll.length>2){x.geo=[simplify(best.ll,250).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)])];G[x.id]=x.geo;}
-      x.lat=c[0];x.lon=c[1];x.osm=true;x.moved=true;cache[x.id]={lat:x.lat,lon:x.lon,src:'osm'};}
-    store.set('tc_eu_pos',cache);store.set('tc_eu_geo',G);const mv=part.filter(x=>x.moved);mv.forEach(x=>x.moved=false);if(mv.length)try{await weatherChunk(mv);}catch(e){}render();}}
+  const todo=T.filter(x=>x.cur&&!x.osmT&&x.lat!=null&&!((cache[x.id]||{}).src==='osm'&&(cache[x.id]||{}).v===2)&&(cache[x.id]||{}).src!=='manuale');
+  SNAP.tot=T.filter(x=>x.cur&&!x.osmT).length;SNAP.ok=T.filter(x=>x.cur&&!x.osmT&&x.osm).length;if(!todo.length)return;SNAP.busy=true;try{render();}catch(e){}
+  const ccs=[...new Set(todo.map(x=>x.cc))];
+  for(const cc of ccs){let els;try{els=await kfix(cc);}catch(e){continue;}const mv=[];
+    for(const x of todo.filter(y=>y.cc===cc)){const my=[...new Set(toks(x.name+' '+(x.alt||'')))],tw=toks(x.town);
+      const cand=els.filter(e=>!e[4]).map(e=>{const d=hav(x.lat,x.lon,e[0],e[1]),et=toks(e[2]);return{e,d,nm:my.filter(w=>et.includes(w)).length,tw:tw.filter(w=>et.includes(w)).length};});
+      // 1) stesso nome entro 30 km  2) nome del paese nel nome della pista entro 15 km  3) l'unico kartodromo entro 8 km
+      let best=cand.filter(o=>o.nm>0&&o.d<30).sort((a,b)=>(b.nm-a.nm)||(a.d-b.d))[0]||cand.filter(o=>o.tw>0&&o.d<15).sort((a,b)=>a.d-b.d)[0];
+      if(!best){const near=cand.filter(o=>o.d<8).sort((a,b)=>a.d-b.d);if(near.length&&(near.length===1||near[1].d-near[0].d>2))best=near[0];}
+      if(!best)continue;
+      // più elementi della stessa pista (area + linee): centro di quelli entro 500 m
+      const grp=cand.filter(o=>hav(best.e[0],best.e[1],o.e[0],o.e[1])<0.5);const la=grp.reduce((a,o)=>a+o.e[0],0)/grp.length,lo=grp.reduce((a,o)=>a+o.e[1],0)/grp.length;
+      x.lat=la;x.lon=lo;x.osm=true;x.geo=null;delete G[x.id];cache[x.id]={lat:la,lon:lo,src:'osm',v:2};mv.push(x);}
+    store.set('tc_eu_pos',cache);store.set('tc_eu_geo',G);SNAP.ok=T.filter(x=>x.cur&&!x.osmT&&x.osm).length;if(mv.length){try{await weatherChunk(mv);}catch(e){}}try{render();}catch(e){}}
+  SNAP.busy=false;try{render();}catch(e){}}
+// tracciato preciso quando ingrandisci una pista (come la scheda italiana): linee "raceway" vicine, centro pesato sulla lunghezza
+async function trackGeo(x){if(x.geo||x._gq||x.lat==null)return;x._gq=1;const G=store.get('tc_eu_geo',{});
+  try{const j=await ovp(`[out:json][timeout:25];(way["highway"="raceway"](around:1500,${x.lat},${x.lon});way["sport"="karting"](around:1500,${x.lat},${x.lon}););out tags geom;`);
+    const ls=(j.elements||[]).filter(e=>e.geometry).map(e=>{const ll=e.geometry.map(g=>[g.lat,g.lon]),tg=e.tags||{};let w=0;for(let k=1;k<ll.length;k++)w+=hav(ll[k-1][0],ll[k-1][1],ll[k][0],ll[k][1]);
+      return{ll,w,line:tg.highway==='raceway'&&tg.area!=='yes',c:[ll.reduce((a,p)=>a+p[0],0)/ll.length,ll.reduce((a,p)=>a+p[1],0)/ll.length],kart:tg.sport==='karting'||/kart/i.test(tg.name||'')};});
+    // le linee del kartodromo più vicino (non i circuiti per auto: niente linee oltre 3 km di sviluppo)
+    const lines=ls.filter(o=>o.line&&o.w<3).sort((a,b)=>((b.kart?1:0)-(a.kart?1:0))||(hav(x.lat,x.lon,a.c[0],a.c[1])-hav(x.lat,x.lon,b.c[0],b.c[1])));
+    const area=ls.filter(o=>!o.line&&o.kart).sort((a,b)=>hav(x.lat,x.lon,a.c[0],a.c[1])-hav(x.lat,x.lon,b.c[0],b.c[1]))[0];
+    let grp=[];if(lines.length){const b=lines[0];grp=lines.filter(o=>hav(b.c[0],b.c[1],o.c[0],o.c[1])<0.6);}
+    const shp=grp.length?grp.map(o=>o.ll):area?[area.ll]:[];if(!shp.length)return;
+    x.geo=shp.map(ll=>simplify(ll,250).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]));G[x.id]=x.geo;store.set('tc_eu_geo',G);
+    if(grp.length&&(store.get('tc_eu_pos',{})[x.id]||{}).src!=='manuale'){let sx=0,sy=0,sw=0;grp.forEach(o=>{const w=o.w||0.01;sx+=o.c[0]*w;sy+=o.c[1]*w;sw+=w;});const c=[sx/sw,sy/sw];
+      if(hav(x.lat,x.lon,c[0],c[1])<3){x.lat=c[0];x.lon=c[1];x.osm=true;const P=store.get('tc_eu_pos',{});P[x.id]={lat:c[0],lon:c[1],src:'osm',v:2};store.set('tc_eu_pos',P);}}
+    drawMap();}catch(e){x._gq=0;}}
 async function weather(only){const L=(only||T).filter(x=>x.lat!=null&&(!only||!x.w));if(!L.length){if(!only)throw new Error('no pos');return;}
   for(let i=0;i<L.length;i+=80){await weatherChunk(L.slice(i,i+80));}}
 async function weatherChunk(L){
@@ -308,13 +325,16 @@ function initMap(){if(map)return;if(!(window.L&&L.map)&&!window.__leafFail){if(!
   mb.onclick=e=>{const x=e.target.closest('button');if(x)setBase(x.dataset.b);};['click','dblclick','mousedown','touchstart','wheel'].forEach(ev=>mb.addEventListener(ev,e=>e.stopPropagation()));$('map').appendChild(mb);
   setBase(store.get('tc_eu_base','sat'));
   lay=L.layerGroup().addTo(map);const fix=()=>{try{map.invalidateSize();}catch(e){}};[100,400,1200,3000].forEach(ms=>setTimeout(fix,ms));addEventListener('resize',fix);addEventListener('load',fix);if(window.ResizeObserver)new ResizeObserver(fix).observe($('map'));}catch(e){map=null;$('map').innerHTML='<div class="sub" style="padding:20px">🗺️ '+(LANG==='en'?'Map not available right now (map library did not load): use the table below and reload the page.':'Mappa non disponibile ora (la libreria della mappa non si è caricata): usa la tabella qui sotto e ricarica la pagina.')+'</div>';$('map').style.height='auto';}}
-function zoomTo(x){if(!map||x.lat==null)return;const z=Math.max(map.getZoom(),x.geo?16:14);try{map.flyTo?map.flyTo([x.lat,x.lon],z,{duration:.8}):map.setView([x.lat,x.lon],z);}catch(e){map.setView([x.lat,x.lon],z);}}
-let trk=null;function drawTrk(){if(!map||!window.L)return;try{if(!trk){trk=L.layerGroup();map.on('zoomend',drawTrk);}trk.clearLayers();const z=map.getZoom();
+function zoomTo(x){if(!map||x.lat==null)return;const z=Math.max(map.getZoom(),15);if(!x.geo)trackGeo(x).then(()=>{if(x.geo&&map.getZoom()>=14)try{map.setView([x.lat,x.lon],16);}catch(e){}});try{map.flyTo?map.flyTo([x.lat,x.lon],z,{duration:.8}):map.setView([x.lat,x.lon],z);}catch(e){map.setView([x.lat,x.lon],z);}}
+let FIX=null;function fixPos(x){FIX=x;toast(LANG==='en'?'Tap the exact spot of the track on the map':'Tocca sulla mappa il punto esatto della pista');try{map.closePopup();}catch(e){}$('map').style.cursor='crosshair';zoomTo(x);}
+function fixClick(e){if(!FIX)return;const x=FIX;FIX=null;$('map').style.cursor='';x.lat=e.latlng.lat;x.lon=e.latlng.lng;x.osm=true;x.man=true;x.geo=null;x._gq=0;const P=store.get('tc_eu_pos',{});P[x.id]={lat:x.lat,lon:x.lon,src:'manuale'};store.set('tc_eu_pos',P);
+  const G=store.get('tc_eu_geo',{});delete G[x.id];store.set('tc_eu_geo',G);toast(LANG==='en'?'Position saved':'Posizione salvata');weatherChunk([x]).catch(()=>{}).then(render);trackGeo(x);}
+let trk=null;function drawTrk(){if(!map||!window.L)return;try{if(!trk){trk=L.layerGroup();map.on('zoomend',drawTrk);map.on('click',fixClick);}trk.clearLayers();const z=map.getZoom();
   if(z>=12){T.forEach(x=>{if(x.geo)x.geo.forEach(ll=>L.polyline(ll,{color:'#ff3b30',weight:4,opacity:.95}).addTo(trk));});if(!map.hasLayer(trk))trk.addTo(map);}else if(map.hasLayer(trk))map.removeLayer(trk);}catch(e){}}
 function drawMap(){if(!map)return;drawTrk();try{lay.clearLayers();T.forEach(x=>{if(x.lat==null||(ST.fia&&!x.fia))return;const s=stat(x);const c=s?COL[s.k]:'#93a1b8';
   if(!OSM.indoor&&x.indoor)return;const ic=L.divIcon({className:'',html:x.osmT?`<div class="mk"><b style="background:${c};font-size:10px;padding:1px 4px;opacity:.9">${s?fmt(s.ta)+'°':'·'}</b><i></i></div>`:`<div class="mk${x.fia?' fia':''}"><b style="background:${c}">${x.fia?'🏁 ':''}${s?fmt(s.ta)+'°':'·'}</b><i></i></div>`,iconSize:[0,0]});
-  const mk=L.marker([x.lat,x.lon],{icon:ic,title:x.name,zIndexOffset:x.fia?500:0}).addTo(lay);mk.on('click',()=>zoomTo(x));mk.bindPopup(`<b>${esc(x.name)}</b>${x.fia?`<br><span style="color:#ffcc33">${fiaTxt(x.fia)}</span>`:''}<br>${esc(x.town)} · ${CC[x.cc][0]}<br>${s?`${t('air')} ${fmt(s.ta)}° · ${t('p3')} ${s.p3}% · ${t('wind')} ${fmt(s.ws)} km/h<br>`:''}<a href="#" data-open="${x.id}">${t('open')} →</a> · <a href="#" data-add="${x.id}">${t('add')}</a>${x.geo?` · <a href="#" data-zoom="${x.id}">🔍 ${LANG==='en'?'Show track':'Vedi tracciato'}</a>`:''}<br><a href="${gmURL(x)}" target="_blank" rel="noopener">📍 Google Maps</a>`);});}catch(e){}}
-document.addEventListener('click',e=>{const zm=e.target.closest('[data-zoom]');if(zm){e.preventDefault();const x=T.find(y=>y.id===zm.dataset.zoom);if(x&&map){zoomTo(x);$('map').scrollIntoView({behavior:'smooth',block:'center'});}return;}const o=e.target.closest('[data-open]'),a=e.target.closest('[data-add]');if(o){e.preventDefault();openTrack(o.dataset.open);}if(a){e.preventDefault();addCmp(a.dataset.add);}});
+  const mk=L.marker([x.lat,x.lon],{icon:ic,title:x.name,zIndexOffset:x.fia?500:0}).addTo(lay);mk.on('click',()=>zoomTo(x));mk.bindPopup(`<b>${esc(x.name)}</b>${x.fia?`<br><span style="color:#ffcc33">${fiaTxt(x.fia)}</span>`:''}<br>${esc(x.town)} · ${CC[x.cc][0]}<br>${s?`${t('air')} ${fmt(s.ta)}° · ${t('p3')} ${s.p3}% · ${t('wind')} ${fmt(s.ws)} km/h<br>`:''}<a href="#" data-open="${x.id}">${t('open')} →</a> · <a href="#" data-add="${x.id}">${t('add')}</a> · <a href="#" data-zoom="${x.id}">🔍 ${LANG==='en'?'Show track':'Vedi tracciato'}</a> · <a href="#" data-fix="${x.id}">📍 ${LANG==='en'?'Fix position':'Correggi posizione'}</a><br><a href="${gmURL(x)}" target="_blank" rel="noopener">📍 Google Maps</a>`);});}catch(e){}}
+document.addEventListener('click',e=>{const fx=e.target.closest('[data-fix]');if(fx){e.preventDefault();const x=T.find(y=>y.id===fx.dataset.fix);if(x)fixPos(x);return;}const zm=e.target.closest('[data-zoom]');if(zm){e.preventDefault();const x=T.find(y=>y.id===zm.dataset.zoom);if(x&&map){zoomTo(x);$('map').scrollIntoView({behavior:'smooth',block:'center'});}return;}const o=e.target.closest('[data-open]'),a=e.target.closest('[data-add]');if(o){e.preventDefault();openTrack(o.dataset.open);}if(a){e.preventDefault();addCmp(a.dataset.add);}});
 function trackURL(x){return (x.osmT||x.osm||x.newFia)&&x.lat!=null?`index.html?trk=${x.lat.toFixed(5)},${x.lon.toFixed(5)}&n=${encodeURIComponent(x.name)}&cc=${x.cc}`:'index.html?eu='+encodeURIComponent(x.id);}
 function openTrack(id){const x=T.find(y=>y.id===id);if(!x)return;const u=trackURL(x);$('sh-t').textContent=`${CC[x.cc][0]} ${x.name}`;$('sh-s').textContent=t('shSub');$('sh-full').href=u;$('sh-full').title=t('shFull');
   $('sh-if').src=u+(u.includes('?')?'&':'?')+'embed=1';$('sheet').classList.add('on');document.body.style.overflow='hidden';}
@@ -326,7 +346,7 @@ function addCmp(id){if(ST.cmp.includes(id)){ST.cmp=ST.cmp.filter(x=>x!==id);}els
 function spark(s){if(!s)return'';const W=240,H=70,T24=s.T24,R=s.R24,lo=Math.min(...T24),hi=Math.max(...T24),rg=Math.max(1,hi-lo),X=i=>i*(W-4)/(T24.length-1)+2,Y=v=>H-14-(H-22)*(v-lo)/rg,rm=Math.max(1,...R);
   return`<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${R.map((v,i)=>v>0?`<rect x="${X(i)-3}" y="${H-12-10*v/rm}" width="6" height="${10*v/rm}" fill="#3d8bff"/>`:'').join('')}<polyline fill="none" stroke="#ffcc33" stroke-width="2.4" points="${T24.map((v,i)=>`${X(i)},${Y(v)}`).join(' ')}"/><text x="2" y="10" fill="#93a1b8" font-size="10">${fmt(hi)}°</text><text x="2" y="${H-2}" fill="#93a1b8" font-size="10">${fmt(lo)}°</text></svg>`;}
 function renderOSM(nm){const b=$('osmbar');const n=T.filter(x=>x.osmT).length;
-  b.innerHTML=`<span>${OSM.busy?t('osmBusy'):n?`<b>${n}</b> ${t('osmDone')}`:t('osmHint')}</span>`+(ST.cc&&!OSM.done.has(ST.cc)?`<button class="open" id="osm1">${t('osmLoad')} ${CC[ST.cc][0]} ${nm(ST.cc)}</button>`:'')+(!ST.cc?`<button class="open" id="osmall" style="background:#22355c">${t('osmAll')}</button>`:'')+
+  b.innerHTML=`<span>📍 ${SNAP.busy?(LANG==='en'?'Placing tracks on their real layout… ':'Metto le piste sul tracciato vero… '):''}${SNAP.ok}/${SNAP.tot} ${LANG==='en'?'tracks on the real layout (OpenStreetMap)':'piste sul tracciato vero (OpenStreetMap)'}</span><span>${OSM.busy?t('osmBusy'):n?`<b>${n}</b> ${t('osmDone')}`:t('osmHint')}</span>`+(ST.cc&&!OSM.done.has(ST.cc)?`<button class="open" id="osm1">${t('osmLoad')} ${CC[ST.cc][0]} ${nm(ST.cc)}</button>`:'')+(!ST.cc?`<button class="open" id="osmall" style="background:#22355c">${t('osmAll')}</button>`:'')+
    `<label><input type="checkbox" id="osmin" ${OSM.indoor?'checked':''}> ${t('indoor')}</label>`;
   const go=async ccs=>{if(OSM.busy)return;OSM.busy=true;render();let fail=false;for(const c of ccs){if(OSM.done.has(c))continue;try{await loadOSM(c);OSM.done.add(c);store.set('tc_eu_osm_done',[...OSM.done]);render();}catch(e){fail=true;}}
     OSM.busy=false;try{await weather(T.filter(x=>x.osmT));}catch(e){}render();if(fail)toast(t('osmErr'));};
@@ -365,7 +385,7 @@ async function load(){render();renderCal();try{await locate();for(const c of OSM
 (()=>{const ap=()=>{document.body.classList.remove('light');};ap();})();
 document.getElementById('tcbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const el=document.querySelector(b.dataset.go);if(el){const y=el.getBoundingClientRect().top+scrollY-70;scrollTo({top:y,behavior:'smooth'});}});
 applyLang();initMap();load();
-const EU_VER='01/12/2026 11:00';
+const EU_VER='01/12/2026 11:30';
 (()=>{const f=document.createElement('div');f.id='euver';f.className='sub';f.style.cssText='text-align:center;font-size:12px;opacity:.7;padding:14px 0 24px';f.textContent=(LANG==='en'?'version ':'versione ')+EU_VER;document.body.appendChild(f);
   const chk=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const EU_VER='([^']*)'/);if(m&&m[1]!==EU_VER&&!window.__TC_DEMO){const k='tc_eu_rl_'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,1);location.reload();}}}).catch(()=>{});
   if(!window.__TC_DEMO){setTimeout(chk,1500);setInterval(chk,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});}})();
