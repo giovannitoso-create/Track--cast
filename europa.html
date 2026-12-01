@@ -29,7 +29,7 @@ h2{font:800 20px/1.15 var(--cond);letter-spacing:.04em;text-transform:uppercase;
 .sub{color:var(--ink3);font-size:13.5px}
 #map{height:520px;border-radius:14px;overflow:hidden;background:#0b1220;margin-top:10px}
 @media(max-width:600px){#map{height:380px}}
-.leaflet-container{background:#0b1220;font:inherit}#map.osmdark .leaflet-tile-pane{filter:invert(1) hue-rotate(195deg) brightness(.85) contrast(.9) saturate(.5)}
+.leaflet-container{background:#0b1220;font:inherit}#map{position:relative}#mbase{position:absolute;top:10px;right:10px;z-index:1000;display:flex;gap:4px;background:rgba(11,18,32,.85);padding:4px;border-radius:10px;border:1px solid #2a3a5c}#mbase button{background:transparent;color:#cfe0ff;border:0;border-radius:7px;padding:6px 9px;font:600 12.5px Inter,sans-serif;cursor:pointer}#mbase button.on{background:#ffcc33;color:#1a1300}
 .mk{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%)}
 .mk b{font:800 13px var(--mono);padding:3px 7px;border-radius:8px;color:#06101f;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 .mk i{width:2px;height:8px;background:rgba(255,255,255,.6)}
@@ -252,11 +252,20 @@ function renderCal(){const box=$('cal');if(!box)return;const today=new Date().to
 // ---- mappa ----
 let map=null,lay=null;
 function initMap(){if(map)return;if(!(window.L&&L.map)&&!window.__leafFail){if(!initMap._w){initMap._w=1;$('map').innerHTML='<div class="sub" style="padding:20px">🗺️ '+(LANG==='en'?'Loading map…':'Carico la mappa…')+'</div>';(window.__leafCB||[]).push(()=>{$('map').innerHTML='';initMap();drawMap();});}return;}try{if(!window.L||!L.map)throw 0;map=L.map('map',{zoomControl:true,attributionControl:true,worldCopyJump:false}).setView([49.5,8],4);
-  const tl=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:12,attribution:'© OpenStreetMap · © CARTO'}).addTo(map);let bad=0,sw=false;
-  tl.on('tileerror',()=>{if(sw||++bad<3)return;sw=true;map.removeLayer(tl);$('map').classList.add('osmdark');L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,attribution:'© OpenStreetMap'}).addTo(map);});lay=L.layerGroup().addTo(map);const fix=()=>{try{map.invalidateSize();}catch(e){}};[100,400,1200,3000].forEach(ms=>setTimeout(fix,ms));addEventListener('resize',fix);addEventListener('load',fix);if(window.ResizeObserver)new ResizeObserver(fix).observe($('map'));}catch(e){map=null;$('map').innerHTML='<div class="sub" style="padding:20px">🗺️ '+(LANG==='en'?'Map not available right now (map library did not load): use the table below and reload the page.':'Mappa non disponibile ora (la libreria della mappa non si è caricata): usa la tabella qui sotto e ricarica la pagina.')+'</div>';$('map').style.height='auto';}}
+  // basi senza chiave (Esri, come la mappa italiana): satellite con nomi (tipo Google), scura, stradale
+  const E='https://server.arcgisonline.com/ArcGIS/rest/services/',ea='Tiles © Esri — Esri, Maxar, Earthstar Geographics, GIS User Community';
+  const BASES={sat:[L.tileLayer(E+'World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:ea}),L.tileLayer(E+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:18})],
+    dark:[L.tileLayer(E+'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap'}),L.tileLayer(E+'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16})],
+    str:[L.tileLayer(E+'World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap'})]};
+  let cur=null;const setBase=k=>{if(!BASES[k])k='sat';if(cur)BASES[cur].forEach(l=>map.removeLayer(l));BASES[k].forEach(l=>l.addTo(map));cur=k;store.set('tc_eu_base',k);
+    document.querySelectorAll('#mbase button').forEach(x=>x.classList.toggle('on',x.dataset.b===k));};
+  const mb=document.createElement('div');mb.id='mbase';mb.innerHTML=[['sat','🛰️',LANG==='en'?'Satellite':'Satellite'],['dark','🌙',LANG==='en'?'Dark':'Scura'],['str','🛣️',LANG==='en'?'Streets':'Strade']].map(([k,i,n])=>`<button data-b="${k}" title="${n}">${i} ${n}</button>`).join('');
+  mb.onclick=e=>{const x=e.target.closest('button');if(x)setBase(x.dataset.b);};['click','dblclick','mousedown','touchstart','wheel'].forEach(ev=>mb.addEventListener(ev,e=>e.stopPropagation()));$('map').appendChild(mb);
+  setBase(store.get('tc_eu_base','sat'));
+  lay=L.layerGroup().addTo(map);const fix=()=>{try{map.invalidateSize();}catch(e){}};[100,400,1200,3000].forEach(ms=>setTimeout(fix,ms));addEventListener('resize',fix);addEventListener('load',fix);if(window.ResizeObserver)new ResizeObserver(fix).observe($('map'));}catch(e){map=null;$('map').innerHTML='<div class="sub" style="padding:20px">🗺️ '+(LANG==='en'?'Map not available right now (map library did not load): use the table below and reload the page.':'Mappa non disponibile ora (la libreria della mappa non si è caricata): usa la tabella qui sotto e ricarica la pagina.')+'</div>';$('map').style.height='auto';}}
 function drawMap(){if(!map)return;try{lay.clearLayers();T.forEach(x=>{if(x.lat==null)return;const s=stat(x);const c=s?COL[s.k]:'#93a1b8';
   if(!OSM.indoor&&x.indoor)return;const ic=L.divIcon({className:'',html:x.osmT?`<div class="mk"><b style="background:${c};font-size:10px;padding:1px 4px;opacity:.9">${s?fmt(s.ta)+'°':'·'}</b><i></i></div>`:`<div class="mk"><b style="background:${c}">${s?fmt(s.ta)+'°':'·'}</b><i></i></div>`,iconSize:[0,0]});
-  L.marker([x.lat,x.lon],{icon:ic,title:x.name}).addTo(lay).bindPopup(`<b>${esc(x.name)}</b><br>${esc(x.town)} · ${CC[x.cc][0]}<br>${s?`${t('air')} ${fmt(s.ta)}° · ${t('p3')} ${s.p3}% · ${t('wind')} ${fmt(s.ws)} km/h<br>`:''}<a href="#" data-open="${x.id}">${t('open')} →</a> · <a href="#" data-add="${x.id}">${t('add')}</a>`);});}catch(e){}}
+  L.marker([x.lat,x.lon],{icon:ic,title:x.name}).addTo(lay).bindPopup(`<b>${esc(x.name)}</b><br>${esc(x.town)} · ${CC[x.cc][0]}<br>${s?`${t('air')} ${fmt(s.ta)}° · ${t('p3')} ${s.p3}% · ${t('wind')} ${fmt(s.ws)} km/h<br>`:''}<a href="#" data-open="${x.id}">${t('open')} →</a> · <a href="#" data-add="${x.id}">${t('add')}</a><br><a href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lon}" target="_blank" rel="noopener">📍 Google Maps</a>`);});}catch(e){}}
 document.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),a=e.target.closest('[data-add]');if(o){e.preventDefault();openTrack(o.dataset.open);}if(a){e.preventDefault();addCmp(a.dataset.add);}});
 function trackURL(x){return x.osmT?`index.html?trk=${x.lat.toFixed(5)},${x.lon.toFixed(5)}&n=${encodeURIComponent(x.name)}&cc=${x.cc}`:'index.html?eu='+encodeURIComponent(x.id);}
 function openTrack(id){const x=T.find(y=>y.id===id);if(!x)return;const u=trackURL(x);$('sh-t').textContent=`${CC[x.cc][0]} ${x.name}`;$('sh-s').textContent=t('shSub');$('sh-full').href=u;$('sh-full').title=t('shFull');
@@ -308,7 +317,7 @@ async function load(){render();renderCal();try{await locate();for(const c of OSM
 (()=>{const ap=()=>{document.body.classList.remove('light');};ap();})();
 document.getElementById('tcbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const el=document.querySelector(b.dataset.go);if(el){const y=el.getBoundingClientRect().top+scrollY-70;scrollTo({top:y,behavior:'smooth'});}});
 applyLang();initMap();load();
-const EU_VER='27/11/2026 12:00';
+const EU_VER='01/12/2026 09:00';
 (()=>{const f=document.createElement('div');f.id='euver';f.className='sub';f.style.cssText='text-align:center;font-size:12px;opacity:.7;padding:14px 0 24px';f.textContent=(LANG==='en'?'version ':'versione ')+EU_VER;document.body.appendChild(f);
   const chk=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const EU_VER='([^']*)'/);if(m&&m[1]!==EU_VER&&!window.__TC_DEMO){const k='tc_eu_rl_'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,1);location.reload();}}}).catch(()=>{});
   if(!window.__TC_DEMO){setTimeout(chk,1500);setInterval(chk,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});}})();
