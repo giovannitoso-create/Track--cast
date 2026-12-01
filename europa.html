@@ -88,10 +88,10 @@ body.light #map{background:#0b1220}
 .cald{width:96px;flex:none}.cald b{display:block;font:800 18px var(--cond)}.cald span{font-size:12px;color:var(--ink3)}.calb{flex:1;min-width:0}.cals{display:inline-block;font:800 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--c);margin-bottom:2px}
 .calt{font-weight:800}.calp{font-size:13.5px;color:var(--ink2)}.calw{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.calw span{background:rgba(255,255,255,.05);border-radius:8px;padding:3px 8px;font-size:12.5px}
 @media(max-width:600px){.cald{width:74px}.cale .open{padding:5px 8px}}
-</style>
+#ccmenu{position:fixed;z-index:3000;background:#0f1a2e;border:1px solid #2a3a5c;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.5);display:grid;grid-template-columns:1fr 1fr;gap:2px;min-width:260px}#ccmenu[hidden]{display:none}#ccmenu a{display:flex;gap:8px;align-items:center;padding:9px 10px;border-radius:8px;color:#dbe6ff;text-decoration:none;font:600 14px Inter,system-ui,sans-serif}#ccmenu a:hover,#ccmenu a.on{background:#ffcc33;color:#1a1300}</style>
 </head>
 <body>
-<div style="max-width:1320px;margin:0 auto;padding:0 20px;position:sticky;top:0;z-index:1200"><nav class="tcbar" id="tcbar"><a class="tb pg" href="index.html" title="Piste italiane"><span class="fl">🇮🇹</span><span class="tl">Italia</span></a><a class="tb pg on" href="europa.html" title="Piste europee"><span class="fl">🇪🇺</span><span class="tl">Europa</span></a><i class="sep"></i><button class="tb" data-go="#map" title="Mappa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span class="tl">Mappa</span></button><button class="tb" data-go="#kpis" title="Sintesi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tl">Sintesi</span></button><button class="tb" data-go="#calcard" title="Calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg><span class="tl">Calendario</span></button><button class="tb" data-go="#cmp" title="Confronta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v18M16 3v18"/><path d="M3 8h5M3 16h5M16 8h5M16 16h5"/></svg><span class="tl">Confronta</span></button><button class="tb" data-go="#tbl" title="Tutte le piste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg><span class="tl">Tutte le piste</span></button></nav></div>
+<div style="max-width:1320px;margin:0 auto;padding:0 20px;position:sticky;top:0;z-index:1200"><nav class="tcbar" id="tcbar"><a class="tb pg" href="index.html" title="Piste italiane"><span class="fl">🇮🇹</span><span class="tl">Italia</span></a><a class="tb pg" data-cc="FR" href="europa.html?paese=FR" title="Piste: Francia"><span class="fl">🇫🇷</span><span class="tl">Francia</span></a><a class="tb pg" data-cc="ES" href="europa.html?paese=ES" title="Piste: Spagna"><span class="fl">🇪🇸</span><span class="tl">Spagna</span></a><a class="tb pg" data-cc="GB" href="europa.html?paese=GB" title="Piste: UK"><span class="fl">🇬🇧</span><span class="tl">UK</span></a><a class="tb pg" data-cc="DE" href="europa.html?paese=DE" title="Piste: Germania"><span class="fl">🇩🇪</span><span class="tl">Germania</span></a><a class="tb pg" data-cc="BE" href="europa.html?paese=BE" title="Piste: Belgio"><span class="fl">🇧🇪</span><span class="tl">Belgio</span></a><a class="tb pg" data-cc="PT" href="europa.html?paese=PT" title="Piste: Portogallo"><span class="fl">🇵🇹</span><span class="tl">Portogallo</span></a><button class="tb pg" id="ccmore" type="button" title="Altri paesi"><span class="fl">🌍</span><span class="tl">Altri ▾</span></button><i class="sep"></i><button class="tb" data-go="#map" title="Mappa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span class="tl">Mappa</span></button><button class="tb" data-go="#kpis" title="Sintesi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tl">Sintesi</span></button><button class="tb" data-go="#calcard" title="Calendario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></svg><span class="tl">Calendario</span></button><button class="tb" data-go="#cmp" title="Confronta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v18M16 3v18"/><path d="M3 8h5M3 16h5M16 8h5M16 16h5"/></svg><span class="tl">Confronta</span></button><button class="tb" data-go="#tbl" title="Tutte le piste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg><span class="tl">Tutte le piste</span></button></nav><div id="ccmenu" hidden><a data-cc="NL" href="europa.html?paese=NL"><span>🇳🇱</span>Olanda</a><a data-cc="AT" href="europa.html?paese=AT"><span>🇦🇹</span>Austria</a><a data-cc="CZ" href="europa.html?paese=CZ"><span>🇨🇿</span>Rep. Ceca</a><a data-cc="PL" href="europa.html?paese=PL"><span>🇵🇱</span>Polonia</a><a data-cc="SK" href="europa.html?paese=SK"><span>🇸🇰</span>Slovacchia</a><a data-cc="HU" href="europa.html?paese=HU"><span>🇭🇺</span>Ungheria</a><a data-cc="HR" href="europa.html?paese=HR"><span>🇭🇷</span>Croazia</a><a data-cc="SE" href="europa.html?paese=SE"><span>🇸🇪</span>Svezia</a><a data-cc="DK" href="europa.html?paese=DK"><span>🇩🇰</span>Danimarca</a></div></div>
 <header>
   <div class="logo"><span class="stars"><svg width="26" height="26" viewBox="0 0 26 26"><g fill="#ffcc33"></g></svg></span><div>TrackCast Europe<small data-i="tag">METEO PER LE PISTE DI KART EUROPEE</small></div></div>
   <div class="hsp"></div>
@@ -170,6 +170,13 @@ const fiaExp=d=>{const[a,b,c]=d.split('.').map(Number);return new Date(c,b-1,a,2
 FIA.forEach(([n,cc,town,len,lic,exp,gr,old])=>{const f={lic,exp,gr,len,ok:fiaExp(exp)>=new Date()};let x=old&&T.find(y=>y.name===old);
   if(x){x.alt=x.name;x.name=n;x.fia=f;}else{T.push({id:'fia-'+lic,name:n,town,cc,lat:null,lon:null,w:null,cur:true,fia:f,newFia:true});}});
 const fiaTxt=f=>f?`🏁 FIA n° ${f.lic}${f.gr?' · grado '+f.gr:''} · ${f.ok?(LANG==='en'?'valid until ':'valida fino al ')+f.exp:(LANG==='en'?'licence date '+f.exp+' passed: check renewal':'scadenza '+f.exp+' passata: rinnovo da verificare')}`:'';
+// ---- una pagina per nazione (europa.html?paese=FR): niente più "Europa" tutta insieme ----
+const PAESI=['FR','ES','GB','DE','BE','PT','NL','AT','CZ','PL','SK','HU','HR','SE','DK'];
+const PCC=(()=>{let c=(new URLSearchParams(location.search).get('paese')||'').toUpperCase();if(c==='UK')c='GB';if(!PAESI.includes(c))c=store.get('tc_eu_paese','FR');if(!PAESI.includes(c))c='FR';store.set('tc_eu_paese',c);return c;})();
+for(let k=T.length-1;k>=0;k--)if(T[k].cc!==PCC)T.splice(k,1);
+const PREP={GB:['del Regno Unito','in the United Kingdom'],NL:['dei Paesi Bassi','in the Netherlands'],CZ:['della Repubblica Ceca','in Czechia']};
+const PIN_T=()=>PREP[PCC]?PREP[PCC][LANG==='en'?1:0]:(LANG==='en'?'in ':'in ')+CC[PCC][LANG==='en'?2:1];
+const PNAME=()=>PCC==='GB'?(LANG==='en'?'the United Kingdom':'Regno Unito'):CC[PCC][LANG==='en'?2:1];
 // ---- tutte le piste mappate su OpenStreetMap, nazione per nazione ----
 const OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 const hav=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x));};
@@ -198,7 +205,13 @@ const I18={it:{tag:'METEO PER LE PISTE DI KART EUROPEE',back:'← Piste italiane
   demo:'🧪 Chat prototype: live weather is not reachable here, values are sample data. On the real site they are live.'}};
 let LANG=store.get('tc_lang',(navigator.language||'it').startsWith('it')?'it':'en');const t=k=>(I18[LANG]||I18.it)[k]||k;
 function applyLang(){document.documentElement.lang=LANG;try{renderCal();}catch(e){}document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));document.querySelectorAll('[data-ip]').forEach(e=>e.placeholder=t(e.dataset.ip));
-  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));const nm=c=>CC[c][LANG==='en'?2:1];document.title=LANG==='en'?'TrackCast Europe · Weather for European kart tracks':'TrackCast Europe · Meteo per le piste di kart europee';render(nm);}
+  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));const nm=c=>CC[c][LANG==='en'?2:1];document.title=LANG==='en'?`TrackCast · Kart tracks ${PIN_T()} · weather`:`TrackCast · Piste di kart ${PIN_T()} · meteo`;
+  {const f=CC[PCC][0],h=document.querySelector('[data-i="h1"]'),hs=document.querySelector('[data-i="h1s"]'),tg=document.querySelector('[data-i="tag"]');
+   if(h)h.textContent=LANG==='en'?`${f} Kart tracks ${PIN_T()}`:`${f} Le piste di kart ${PIN_T()}`;
+   if(hs)hs.textContent=LANG==='en'?`Every kart track ${PIN_T()} on the map with the weather right now. Tap a track to zoom onto its layout.`:`Tutte le piste di kart ${PIN_T()} sulla mappa con il meteo di adesso. Tocca una pista per ingrandirla sul tracciato.`;
+   if(tg)tg.textContent=(LANG==='en'?'KART WEATHER · ':'METEO KART · ')+PNAME().toUpperCase();
+   document.querySelectorAll('#tcbar [data-cc]').forEach(a=>a.classList.toggle('on',a.dataset.cc===PCC));
+   const bar=$('tcbar'),on=bar&&(bar.querySelector('[data-cc].on')||$('ccmore'));if(on&&on.offsetParent!==null&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=Math.max(0,on.offsetLeft-(bar.clientWidth-on.offsetWidth)/2);}render(nm);}
 $('lang').onclick=e=>{const b=e.target.closest('button');if(!b)return;LANG=b.dataset.l;store.set('tc_lang',LANG);applyLang();};
 // ---- stelle UE nel logo ----
 document.querySelector('.logo svg g').innerHTML=Array.from({length:12},(_,i)=>{const a=i/12*Math.PI*2,x=13+8.5*Math.cos(a),y=13+8.5*Math.sin(a);return`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.35"/>`;}).join('');
@@ -300,7 +313,7 @@ async function calWeather(){if(CAL.busy)return;CAL.busy=true;const today=new Dat
 function renderCal(){const box=$('cal');if(!box)return;const today=new Date().toISOString().slice(0,10),loc=LANG==='en'?'en-GB':'it-IT';
   $('calch').innerHTML=`<button data-s="" class="${CAL.ser?'':'on'}">${t('all')}</button>`+Object.entries(SER).map(([k,[n,c]])=>`<button data-s="${k}" class="${CAL.ser===k?'on':''}"><i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c};margin-right:6px"></i>${n}</button>`).join('');
   $('calch').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{CAL.ser=b.dataset.s;renderCal();});
-  const L=EV.filter(e=>!CAL.ser||e[2]===CAL.ser);let mon='',h='';
+  const L=EV.filter(e=>(!CAL.ser||e[2]===CAL.ser)&&T.some(x=>x.id===e[4]));if(!L.length){box.innerHTML=`<div class="sub" style="padding:14px">${LANG==='en'?'No international race at these tracks in the 2027 calendar.':'Nessuna gara internazionale su queste piste nel calendario 2027.'}</div>`;return;}let mon='',h='';
   for(const e of L){const m=e[0].slice(0,7);if(m!==mon){mon=m;h+=`<div class="calm">${new Date(e[0]+'T12:00:00').toLocaleDateString(loc,{month:'long',year:'numeric'})}</div>`;}
     const tr=evTrack(e),d0=new Date(e[0]+'T12:00:00'),d1=new Date(e[1]+'T12:00:00'),past=e[1]<today,now=e[0]<=today&&e[1]>=today,days=Math.round((d0-new Date(today+'T12:00:00'))/864e5);
     const dt=e[0]===e[1]?d0.toLocaleDateString(loc,{day:'numeric',month:'short'}):`${d0.getDate()}${d0.getMonth()!==d1.getMonth()?' '+d0.toLocaleDateString(loc,{month:'short'}):''}–${d1.toLocaleDateString(loc,{day:'numeric',month:'short'})}`;
@@ -344,7 +357,7 @@ function openTrack(id){const x=T.find(y=>y.id===id);if(!x)return;const u=trackUR
   $('sh-if').src=u+(u.includes('?')?'&':'?')+'embed=1';$('sheet').classList.add('on');document.body.style.overflow='hidden';}
 $('sh-x').onclick=()=>{$('sheet').classList.remove('on');$('sh-if').src='about:blank';document.body.style.overflow='';};$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sh-x').onclick();});
 // ---- sintesi, classifiche, tabella, confronto ----
-const ST={cc:'',fia:store.get('tc_eu_fia',false),sort:'name',dir:1,cmp:store.get('tc_eu_cmp',[])};
+const ST={cc:PCC,fia:store.get('tc_eu_fia',false),sort:'name',dir:1,cmp:store.get('tc_eu_cmp',[])};
 function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2500);}
 function addCmp(id){if(ST.cmp.includes(id)){ST.cmp=ST.cmp.filter(x=>x!==id);}else{if(ST.cmp.length>=4){toast(t('full'));return;}ST.cmp.push(id);}store.set('tc_eu_cmp',ST.cmp);render();}
 function spark(s){if(!s)return'';const W=240,H=70,T24=s.T24,R=s.R24,lo=Math.min(...T24),hi=Math.max(...T24),rg=Math.max(1,hi-lo),X=i=>i*(W-4)/(T24.length-1)+2,Y=v=>H-14-(H-22)*(v-lo)/rg,rm=Math.max(1,...R);
@@ -354,7 +367,7 @@ function renderOSM(nm){const b=$('osmbar');const n=T.filter(x=>x.osmT).length;
    `<label><input type="checkbox" id="osmin" ${OSM.indoor?'checked':''}> ${t('indoor')}</label>`;
   const go=async ccs=>{if(OSM.busy)return;OSM.busy=true;render();let fail=false;for(const c of ccs){if(OSM.done.has(c))continue;try{await loadOSM(c);OSM.done.add(c);store.set('tc_eu_osm_done',[...OSM.done]);render();}catch(e){fail=true;}}
     OSM.busy=false;try{await weather(T.filter(x=>x.osmT));}catch(e){}render();if(fail)toast(t('osmErr'));};
-  if($('osm1'))$('osm1').onclick=()=>go([ST.cc]);if($('osmall'))$('osmall').onclick=()=>go(Object.keys(CC));$('osmin').onchange=e=>{OSM.indoor=e.target.checked;store.set('tc_eu_indoor',OSM.indoor);render();};}
+  if($('osm1'))$('osm1').onclick=()=>go([ST.cc]);if($('osmall'))$('osmall').remove();$('osmin').onchange=e=>{OSM.indoor=e.target.checked;store.set('tc_eu_indoor',OSM.indoor);render();};}
 function render(nm=c=>CC[c][LANG==='en'?2:1]){
   const S=T.map(x=>({x,s:stat(x)})).filter(o=>o.s);
   if(S.length){const cnt=k=>S.filter(o=>o.s.k===k).length,warm=S.slice().sort((a,b)=>b.s.ta-a.s.ta)[0];
@@ -366,8 +379,8 @@ function render(nm=c=>CC[c][LANG==='en'?2:1]){
   else{$('kpis').innerHTML='';$('rank').innerHTML=`<div class="sub">${t('loading')}</div>`;}
   $('kpis').querySelectorAll('[data-f]').forEach(k=>k.onclick=()=>{ST.sort='state';ST.dir=k.dataset.f==='wet'?1:k.dataset.f==='risk'?1:-1;render();$('tbl').scrollIntoView({behavior:'smooth'});});
   // chips nazioni
-  $('cc').innerHTML=`<button id="fiaf" class="${ST.fia?'on':''}" title="${LANG==='en'?'Official FIA Karting list of homologated circuits, ':'Elenco ufficiale FIA Karting dei circuiti omologati, '}${FIA_DATE}">🏁 ${LANG==='en'?'FIA circuits':'Circuiti FIA'} (${T.filter(x=>x.fia).length})</button><button data-c="" class="${ST.cc?'':'on'}">${t('all')}</button>`+Object.keys(CC).map(k=>`<button data-c="${k}" class="${ST.cc===k?'on':''}">${CC[k][0]} ${nm(k)}</button>`).join('');
-  $('cc').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ST.cc=b.dataset.c;render();});$('fiaf').onclick=()=>{ST.fia=!ST.fia;store.set('tc_eu_fia',ST.fia);render();};
+  $('cc').innerHTML=`<button id="fiaf" class="${ST.fia?'on':''}" title="${LANG==='en'?'Official FIA Karting list of homologated circuits, ':'Elenco ufficiale FIA Karting dei circuiti omologati, '}${FIA_DATE}">🏁 ${LANG==='en'?'FIA circuits':'Circuiti FIA'} (${T.filter(x=>x.fia).length})</button>`;if(!T.some(x=>x.fia)){$('cc').innerHTML='';ST.fia=false;}
+  if($('fiaf'))$('fiaf').onclick=()=>{ST.fia=!ST.fia;store.set('tc_eu_fia',ST.fia);render();};
   // tabella
   renderOSM(nm);const q=norm($('q').value);let R=T.filter(x=>(OSM.indoor||!x.indoor)&&(!ST.fia||x.fia)&&(!ST.cc||x.cc===ST.cc)&&(!q||norm(x.name+' '+x.town+' '+CC[x.cc][1]+' '+CC[x.cc][2]).includes(q))).map(x=>({x,s:stat(x)}));
   const ord={wet:0,risk:1,dry:2},key={name:o=>norm(o.x.name),country:o=>nm(o.x.cc)+o.x.name,air:o=>o.s?o.s.ta:-99,p3:o=>o.s?o.s.p3:-1,wind:o=>o.s?o.s.ws:-1,state:o=>o.s?ord[o.s.k]:9}[ST.sort];
@@ -385,11 +398,13 @@ function render(nm=c=>CC[c][LANG==='en'?2:1]){
     <button class="open" data-open="${x.id}" style="width:100%;margin-top:8px">${t('open')} →</button></div>`;}).join(''):`<div class="sub">${t('empty')}</div>`;
   drawMap();}
 $('q').oninput=()=>render();const _r=render;
-async function load(){render();renderCal();try{await locate();for(const c of OSM.done){try{await loadOSM(c);}catch(e){}}await weather();}catch(e){demoData();}render();renderCal();calWeather();}
+function fitCountry(){if(!map)return;const P=T.filter(x=>x.cur&&x.lat!=null).map(x=>[x.lat,x.lon]);if(!P.length)return;try{if(P.length===1)map.setView(P[0],9);else map.fitBounds(P,{padding:[30,30],maxZoom:9});}catch(e){}}
+async function load(){render();renderCal();try{await locate();fitCountry();await weather();}catch(e){demoData();}render();renderCal();calWeather();
+  if(!window.__TC_DEMO){try{await loadOSM(PCC);await weather();render();}catch(e){}}}
 (()=>{const ap=()=>{document.body.classList.remove('light');};ap();})();
 document.getElementById('tcbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const el=document.querySelector(b.dataset.go);if(el){const y=el.getBoundingClientRect().top+scrollY-70;scrollTo({top:y,behavior:'smooth'});}});
 applyLang();initMap();load();
-const EU_VER='01/12/2026 12:30';
+const EU_VER='01/12/2026 13:30';
 (()=>{const f=document.createElement('div');f.id='euver';f.className='sub';f.style.cssText='text-align:center;font-size:12px;opacity:.7;padding:14px 0 24px';f.textContent=(LANG==='en'?'version ':'versione ')+EU_VER;document.body.appendChild(f);
   const chk=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const EU_VER='([^']*)'/);if(m&&m[1]!==EU_VER&&!window.__TC_DEMO){const k='tc_eu_rl_'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,1);location.reload();}}}).catch(()=>{});
   if(!window.__TC_DEMO){setTimeout(chk,1500);setInterval(chk,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});}})();
@@ -397,5 +412,9 @@ const EU_VER='01/12/2026 12:30';
 (()=>{const a=$('acct');if(store.get('tc_creator',false)||window.__TC_DEMO){a.style.display='';a.textContent='👑 '+(LANG==='en'?'Creator':'Creatore');a.title=LANG==='en'?'Creator account: everything included':'Account del creatore: tutto incluso';}})();setInterval(()=>{weather().then(render).catch(()=>{});},15*60e3);
 })();
 </script>
+<script>(function(){var b=document.getElementById('ccmore'),m=document.getElementById('ccmenu');if(!b||!m)return;var cur=(new URLSearchParams(location.search).get('paese')||'').toUpperCase();
+m.querySelectorAll('a').forEach(function(a){if(a.dataset.cc===cur){a.classList.add('on');b.classList.add('on');b.querySelector('.tl').textContent=a.textContent.replace(a.querySelector('span').textContent,'').trim()+' ▾';b.querySelector('.fl').textContent=a.querySelector('span').textContent;}});
+function pos(){var r=b.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';}
+b.addEventListener('click',function(e){e.stopPropagation();m.hidden=!m.hidden;if(!m.hidden)pos();});document.addEventListener('click',function(e){if(!m.contains(e.target))m.hidden=true;});addEventListener('resize',function(){if(!m.hidden)pos();});var bar=document.getElementById('tcbar');bar&&bar.addEventListener('scroll',function(){m.hidden=true;});})();</script>
 </body>
 </html>
