@@ -250,6 +250,9 @@ function renderCal(){const box=$('cal');if(!box)return;const today=new Date().to
       ${tr.x?'':`<button class="open" ${tr.t?`data-open="${tr.t.id}"`:`data-it="${esc(tr.name)}"`}>${t('open')}</button>`}</div>`;}
   box.innerHTML=h;{const f=box.querySelector('.cale:not(.past)');if(f){const m=f.previousElementSibling&&f.previousElementSibling.classList.contains('calm')?f.previousElementSibling:f;box.scrollTop=m.offsetTop-box.offsetTop;}}box.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{location.href='index.html#'+encodeURIComponent(b.dataset.it);});}
 // ---- mappa ----
+// Google Maps: cerca la pista per nome + città (Google trova il circuito vero), coordinate solo se il nome è generico
+function gmURL(x){const n=(x.name||'').trim(),gen=!n||/^(kart(ing)?( track| circuit| pista)?|pista|circuit|raceway|go-?kart.*)$/i.test(n);
+  const q=gen?`${x.lat},${x.lon}`:[n,x.town,(CC[x.cc]||[])[2]].filter(Boolean).join(', ');return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);}
 let map=null,lay=null;
 function initMap(){if(map)return;if(!(window.L&&L.map)&&!window.__leafFail){if(!initMap._w){initMap._w=1;$('map').innerHTML='<div class="sub" style="padding:20px">🗺️ '+(LANG==='en'?'Loading map…':'Carico la mappa…')+'</div>';(window.__leafCB||[]).push(()=>{$('map').innerHTML='';initMap();drawMap();});}return;}try{if(!window.L||!L.map)throw 0;map=L.map('map',{zoomControl:true,attributionControl:true,worldCopyJump:false}).setView([49.5,8],4);
   // basi senza chiave (Esri, come la mappa italiana): satellite con nomi (tipo Google), scura, stradale
@@ -265,7 +268,7 @@ function initMap(){if(map)return;if(!(window.L&&L.map)&&!window.__leafFail){if(!
   lay=L.layerGroup().addTo(map);const fix=()=>{try{map.invalidateSize();}catch(e){}};[100,400,1200,3000].forEach(ms=>setTimeout(fix,ms));addEventListener('resize',fix);addEventListener('load',fix);if(window.ResizeObserver)new ResizeObserver(fix).observe($('map'));}catch(e){map=null;$('map').innerHTML='<div class="sub" style="padding:20px">🗺️ '+(LANG==='en'?'Map not available right now (map library did not load): use the table below and reload the page.':'Mappa non disponibile ora (la libreria della mappa non si è caricata): usa la tabella qui sotto e ricarica la pagina.')+'</div>';$('map').style.height='auto';}}
 function drawMap(){if(!map)return;try{lay.clearLayers();T.forEach(x=>{if(x.lat==null)return;const s=stat(x);const c=s?COL[s.k]:'#93a1b8';
   if(!OSM.indoor&&x.indoor)return;const ic=L.divIcon({className:'',html:x.osmT?`<div class="mk"><b style="background:${c};font-size:10px;padding:1px 4px;opacity:.9">${s?fmt(s.ta)+'°':'·'}</b><i></i></div>`:`<div class="mk"><b style="background:${c}">${s?fmt(s.ta)+'°':'·'}</b><i></i></div>`,iconSize:[0,0]});
-  L.marker([x.lat,x.lon],{icon:ic,title:x.name}).addTo(lay).bindPopup(`<b>${esc(x.name)}</b><br>${esc(x.town)} · ${CC[x.cc][0]}<br>${s?`${t('air')} ${fmt(s.ta)}° · ${t('p3')} ${s.p3}% · ${t('wind')} ${fmt(s.ws)} km/h<br>`:''}<a href="#" data-open="${x.id}">${t('open')} →</a> · <a href="#" data-add="${x.id}">${t('add')}</a><br><a href="https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lon}" target="_blank" rel="noopener">📍 Google Maps</a>`);});}catch(e){}}
+  L.marker([x.lat,x.lon],{icon:ic,title:x.name}).addTo(lay).bindPopup(`<b>${esc(x.name)}</b><br>${esc(x.town)} · ${CC[x.cc][0]}<br>${s?`${t('air')} ${fmt(s.ta)}° · ${t('p3')} ${s.p3}% · ${t('wind')} ${fmt(s.ws)} km/h<br>`:''}<a href="#" data-open="${x.id}">${t('open')} →</a> · <a href="#" data-add="${x.id}">${t('add')}</a><br><a href="${gmURL(x)}" target="_blank" rel="noopener">📍 Google Maps</a>`);});}catch(e){}}
 document.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),a=e.target.closest('[data-add]');if(o){e.preventDefault();openTrack(o.dataset.open);}if(a){e.preventDefault();addCmp(a.dataset.add);}});
 function trackURL(x){return x.osmT?`index.html?trk=${x.lat.toFixed(5)},${x.lon.toFixed(5)}&n=${encodeURIComponent(x.name)}&cc=${x.cc}`:'index.html?eu='+encodeURIComponent(x.id);}
 function openTrack(id){const x=T.find(y=>y.id===id);if(!x)return;const u=trackURL(x);$('sh-t').textContent=`${CC[x.cc][0]} ${x.name}`;$('sh-s').textContent=t('shSub');$('sh-full').href=u;$('sh-full').title=t('shFull');
@@ -317,7 +320,7 @@ async function load(){render();renderCal();try{await locate();for(const c of OSM
 (()=>{const ap=()=>{document.body.classList.remove('light');};ap();})();
 document.getElementById('tcbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const el=document.querySelector(b.dataset.go);if(el){const y=el.getBoundingClientRect().top+scrollY-70;scrollTo({top:y,behavior:'smooth'});}});
 applyLang();initMap();load();
-const EU_VER='01/12/2026 09:00';
+const EU_VER='01/12/2026 09:10';
 (()=>{const f=document.createElement('div');f.id='euver';f.className='sub';f.style.cssText='text-align:center;font-size:12px;opacity:.7;padding:14px 0 24px';f.textContent=(LANG==='en'?'version ':'versione ')+EU_VER;document.body.appendChild(f);
   const chk=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const EU_VER='([^']*)'/);if(m&&m[1]!==EU_VER&&!window.__TC_DEMO){const k='tc_eu_rl_'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,1);location.reload();}}}).catch(()=>{});
   if(!window.__TC_DEMO){setTimeout(chk,1500);setInterval(chk,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});}})();

@@ -748,6 +748,7 @@ if(!window.L){const P=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
+const gmQ=t=>{const n=(t.name||'').trim(),gen=!n||['kart','karting','pista','circuit','kart track'].includes(n.toLowerCase());return encodeURIComponent(gen?t.lat+','+t.lon:[n,t.city].filter(Boolean).join(', '));};
 const fmt=(v,d=1)=>(v==null||isNaN(v))?'—':v.toFixed(d).replace('.',',');
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
@@ -1027,7 +1028,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='27/11/2026 11:00';
+const TC_VER='01/12/2026 09:10';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2624,7 +2625,7 @@ async function selectTrack(t){
   $('sugg').style.display='none';
   const ov=store.get('tc_pos_'+t.id,null);if(ov){t.lat=ov.lat;t.lon=ov.lon;t.posSrc=ov.src;}
   CUR=t;store.set('tc_last',{...t,geo:null});$('tname').textContent=t.name;
-  $('tinfo').innerHTML=(t.aci?`<span style="color:#9fe3ff">${aciStatus(t.aci)}</span>`:'')+`<span>${t.city?t.city+' · ':''}<span id="tcoord">${fmt(t.lat,4)}, ${fmt(t.lon,4)}</span></span><a href="https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lon}" target="_blank" rel="noopener">Apri in Google Maps ↗</a>${t.web?`<a href="${t.web}" target="_blank" rel="noopener">Sito della pista ↗</a>`:''}<span id="tlen"></span>`;
+  $('tinfo').innerHTML=(t.aci?`<span style="color:#9fe3ff">${aciStatus(t.aci)}</span>`:'')+`<span>${t.city?t.city+' · ':''}<span id="tcoord">${fmt(t.lat,4)}, ${fmt(t.lon,4)}</span></span><a href="https://www.google.com/maps/search/?api=1&query=${gmQ(t)}" target="_blank" rel="noopener">Apri in Google Maps ↗</a>${t.web?`<a href="${t.web}" target="_blank" rel="noopener">Sito della pista ↗</a>`:''}<span id="tlen"></span>`;
   map.setView([t.lat,t.lon],16);markerLayer.clearLayers();
   L.circleMarker([t.lat,t.lon],{radius:6,color:'#fff',weight:2,fillColor:'#e10600',fillOpacity:1}).addTo(markerLayer);
   renderPosInfo(t);
