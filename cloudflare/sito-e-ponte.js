@@ -77,11 +77,40 @@ async function ltCheck(req, u) {
   } catch (e) { return new Response(JSON.stringify({ error: 'fetch', message: String(e && e.message || e) }), { headers: h }); }
 }
 
+// /eu-kart?cc=XX -> tutti i kartodromi mappati su OpenStreetMap in una nazione europea (per mettere le piste sul tracciato vero).
+// La richiesta a Overpass la fa il server una volta sola e la tiene in cache 30 giorni: il telefono riceve solo l'elenco già pronto.
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function euKart(req, u, ctx) {
+  const h = { ...cors(req), 'Content-Type': 'application/json; charset=utf-8' };
+  const cc = (u.searchParams.get('cc') || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(cc)) return new Response('{"error":"cc"}', { status: 400, headers: h });
+  const key = new Request('https://cache.trackcast/eu-kart/v1/' + cc);
+  const hit = await caches.default.match(key);
+  if (hit) { const r = new Response(hit.body, hit); Object.entries(h).forEach(([k, v]) => r.headers.set(k, v)); r.headers.set('X-Cache', 'HIT'); return r; }
+  const q = `[out:json][timeout:120];area["ISO3166-1"="${cc}"][admin_level=2]->.a;(nwr["sport"="karting"](area.a);way["highway"="raceway"]["name"~"[Kk]art"](area.a););out center tags;`;
+  let j = null, err = '';
+  for (const ep of OVERPASS) {
+    try {
+      const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'TrackCast-Kart/1.0 (track--cast.giovannitoso.workers.dev)' }, signal: AbortSignal.timeout(110000) });
+      if (!r.ok) { err = 'HTTP ' + r.status; continue; }
+      j = await r.json(); if (j && j.elements) break; j = null;
+    } catch (e) { err = String(e && e.message || e); }
+  }
+  if (!j) return new Response(JSON.stringify({ error: 'overpass', message: err }), { status: 502, headers: { ...h, 'Cache-Control': 'no-store' } });
+  const els = j.elements.map(e => { const t = e.tags || {}, la = e.center ? e.center.lat : e.lat, lo = e.center ? e.center.lon : e.lon;
+    return la == null ? null : [+la.toFixed(6), +lo.toFixed(6), t.name || '', t.highway === 'raceway' ? 1 : 0, (t.indoor === 'yes' || t.building) ? 1 : 0]; }).filter(Boolean);
+  const body = JSON.stringify({ cc, at: Date.now(), els });
+  const res = new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=2592000' } });
+  if (els.length) ctx && ctx.waitUntil ? ctx.waitUntil(caches.default.put(key, res.clone())) : await caches.default.put(key, res.clone());
+  return new Response(body, { headers: { ...h, 'Cache-Control': 'public, max-age=86400', 'X-Cache': 'MISS' } });
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.pathname.startsWith('/dpc/') || u.pathname.startsWith('/dpcs3/')) return ponte(req, env, u);
     if (u.pathname === '/lt-check') return ltCheck(req, u);
+    if (u.pathname === '/eu-kart') return euKart(req, u, ctx);
     if (u.pathname === '/ponte') return new Response('TrackCast Kart · ponte radar attivo', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...cors(req) } });
     const res = await env.ASSETS.fetch(req);
     // la pagina del sito non resta in memoria: ogni modifica pubblicata si vede subito

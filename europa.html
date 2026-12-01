@@ -205,7 +205,7 @@ document.querySelector('.logo svg g').innerHTML=Array.from({length:12},(_,i)=>{c
 // ---- dati ----
 const fmt=(v,d=0)=>v==null||!isFinite(v)?'—':Number(v).toLocaleString(LANG==='en'?'en-GB':'it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
 async function getJ(u,ms=12000){const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json();}finally{clearTimeout(tm);}}
-async function locate(){const cache=store.get('tc_eu_pos',{});const todo=[];T.forEach(x=>{const c=cache[x.id];if(c){x.lat=c.lat;x.lon=c.lon;x.osm=(c.src==='osm'&&c.v===2)||c.src==='manuale';x.man=c.src==='manuale';}else todo.push(x);});
+async function locate(){const cache=store.get('tc_eu_pos',{});const todo=[];T.forEach(x=>{if(PIN[x.id]&&(cache[x.id]||{}).src!=='manuale')cache[x.id]={lat:PIN[x.id][0],lon:PIN[x.id][1],src:'osm',v:2,pin:1};const c=cache[x.id];if(c){x.lat=c.lat;x.lon=c.lon;x.osm=(c.src==='osm'&&c.v===2)||c.src==='manuale';x.man=c.src==='manuale';}else todo.push(x);});
   for(let i=0;i<todo.length;i+=6){await Promise.all(todo.slice(i,i+6).map(async x=>{try{const j=await getJ(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(x.town)}&count=3&language=it&countryCode=${x.cc}`,8000);const r=(j.results||[])[0];if(r){x.lat=r.latitude;x.lon=r.longitude;cache[x.id]={lat:x.lat,lon:x.lon,src:'comune'};}}catch(e){}}));}
   store.set('tc_eu_pos',cache);snapTracks(cache).catch(()=>{});}
 // ---- posizione precisa: come per le piste italiane, il punto va sul tracciato vero (OpenStreetMap), non sul centro del paese ----
@@ -215,9 +215,13 @@ function simplify(ll,max){if(ll.length<=max)return ll;const k=Math.ceil(ll.lengt
 // Come per l'Italia: una sola richiesta leggera per nazione con TUTTE le piste di kart mappate (OpenStreetMap),
 // poi ogni pista va sul kartodromo con lo stesso nome vicino al paese, o sull'unico kartodromo vicino. Rinnovo ogni 30 giorni.
 async function kfix(cc){const k='tc_eu_kfix_'+cc,c=store.get(k,null);if(c&&Date.now()-c.at<30*864e5)return c.els;
+  if(/^https?:$/.test(location.protocol)&&!window.__TC_DEMO){try{const c2=new AbortController(),tm=setTimeout(()=>c2.abort(),120000);const r=await fetch('/eu-kart?cc='+cc,{signal:c2.signal});clearTimeout(tm);
+    if(r.ok){const j=await r.json();if(j&&j.els&&j.els.length){store.set(k,{at:Date.now(),els:j.els});return j.els;}}}catch(e){}}
   const q=`[out:json][timeout:90];area["ISO3166-1"="${cc}"][admin_level=2]->.a;(nwr["sport"="karting"](area.a);way["highway"="raceway"]["name"~"[Kk]art|[Kk]arting"](area.a););out center tags;`;
   const j=await ovp(q);const els=(j.elements||[]).map(e=>{const tg=e.tags||{},la=e.center?e.center.lat:e.lat,lo=e.center?e.center.lon:e.lon;return la==null?null:[+la.toFixed(6),+lo.toFixed(6),tg.name||'',tg.highway==='raceway'?1:0,tg.indoor==='yes'||tg.building?1:0];}).filter(Boolean);
   store.set(k,{at:Date.now(),els});return els;}
+// posizioni verificate a mano (Wikipedia / organizzatori): hanno la precedenza sulla ricerca automatica
+const PIN={'eu-karting-genk':[50.98833,5.56417],'eu-kartodromo-lucas-guerrero':[39.5075,-0.74694],"eu-circuit-de-l-europe":[48.2901,2.0061],'eu-pf-international':[53.03825,-0.6615]};
 const SNAP={ok:0,tot:0,busy:false};
 async function snapTracks(cache){const G=store.get('tc_eu_geo',{});T.forEach(x=>{if(G[x.id])x.geo=G[x.id];});
   const todo=T.filter(x=>x.cur&&!x.osmT&&x.lat!=null&&!((cache[x.id]||{}).src==='osm'&&(cache[x.id]||{}).v===2)&&(cache[x.id]||{}).src!=='manuale');
@@ -385,7 +389,7 @@ async function load(){render();renderCal();try{await locate();for(const c of OSM
 (()=>{const ap=()=>{document.body.classList.remove('light');};ap();})();
 document.getElementById('tcbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const el=document.querySelector(b.dataset.go);if(el){const y=el.getBoundingClientRect().top+scrollY-70;scrollTo({top:y,behavior:'smooth'});}});
 applyLang();initMap();load();
-const EU_VER='01/12/2026 11:30';
+const EU_VER='01/12/2026 12:30';
 (()=>{const f=document.createElement('div');f.id='euver';f.className='sub';f.style.cssText='text-align:center;font-size:12px;opacity:.7;padding:14px 0 24px';f.textContent=(LANG==='en'?'version ':'versione ')+EU_VER;document.body.appendChild(f);
   const chk=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const EU_VER='([^']*)'/);if(m&&m[1]!==EU_VER&&!window.__TC_DEMO){const k='tc_eu_rl_'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,1);location.reload();}}}).catch(()=>{});
   if(!window.__TC_DEMO){setTimeout(chk,1500);setInterval(chk,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});}})();
