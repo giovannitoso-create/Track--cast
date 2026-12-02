@@ -30,7 +30,7 @@ h2{font:800 20px/1.15 var(--cond);letter-spacing:.04em;text-transform:uppercase;
 #map{height:520px;border-radius:14px;overflow:hidden;background:#0b1220;margin-top:10px}
 @media(max-width:600px){#map{height:380px}}
 .leaflet-container{background:#0b1220;font:inherit}#map{position:relative}#mbase{position:absolute;top:10px;right:10px;z-index:1000;display:flex;gap:4px;background:rgba(11,18,32,.85);padding:4px;border-radius:10px;border:1px solid #2a3a5c}#mbase button{background:transparent;color:#cfe0ff;border:0;border-radius:7px;padding:6px 9px;font:600 12.5px Inter,sans-serif;cursor:pointer}#mbase button.on{background:#ffcc33;color:#1a1300}
-.mk{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);cursor:pointer}.mk.fia b{box-shadow:0 0 0 2px #ffcc33,0 2px 8px rgba(0,0,0,.6)}.fiab{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:700;color:#1a1300;background:#ffcc33;border-radius:6px;padding:1px 6px}.fiab.ko{background:#5a4a1a;color:#ffdd88}
+.mk{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);cursor:pointer}.mk.fia b{box-shadow:0 0 0 2px #ffcc33,0 2px 8px rgba(0,0,0,.6)}.fiab{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:700;color:#1a1300;background:#ffcc33;border-radius:6px;padding:1px 6px}.fedb{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:700;color:#06213d;background:#9fd0ff;border-radius:6px;padding:1px 6px}.fiab.ko{background:#5a4a1a;color:#ffdd88}
 .mk b{font:800 13px var(--mono);padding:3px 7px;border-radius:8px;color:#06101f;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 .mk i{width:2px;height:8px;background:rgba(255,255,255,.6)}
 .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--ink2)}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:12px;height:12px;border-radius:4px}
@@ -170,6 +170,34 @@ const fiaExp=d=>{const[a,b,c]=d.split('.').map(Number);return new Date(c,b-1,a,2
 FIA.forEach(([n,cc,town,len,lic,exp,gr,old])=>{const f={lic,exp,gr,len,ok:fiaExp(exp)>=new Date()};let x=old&&T.find(y=>y.name===old);
   if(x){x.alt=x.name;x.name=n;x.fia=f;}else{T.push({id:'fia-'+lic,name:n,town,cc,lat:null,lon:null,w:null,cur:true,fia:f,newFia:true});}});
 const fiaTxt=f=>f?`🏁 FIA n° ${f.lic}${f.gr?' · grado '+f.gr:''} · ${f.ok?(LANG==='en'?'valid until ':'valida fino al ')+f.exp:(LANG==='en'?'licence date '+f.exp+' passed: check renewal':'scadenza '+f.exp+' passata: rinnovo da verificare')}`:'';
+// ---- elenchi delle federazioni nazionali (come l'elenco ACI per l'Italia) ----
+// [nome, città per la posizione, validità licenza, nome già presente nel nostro elenco, [lat,lon] di partenza se il paese è ambiguo]
+const FED={
+ DE:{org:'DMSB',src:'DMSB · "DMSB-abgenommene Outdoor-Kartbahnen" (Stand 11/2025)',list:[
+  ['Motodrom Ampfing','Ampfing','06/2028','Motodrom Ampfing'],['Kartbahn Belleben','Belleben','05/2026'],['Kartbahn Bopfingen','Bopfingen','03/2027'],['Kartbahn Dahlemer Binz','Dahlem','05/2027'],
+  ['Kartbahn Ehingen','Ehingen','04/2027'],['Kart Company Emsbüren','Emsbüren','09/2026'],['Erftlandring Kerpen','Kerpen','02/2026','Erftlandring Kerpen'],['Fliegerhorst Faßberg','Faßberg','03/2028'],
+  ['ADAC Anlage Fulda-Dietershausen','Dietershausen','07/2028'],['Steigerwald Kart Motodrom Gerolzhofen','Gerolzhofen','04/2027'],['Kartbahn Hahn/Wildbergerhütte','Wildbergerhütte','07/2027'],
+  ['Harsewinkel Emstalstadion','Harsewinkel','06/2028'],['Harz-Ring','Reinstedt','10/2028'],['Kartbahn Kirchheim/Teck „Birkhau“','Kirchheim unter Teck','03/2026'],['Kartbahn Liedolsheim','Dettenheim','02/2026','Kartbahn Liedolsheim'],
+  ['Kartbahn Lohsa','Lohsa','03/2028'],['Motorsportarena Mülsen','Mülsen','03/2027','Motorsportarena Mülsen'],['Kartbahn MSC Nussloch','Nußloch','03/2026'],['Odenwaldring Schaafheim','Schaafheim','12/2028'],
+  ['Kartbahn Oppenrod','Oppenrod','04/2027'],['Motodrom Rathenow','Rathenow','09/2028'],['Kartsportzentrum Rottal','Wittibreut','08/2028'],['Motorsport Arena Oschersleben (kart)','Oschersleben','03/2028','Kartbahn Oschersleben'],
+  ['Kartbahn Uchtelfangen','Uchtelfangen','03/2027'],['Ortenau-Kart-Ring Urloffen','Urloffen','03/2026'],['Straubing Donau-Rennstrecke','Straubing','08/2028'],['Templiner Ring','Templin','07/2026'],
+  ['Kartbahn Teningen','Herbolzheim','10/2026'],['Vogelsbergring Wittgenborn','Wittgenborn','03/2026'],['Pro Kart Raceland','Wackersdorf','08/2026','Pro Kart Raceland'],['Waldparking Walldorf','Walldorf','05/2027']]},
+ GB:{org:'Motorsport UK',src:'Motorsport UK · Yearbook, "Motorsport Venues": kart circuits',list:[
+  ['Barton Stacey','Barton Stacey',''],['Bayford Meadows','Sittingbourne',''],['Bishopscourt','Downpatrick',''],['Blackbushe','Yateley',''],['Boyndie','Banff',''],['Buckmore Park','Chatham','','Buckmore Park'],
+  ['Clay Pigeon','Maiden Newton','','Clay Pigeon'],['Crail Raceway','Crail',''],['Darley Moor','Ashbourne',''],['Fulbeck','Fulbeck',''],['Glan y Gors','Cerrigydrudion','','Glan y Gors'],['Hooton Park','Ellesmere Port',''],
+  ['Kimbolton','Kimbolton',''],['Larkhall Circuit','Larkhall','','Larkhall Circuit'],['Littleferry','Golspie',''],['Llandow','Llandow',''],['Lydd Raceway','Lydd',''],['Mansell Raceway','Dunkeswell',''],['Nutts Corner','Crumlin',''],
+  ['PF International Kart Circuit','Grantham','','PF International Kart Circuit'],['Rissington','Little Rissington',''],['Rowrah','Rowrah','','Rowrah'],['Rye House','Hoddesdon',''],['Shenington','Shenington','','Shenington'],
+  ['Three Sisters','Ashton-in-Makerfield',''],['Warden Law','Sunderland',''],['Whilton Mill','Whilton','','Whilton Mill']]},
+ FR:{org:'FFSA',src:'FFSA · piste dei campionati nazionali karting 2026 (in Francia le piste le omologa la Prefettura, non la federazione)',list:[
+  ['Circuit International de Salbris','Salbris','','Circuit International de Salbris'],["Circuit d'Aigues-Vives",'Aigues-Vives','',null,[42.99,1.87]],['Karting du Bourbonnais','Varennes-sur-Allier','','Karting du Bourbonnais'],
+  ['Circuit Lucien Lebret','Anneville-Ambourville','','Circuit Lucien Lebret'],['Le Mans Karting International','Le Mans','','Le Mans Karting International'],["Circuit d'Aunay-les-Bois",'Aunay-les-Bois','',null,[48.55,0.36]],
+  ['Karting de Muret','Muret','',null,[43.46,1.33]],['Circuit Anthoine Hubert','Angerville','','Circuit Anthoine Hubert'],['Circuit de Laval-Beausoleil','Laval','','Karting de Laval']]}};
+const fedTag=(cc,x)=>{const F=FED[cc];return F?{org:F.org,src:F.src,until:x}:null;};
+Object.entries(FED).forEach(([cc,F])=>F.list.forEach(([n,town,until,old,seed])=>{let x=old&&T.find(y=>y.cc===cc&&(y.name===old||y.alt===old));
+  if(x){if(x.name!==n){x.alt=x.alt||x.name;x.name=n;}x.fed=fedTag(cc,until);}
+  else{const id='fed-'+cc.toLowerCase()+'-'+norm(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');if(T.some(y=>y.id===id))return;
+    T.push({id,name:n,town,cc,lat:null,lon:null,w:null,cur:true,fed:fedTag(cc,until),newFia:true,seed});}}));
+const fedTxt=f=>f?`🏛️ ${f.org}${f.until?(LANG==='en'?' · track licence until ':' · licenza pista fino a ')+f.until:''}`:'';
 // ---- una pagina per nazione (europa.html?paese=FR): niente più "Europa" tutta insieme ----
 const PAESI=['FR','ES','GB','DE','BE','PT','NL','AT','CZ','PL','SK','HU','HR','SE','DK'];
 const PCC=(()=>{let c=(new URLSearchParams(location.search).get('paese')||'').toUpperCase();if(c==='UK')c='GB';if(!PAESI.includes(c))c=store.get('tc_eu_paese','FR');if(!PAESI.includes(c))c='FR';store.set('tc_eu_paese',c);return c;})();
@@ -218,7 +246,7 @@ document.querySelector('.logo svg g').innerHTML=Array.from({length:12},(_,i)=>{c
 // ---- dati ----
 const fmt=(v,d=0)=>v==null||!isFinite(v)?'—':Number(v).toLocaleString(LANG==='en'?'en-GB':'it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
 async function getJ(u,ms=12000){const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json();}finally{clearTimeout(tm);}}
-async function locate(){const cache=store.get('tc_eu_pos',{});const todo=[];T.forEach(x=>{if(PIN[x.id]&&(cache[x.id]||{}).src!=='manuale')cache[x.id]={lat:PIN[x.id][0],lon:PIN[x.id][1],src:'osm',v:2,pin:1};const c=cache[x.id];if(c){x.lat=c.lat;x.lon=c.lon;x.osm=(c.src==='osm'&&c.v===2)||c.src==='manuale';x.man=c.src==='manuale';}else todo.push(x);});
+async function locate(){const cache=store.get('tc_eu_pos',{});const todo=[];T.forEach(x=>{if(PIN[x.id]&&(cache[x.id]||{}).src!=='manuale')cache[x.id]={lat:PIN[x.id][0],lon:PIN[x.id][1],src:'osm',v:2,pin:1};const c=cache[x.id];if(c){x.lat=c.lat;x.lon=c.lon;x.osm=(c.src==='osm'&&c.v===2)||c.src==='manuale';x.man=c.src==='manuale';}else if(x.seed){x.lat=x.seed[0];x.lon=x.seed[1];cache[x.id]={lat:x.lat,lon:x.lon,src:'comune'};}else todo.push(x);});
   for(let i=0;i<todo.length;i+=6){await Promise.all(todo.slice(i,i+6).map(async x=>{try{const j=await getJ(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(x.town)}&count=3&language=it&countryCode=${x.cc}`,8000);const r=(j.results||[])[0];if(r){x.lat=r.latitude;x.lon=r.longitude;cache[x.id]={lat:x.lat,lon:x.lon,src:'comune'};}}catch(e){}}));}
   store.set('tc_eu_pos',cache);snapTracks(cache).catch(()=>{});}
 // ---- posizione precisa: come per le piste italiane, il punto va sul tracciato vero (OpenStreetMap), non sul centro del paese ----
@@ -348,16 +376,16 @@ function fixClick(e){if(!FIX)return;const x=FIX;FIX=null;$('map').style.cursor='
   const G=store.get('tc_eu_geo',{});delete G[x.id];store.set('tc_eu_geo',G);toast(LANG==='en'?'Position saved':'Posizione salvata');weatherChunk([x]).catch(()=>{}).then(render);trackGeo(x);}
 let trk=null;function drawTrk(){if(!map||!window.L)return;try{if(!trk){trk=L.layerGroup();map.on('zoomend',drawTrk);map.on('click',fixClick);}trk.clearLayers();const z=map.getZoom();
   if(z>=12){T.forEach(x=>{if(x.geo)x.geo.forEach(ll=>L.polyline(ll,{color:'#ff3b30',weight:4,opacity:.95}).addTo(trk));});if(!map.hasLayer(trk))trk.addTo(map);}else if(map.hasLayer(trk))map.removeLayer(trk);}catch(e){}}
-function drawMap(){if(!map)return;drawTrk();try{lay.clearLayers();T.forEach(x=>{if(x.lat==null||(ST.fia&&!x.fia))return;const s=stat(x);const c=s?COL[s.k]:'#93a1b8';
+function drawMap(){if(!map)return;drawTrk();try{lay.clearLayers();T.forEach(x=>{if(x.lat==null||(ST.fia&&!x.fia)||(ST.fed&&!x.fed))return;const s=stat(x);const c=s?COL[s.k]:'#93a1b8';
   if(!OSM.indoor&&x.indoor)return;const ic=L.divIcon({className:'',html:x.osmT?`<div class="mk"><b style="background:${c};font-size:10px;padding:1px 4px;opacity:.9">${s?fmt(s.ta)+'°':'·'}</b><i></i></div>`:`<div class="mk${x.fia?' fia':''}"><b style="background:${c}">${x.fia?'🏁 ':''}${s?fmt(s.ta)+'°':'·'}</b><i></i></div>`,iconSize:[0,0]});
-  const mk=L.marker([x.lat,x.lon],{icon:ic,title:x.name,zIndexOffset:x.fia?500:0}).addTo(lay);mk.on('click',()=>zoomTo(x));mk.bindPopup(`<b>${esc(x.name)}</b>${x.fia?`<br><span style="color:#ffcc33">${fiaTxt(x.fia)}</span>`:''}<br>${esc(x.town)} · ${CC[x.cc][0]}<br>${s?`${t('air')} ${fmt(s.ta)}° · ${t('p3')} ${s.p3}% · ${t('wind')} ${fmt(s.ws)} km/h<br>`:''}<a href="#" data-open="${x.id}">${t('open')} →</a> · <a href="#" data-add="${x.id}">${t('add')}</a> · <a href="#" data-zoom="${x.id}">🔍 ${LANG==='en'?'Show track':'Vedi tracciato'}</a> · <a href="#" data-fix="${x.id}">📍 ${LANG==='en'?'Fix position':'Correggi posizione'}</a><br><a href="${gmURL(x)}" target="_blank" rel="noopener">📍 Google Maps</a>`);});}catch(e){}}
+  const mk=L.marker([x.lat,x.lon],{icon:ic,title:x.name,zIndexOffset:x.fia?500:0}).addTo(lay);mk.on('click',()=>zoomTo(x));mk.bindPopup(`<b>${esc(x.name)}</b>${x.fia?`<br><span style="color:#ffcc33">${fiaTxt(x.fia)}</span>`:''}${x.fed?`<br><span style="color:#9fd0ff">${fedTxt(x.fed)}</span>`:''}<br>${esc(x.town)} · ${CC[x.cc][0]}<br>${s?`${t('air')} ${fmt(s.ta)}° · ${t('p3')} ${s.p3}% · ${t('wind')} ${fmt(s.ws)} km/h<br>`:''}<a href="#" data-open="${x.id}">${t('open')} →</a> · <a href="#" data-add="${x.id}">${t('add')}</a> · <a href="#" data-zoom="${x.id}">🔍 ${LANG==='en'?'Show track':'Vedi tracciato'}</a> · <a href="#" data-fix="${x.id}">📍 ${LANG==='en'?'Fix position':'Correggi posizione'}</a><br><a href="${gmURL(x)}" target="_blank" rel="noopener">📍 Google Maps</a>`);});}catch(e){}}
 document.addEventListener('click',e=>{const fx=e.target.closest('[data-fix]');if(fx){e.preventDefault();const x=T.find(y=>y.id===fx.dataset.fix);if(x)fixPos(x);return;}const zm=e.target.closest('[data-zoom]');if(zm){e.preventDefault();const x=T.find(y=>y.id===zm.dataset.zoom);if(x&&map){zoomTo(x);$('map').scrollIntoView({behavior:'smooth',block:'center'});}return;}const o=e.target.closest('[data-open]'),a=e.target.closest('[data-add]');if(o){e.preventDefault();openTrack(o.dataset.open);}if(a){e.preventDefault();addCmp(a.dataset.add);}});
 function trackURL(x){return (x.osmT||x.osm||x.newFia)&&x.lat!=null?`index.html?trk=${x.lat.toFixed(5)},${x.lon.toFixed(5)}&n=${encodeURIComponent(x.name)}&cc=${x.cc}`:'index.html?eu='+encodeURIComponent(x.id);}
 function openTrack(id){const x=T.find(y=>y.id===id);if(!x)return;const u=trackURL(x);$('sh-t').textContent=`${CC[x.cc][0]} ${x.name}`;$('sh-s').textContent=t('shSub');$('sh-full').href=u;$('sh-full').title=t('shFull');
   $('sh-if').src=u+(u.includes('?')?'&':'?')+'embed=1';$('sheet').classList.add('on');document.body.style.overflow='hidden';}
 $('sh-x').onclick=()=>{$('sheet').classList.remove('on');$('sh-if').src='about:blank';document.body.style.overflow='';};$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sh-x').onclick();});
 // ---- sintesi, classifiche, tabella, confronto ----
-const ST={cc:PCC,fia:store.get('tc_eu_fia',false),sort:'name',dir:1,cmp:store.get('tc_eu_cmp',[])};
+const ST={cc:PCC,fed:store.get('tc_eu_fed',false),fia:store.get('tc_eu_fia',false),sort:'name',dir:1,cmp:store.get('tc_eu_cmp',[])};
 function toast(m){const e=$('toast');e.textContent=m;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2500);}
 function addCmp(id){if(ST.cmp.includes(id)){ST.cmp=ST.cmp.filter(x=>x!==id);}else{if(ST.cmp.length>=4){toast(t('full'));return;}ST.cmp.push(id);}store.set('tc_eu_cmp',ST.cmp);render();}
 function spark(s){if(!s)return'';const W=240,H=70,T24=s.T24,R=s.R24,lo=Math.min(...T24),hi=Math.max(...T24),rg=Math.max(1,hi-lo),X=i=>i*(W-4)/(T24.length-1)+2,Y=v=>H-14-(H-22)*(v-lo)/rg,rm=Math.max(1,...R);
@@ -379,15 +407,15 @@ function render(nm=c=>CC[c][LANG==='en'?2:1]){
   else{$('kpis').innerHTML='';$('rank').innerHTML=`<div class="sub">${t('loading')}</div>`;}
   $('kpis').querySelectorAll('[data-f]').forEach(k=>k.onclick=()=>{ST.sort='state';ST.dir=k.dataset.f==='wet'?1:k.dataset.f==='risk'?1:-1;render();$('tbl').scrollIntoView({behavior:'smooth'});});
   // chips nazioni
-  $('cc').innerHTML=`<button id="fiaf" class="${ST.fia?'on':''}" title="${LANG==='en'?'Official FIA Karting list of homologated circuits, ':'Elenco ufficiale FIA Karting dei circuiti omologati, '}${FIA_DATE}">🏁 ${LANG==='en'?'FIA circuits':'Circuiti FIA'} (${T.filter(x=>x.fia).length})</button>`;if(!T.some(x=>x.fia)){$('cc').innerHTML='';ST.fia=false;}
-  if($('fiaf'))$('fiaf').onclick=()=>{ST.fia=!ST.fia;store.set('tc_eu_fia',ST.fia);render();};
+  $('cc').innerHTML=`<button id="fiaf" class="${ST.fia?'on':''}" title="${LANG==='en'?'Official FIA Karting list of homologated circuits, ':'Elenco ufficiale FIA Karting dei circuiti omologati, '}${FIA_DATE}">🏁 ${LANG==='en'?'FIA circuits':'Circuiti FIA'} (${T.filter(x=>x.fia).length})</button>`;if(!T.some(x=>x.fia)){$('cc').innerHTML='';ST.fia=false;}if(FED[PCC]){const n=T.filter(x=>x.fed).length;$('cc').insertAdjacentHTML('beforeend',`<button id="fedf" class="${ST.fed?'on':''}" title="${esc(FED[PCC].src)}">🏛️ ${LANG==='en'?FED[PCC].org+' list':'Elenco '+FED[PCC].org} (${n})</button>`);}
+  if($('fedf'))$('fedf').onclick=()=>{ST.fed=!ST.fed;store.set('tc_eu_fed',ST.fed);render();};if($('fiaf'))$('fiaf').onclick=()=>{ST.fia=!ST.fia;store.set('tc_eu_fia',ST.fia);render();};
   // tabella
-  renderOSM(nm);const q=norm($('q').value);let R=T.filter(x=>(OSM.indoor||!x.indoor)&&(!ST.fia||x.fia)&&(!ST.cc||x.cc===ST.cc)&&(!q||norm(x.name+' '+x.town+' '+CC[x.cc][1]+' '+CC[x.cc][2]).includes(q))).map(x=>({x,s:stat(x)}));
+  renderOSM(nm);const q=norm($('q').value);let R=T.filter(x=>(OSM.indoor||!x.indoor)&&(!ST.fia||x.fia)&&(!ST.fed||x.fed)&&(!ST.cc||x.cc===ST.cc)&&(!q||norm(x.name+' '+x.town+' '+CC[x.cc][1]+' '+CC[x.cc][2]).includes(q))).map(x=>({x,s:stat(x)}));
   const ord={wet:0,risk:1,dry:2},key={name:o=>norm(o.x.name),country:o=>nm(o.x.cc)+o.x.name,air:o=>o.s?o.s.ta:-99,p3:o=>o.s?o.s.p3:-1,wind:o=>o.s?o.s.ws:-1,state:o=>o.s?ord[o.s.k]:9}[ST.sort];
   R.sort((a,b)=>{const A=key(a),B=key(b);return(A>B?1:A<B?-1:0)*ST.dir;});
   const th=(k,l)=>`<th data-s="${k}" class="${ST.sort===k?'on':''}">${l}${ST.sort===k?(ST.dir>0?' ▲':' ▼'):''}</th>`;
   $('tbl').innerHTML=`<thead><tr>${th('name',t('track'))}${th('country',t('country'))}${th('air',t('air'))}${th('p3',t('p3'))}${th('wind',t('wind'))}<th>${t('d24')}</th>${th('state',t('verdict'))}<th></th></tr></thead><tbody>${R.map(({x,s})=>`<tr>
-    <td><b>${esc(x.name)}</b>${x.fia?`<div><span class="fiab${x.fia.ok?'':' ko'}" title="${esc(fiaTxt(x.fia))}">🏁 FIA n° ${x.fia.lic}${x.fia.ok?'':' · '+(LANG==='en'?'to check':'da verificare')}</span></div>`:''}<div class="sub" style="font-size:12px">${esc(x.town||'')}${x.cur?` · ⭐ ${t('main')}`:''}${x.indoor?' · 🏠':''}</div></td><td>${CC[x.cc][0]} ${nm(x.cc)}</td><td class="num">${s?fmt(s.ta)+'°':'—'}</td><td class="num">${s?s.p3+'%':'—'}</td><td class="num">${s?fmt(s.ws)+' km/h':'—'}</td>
+    <td><b>${esc(x.name)}</b>${x.fia?`<div><span class="fiab${x.fia.ok?'':' ko'}" title="${esc(fiaTxt(x.fia))}">🏁 FIA n° ${x.fia.lic}${x.fia.ok?'':' · '+(LANG==='en'?'to check':'da verificare')}</span></div>`:''}${x.fed?`<div><span class="fedb" title="${esc(x.fed.src)}">🏛️ ${x.fed.org}${x.fed.until?' · '+x.fed.until:''}</span></div>`:''}<div class="sub" style="font-size:12px">${esc(x.town||'')}${x.cur?` · ⭐ ${t('main')}`:''}${x.indoor?' · 🏠':''}</div></td><td>${CC[x.cc][0]} ${nm(x.cc)}</td><td class="num">${s?fmt(s.ta)+'°':'—'}</td><td class="num">${s?s.p3+'%':'—'}</td><td class="num">${s?fmt(s.ws)+' km/h':'—'}</td>
     <td class="num">${s?`${fmt(s.tmin)}°/${fmt(s.tmax)}° · ${fmt(s.r24,1)} mm`:'—'}</td><td>${s?`<span class="tag ${s.k}">${t(s.k)}</span>`:''}</td>
     <td style="text-align:right"><button class="open" data-add="${x.id}" title="Confronta" style="background:${ST.cmp.includes(x.id)?'#ffcc33;color:#1a1300':'#22355c'}">${ST.cmp.includes(x.id)?'✓':'＋'}</button> <button class="open" data-open="${x.id}">${t('open')}</button></td></tr>`).join('')}</tbody>`;
   $('tbl').querySelectorAll('th[data-s]').forEach(h=>h.onclick=()=>{if(ST.sort===h.dataset.s)ST.dir*=-1;else{ST.sort=h.dataset.s;ST.dir=1;}render();});
@@ -404,7 +432,7 @@ async function load(){render();renderCal();try{await locate();fitCountry();await
 (()=>{const ap=()=>{document.body.classList.remove('light');};ap();})();
 document.getElementById('tcbar').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const el=document.querySelector(b.dataset.go);if(el){const y=el.getBoundingClientRect().top+scrollY-70;scrollTo({top:y,behavior:'smooth'});}});
 applyLang();initMap();load();
-const EU_VER='01/12/2026 13:30';
+const EU_VER='02/12/2026 11:00';
 (()=>{const f=document.createElement('div');f.id='euver';f.className='sub';f.style.cssText='text-align:center;font-size:12px;opacity:.7;padding:14px 0 24px';f.textContent=(LANG==='en'?'version ':'versione ')+EU_VER;document.body.appendChild(f);
   const chk=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const EU_VER='([^']*)'/);if(m&&m[1]!==EU_VER&&!window.__TC_DEMO){const k='tc_eu_rl_'+m[1];if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,1);location.reload();}}}).catch(()=>{});
   if(!window.__TC_DEMO){setTimeout(chk,1500);setInterval(chk,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk();});}})();
