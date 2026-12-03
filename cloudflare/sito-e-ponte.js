@@ -105,12 +105,32 @@ async function euKart(req, u, ctx) {
   return new Response(body, { headers: { ...h, 'Cache-Control': 'public, max-age=86400', 'X-Cache': 'MISS' } });
 }
 
+// /rvtile?p=/v2/radar/<id>&z=7&x=..&y=.. -> tessera radar RainViewer (Universal Blue, 512 px, senza smussatura) dallo stesso indirizzo del sito,
+// così il browser può leggerne i pixel per la matrice delle piste all'estero. Le tessere di un fotogramma non cambiano: cache 1 giorno.
+async function rvTile(req, u, ctx) {
+  const h = { ...cors(req) };
+  const p = u.searchParams.get('p') || '', z = +u.searchParams.get('z'), x = +u.searchParams.get('x'), y = +u.searchParams.get('y');
+  if (!/^\/v2\/radar\/[A-Za-z0-9_-]{4,40}$/.test(p) || !(z >= 0 && z <= 7) || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= (1 << z) || y >= (1 << z))
+    return new Response('bad request', { status: 400, headers: h });
+  const src = `https://tilecache.rainviewer.com${p}/512/${z}/${x}/${y}/2/0_0.png`;
+  const key = new Request('https://cache.trackcast/rv/' + p + '/' + z + '/' + x + '/' + y);
+  const hit = await caches.default.match(key);
+  if (hit) { const r = new Response(hit.body, hit); Object.entries(h).forEach(([k, v]) => r.headers.set(k, v)); return r; }
+  const r = await fetch(src, { headers: { 'User-Agent': 'TrackCast-Kart/1.0 (track--cast.giovannitoso.workers.dev)' } });
+  if (!r.ok) return new Response('upstream ' + r.status, { status: 502, headers: { ...h, 'Cache-Control': 'no-store' } });
+  const buf = await r.arrayBuffer();
+  const res = new Response(buf, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } });
+  if (ctx && ctx.waitUntil) ctx.waitUntil(caches.default.put(key, res.clone())); else await caches.default.put(key, res.clone());
+  return new Response(buf, { headers: { ...h, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.pathname.startsWith('/dpc/') || u.pathname.startsWith('/dpcs3/')) return ponte(req, env, u);
     if (u.pathname === '/lt-check') return ltCheck(req, u);
     if (u.pathname === '/eu-kart') return euKart(req, u, ctx);
+    if (u.pathname === '/rvtile') return rvTile(req, u, ctx);
     if (u.pathname === '/ponte') return new Response('TrackCast Kart · ponte radar attivo', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...cors(req) } });
     const res = await env.ASSETS.fetch(req);
     // la pagina del sito non resta in memoria: ogni modifica pubblicata si vede subito

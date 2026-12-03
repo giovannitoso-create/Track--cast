@@ -1028,7 +1028,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='03/12/2026 09:00';
+const TC_VER='03/12/2026 10:00';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -1201,9 +1201,50 @@ $('mtxb-wet').onclick=e=>{MTXB.wet=!MTXB.wet;if(MTXB.wet)MTXB.hit=false;$('mtxb-
   cv.addEventListener('pointerleave',()=>{tip.hidden=true;MTXB.hov=null;});
   cv.addEventListener('click',e=>{const s=mtxCellAt(e);if(!s)return;MTXB.sel=s==='center'?null:s;$('mtxb-info').innerHTML=mtxCellHtml(s);tip.hidden=true;});})();
 
+
+// ================= Radar europeo (fuori dall'Italia): RainViewer, stessa matrice e stesso nowcast =================
+// Tessere 512 px a zoom 7 (circa 0,4 km per pixel), ultime 2 ore ogni 10 minuti, colori "Universal Blue": ogni colore = 1 dBZ esatto.
+// Tabella colori ufficiale RainViewer (rainviewer_api_colors_table.csv): pioggia da -10 dBZ, neve da -9 dBZ.
+const RV_TAB=(()=>{const m=new Map(),add=(h,d0,snow)=>{for(let i=0;i*8<h.length;i++){const c=h.slice(i*8,i*8+8);m.set(c,{dbz:d0+i,snow});}};
+  add('6361591466635a1969665c1e6c685d246f6b5f29726e612e75706234787364397c75653e7f786744827b6949857d6a4e88806c548b826d598e856f5e928871649e93756eaa9e7978b6a97e82c2b4828ccec08796d2c48ba0d6c88faadacc93b4ded097be88ddeeff6cd1ebff51c5e8ff36bae5ff1baee2ff00a3e0ff009ad5ff0091caff0088bfff007fb4ff0077aaff0070a3ff00699cff006295ff005b8eff005588ff005180ff004e78ff004a70ff004768ffffee00ffffe000ffffd200ffffc500ffffb700ffffaa00ffff9f00ffff9500ffff8b00ffff8100ffff4400fff23600ffe62800ffd91b00ffcd0d00ffc10000ffa80000ff8f0000ff760000ff5d0000ffffaaffffff9fffffff95ffffff8bffffff81ffffff77ffffff6cffffff62ffffff58ffffff4effffffffffff',-10,false);add('ceffff0ccdffff19ccffff26cbffff33cbffff3fcaffff4cc9ffff59c8ffff66c7ffff72c7ffff7fc6ffff8cc5ffff99c4ffffa5c3ffffb2c3ffffbfc2ffffccc1ffffd8c0ffffe5bffffff2bfffffffb8f8ffffb2f2ffffabebffffa5e5ffff9fdfffff98d8ffff92d2ffff8bcbffff85c5ffff7fbfffff78b8ffff72b2ffff6babffff65a5ffff5f9fffff5b9bffff5898ffff5595ffff5292ffff4f8fffff4b8bffff4888ffff4585ffff4282ffff3f7fffff3b7bffff3878ffff3575ffff3272ffff2f6fffff2b6bffff2868ffff2565ffff2262ffff1f5fffff1b5bffff1858ffff1555ffff1252ffff0f4fffff0c4bffff0948ffff0645ffff0242ffff003fffff003bffff0038ffff0035ffff0032ffff002fffff002bffff0028ffff0025ffff0022ffff001fffff',-9,true);return m;})();
+const RV_LIST=[...RV_TAB.entries()].map(([h,v])=>[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16),parseInt(h.slice(6,8),16),v.dbz]);
+function rvDbz(r,g,b,a){if(a<8)return null;const k=[r,g,b,a].map(v=>v.toString(16).padStart(2,'0')).join('');const e=RV_TAB.get(k);if(e)return e.dbz;
+  let best=null,bd=1e9;for(const c of RV_LIST){const d=(c[0]-r)**2+(c[1]-g)**2+(c[2]-b)**2+(c[3]-a)**2;if(d<bd){bd=d;best=c[4];}}return bd<900?best:null;}
+const rvRate=dbz=>dbz==null||dbz<12?0:Math.pow(Math.pow(10,dbz/10)/200,0.625); // Marshall-Palmer: dBZ -> mm/h
+const RV={maps:null,at:0,tiles:new Map()};
+async function rvMaps(){if(RV.maps&&Date.now()-RV.at<4*60e3)return RV.maps;const j=await fetchJSON('https://api.rainviewer.com/public/weather-maps.json',{},15000);RV.maps=j;RV.at=Date.now();return j;}
+async function rvTile(host,path,z,x,y){const k=path+'/'+z+'/'+x+'/'+y;if(RV.tiles.has(k))return RV.tiles.get(k);
+  const n=1<<z;x=((x%n)+n)%n;const direct=`${host}${path}/512/${z}/${x}/${y}/2/0_0.png`;
+  const tries=[];if(/^https?:$/.test(location.protocol)&&!/github\.io$/.test(location.hostname))tries.push(`/rvtile?p=${encodeURIComponent(path)}&z=${z}&x=${x}&y=${y}`);if(PONTE)tries.push(PONTE+`/rvtile?p=${encodeURIComponent(path)}&z=${z}&x=${x}&y=${y}`);tries.push(direct);
+  let err;for(const u of tries){try{const r=await fetch(u,{cache:'force-cache'});if(!r.ok)throw new Error('tessera radar '+r.status);const bm=await createImageBitmap(await r.blob());
+    const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0);const px=g.getImageData(0,0,c.width,c.height);
+    const out={w:c.width,h:c.height,px:px.data};if(RV.tiles.size>40)RV.tiles.clear();RV.tiles.set(k,out);return out;}catch(e){err=e;}}
+  throw new Error(err&&/fetch|Failed/i.test(err.message)?'il browser blocca le tessere radar europee':(err?err.message:'tessera radar non leggibile'));}
+// stessa forma dei fotogrammi della Protezione Civile: griglia mm/h attorno alla pista (~0,8 km per cella)
+async function rvWindow(host,path,lat,lon,halfKm){const z=7,T=512,n=1<<z,W=n*T,rad=Math.PI/180;
+  const gx=(lon+180)/360*W,gy=(1-Math.log(Math.tan(lat*rad)+1/Math.cos(lat*rad))/Math.PI)/2*W;
+  const kmpp=40075.016*Math.cos(lat*rad)/W,hp=Math.ceil(halfKm/kmpp);const X0=Math.floor(gx-hp),Y0=Math.floor(gy-hp),S=2*hp;
+  const need=new Map();for(let ty=Math.floor(Y0/T);ty<=Math.floor((Y0+S-1)/T);ty++)for(let tx=Math.floor(X0/T);tx<=Math.floor((X0+S-1)/T);tx++)need.set(tx+','+ty,rvTile(host,path,z,tx,ty));
+  const got=new Map();for(const[k,p]of need)got.set(k,await p);
+  const D=2,w=Math.floor(S/D),h=Math.floor(S/D),data=new Float32Array(w*h);
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){let s=0,c=0;for(let b=0;b<D;b++)for(let a=0;a<D;a++){const X=X0+i*D+a,Y=Y0+j*D+b,tx=Math.floor(X/T),ty=Math.floor(Y/T),t=got.get(tx+','+ty);if(!t)continue;
+      const sc=t.w/T,o=(Math.floor((Y-ty*T)*sc)*t.w+Math.floor((X-tx*T)*sc))*4;const px=t.px;s+=rvRate(rvDbz(px[o],px[o+1],px[o+2],px[o+3]));c++;}data[j*w+i]=c?s/c:0;}
+  const inv=(X,Y)=>{const lo=X/W*360-180,la=Math.atan(Math.sinh(Math.PI*(1-2*Y/W)))/rad;return[la,lo];};
+  const a=inv(X0,Y0),b=inv(X0+S,Y0+S);
+  return{data,w,h,tx:(gx-X0)/D,ty:(gy-Y0)/D,kmx:kmpp*D,kmy:kmpp*D,bounds:[[b[0],a[1]],[a[0],b[1]]],flipY:false};}
+async function rvFrames(t,onStep){const j=await rvMaps();const past=((j.radar||{}).past||[]).slice(-4).reverse();if(past.length<2)throw new Error('radar europeo: meno di 2 fotogrammi disponibili');
+  const fr=[];for(let k=0;k<past.length;k++){onStep&&onStep(k);try{fr.push(Object.assign(await withTimeout(rvWindow(j.host,past[k].path,t.lat,t.lon,60),30000,'download del radar europeo troppo lento'),{ms:past[k].time*1000}));}catch(e){if(k<2)throw e;else break;}}
+  return fr;}
 async function runNowcast(){
   const my=++NC.seq;const t=CUR;if(!t)return;if(!proOK()){applyProGate();return;}const st=$('nc-status');
-  if(!inItaly(t)){$('nc-main').textContent='Nowcast disponibile solo in Italia';$('nc-sub').textContent='Fuori dall\'Italia i dati radar gratuiti non permettono il calcolo.';$('nc-strip').innerHTML='';$('nc-lbl').innerHTML='';st.textContent='';NC.res=null;renderMatrix();sensLayer.clearLayers();mtxMsg('La matrice usa il radar della Protezione Civile: funziona solo sulle piste in Italia.');return;}
+  if(!inItaly(t)){ // piste all'estero: radar europeo RainViewer, stessa matrice e stesso nowcast
+    NC.res=null;sensLayer.clearLayers();st.textContent='Scarico il radar europeo…';mtxMsg(`Accendo i sensori intorno a <b>${t.name}</b>…<br>Radar europeo (RainViewer)`);
+    try{const frames=await rvFrames(t,k=>{if(my===NC.seq)mtxMsg(`Accendo i sensori intorno a <b>${t.name}</b>…<br>Scarico il fotogramma radar europeo ${k+1} di 4`);});if(my!==NC.seq)return;
+      const r=nowcastFrom(frames.slice(0,3));r.ms=frames[0].ms;r.n=frames.length;r.src='rv';NC.res=r;NC.frames=frames;renderNowcast();try{checkAlerts();}catch(e){}
+      st.innerHTML=(st.innerHTML?st.innerHTML+' · ':'')+'Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>';
+      if(WX){SIM=simulate(WX);renderWeather();}
+    }catch(e){if(my!==NC.seq)return;NC.res=null;renderMatrix();sensLayer.clearLayers();$('nc-main').textContent='Nowcast radar non disponibile ora';$('nc-sub').textContent='La previsione della prima ora usa i modelli meteo.';st.textContent='Motivo: '+e.message;mtxMsg('⚠️ Matrice spenta: il radar europeo non risponde ora ('+e.message+'). Riprovo al prossimo aggiornamento.');}
+    return;}
   NC.res=null;sensLayer.clearLayers();st.textContent='Scarico gli ultimi fotogrammi radar…';mtxMsg(`Accendo i sensori intorno a <b>${t.name}</b>…<br>Cerco l'ultimo fotogramma radar`);
   try{if(location.protocol==='file:')throw new Error('il sito è aperto come file dal telefono/computer: aprilo dall\'indirizzo Netlify, solo lì funziona il ponte del radar');
     await withTimeout(loadGeoTIFFLib(),20000,'lettore dei file radar non scaricato');const last=await dpcLatest('SRI');let T0=last.getTime();const frames=[];
@@ -1233,7 +1274,7 @@ function renderNowcast(){
   const imax=Math.max(4,...r.leads.map(l=>l.i));
   $('nc-strip').innerHTML=r.leads.map(l=>`<div class="ncc" title="+${l.L} min: probabilità ${Math.round(l.p*100)}%, ${fmt(l.i,1)} mm/h"><i style="height:${Math.round(l.p*100)}%;opacity:${0.35+0.65*Math.min(1,l.i/imax)}"></i></div>`).join('');
   $('nc-lbl').innerHTML=r.leads.map(l=>`<span>${l.L%15===0?'+'+l.L:''}</span>`).join('');
-  $('nc-status').textContent=`Radar Protezione Civile delle ${hh} (${age} min fa) · ${r.n} fotogrammi${r.local?' · movimento diverso per zona':''} · probabilità da ${r.ens} scenari di moto · altezza = probabilità, colore = intensità. Più è lontano nel tempo, meno è preciso.`;
+  $('nc-status').textContent=`${r.src==='rv'?'Radar europeo RainViewer':'Radar Protezione Civile'} delle ${hh} (${age} min fa) · ${r.n} fotogrammi${r.local?' · movimento diverso per zona':''} · probabilità da ${r.ens} scenari di moto · altezza = probabilità, colore = intensità. Più è lontano nel tempo, meno è preciso.`;
   // arrow on the map: where the rain comes from
   if(NC.arrow){map.removeLayer(NC.arrow);NC.arrow=null;}
   if(r.moving&&r.speed>3&&CUR){const k=20/111.2,rad=r.from*Math.PI/180;const p0=[CUR.lat+Math.cos(rad)*k,CUR.lon+Math.sin(rad)*k/Math.cos(CUR.lat*Math.PI/180)];
