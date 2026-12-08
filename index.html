@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 00:05';
+const TC_VER='09/12/2026 00:30';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2242,10 +2242,32 @@ function g3Sky(st){const m=G3.map;if(!m)return;const el=st.sun.el,cc=st.p.cc||0,
   try{m.setPaintProperty('sat','raster-brightness-max',day?(wet?0.8:cc>0.7?0.88:1):dusk?0.7:0.28);m.setPaintProperty('sat','raster-saturation',day?(cc>0.7||wet?-0.35:0.05):dusk?-0.1:-0.6);
     m.setPaintProperty('sat','raster-hue-rotate',dusk?-8:0);}catch(e){}
   try{m.setPaintProperty('hill','hillshade-illumination-direction',(st.sun.az+360)%360);m.setPaintProperty('hill','hillshade-exaggeration',el>0?0.35:0.1);}catch(e){}}
+// modello 3D della pista costruito da noi: asfalto con la larghezza vera, linee bianche ai bordi, cordoli bianchi/rossi
+// nelle curve (corda e uscita), barriere di gomme all'esterno delle curve. Tutto appoggiato sul rilievo vero.
+function g3Model(M,rev,curves){const P=M.P,n=P.length,Q=rev?P.slice().reverse():P,hw=4.5,ll=p=>g3LL(M,p),F=(c,props)=>({type:'Feature',properties:props||{},geometry:{type:'Polygon',coordinates:[c.concat([c[0]])]}});
+  const nrm=k=>{const a=Q[Math.max(0,k-1)],b=Q[Math.min(n-1,k+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;return[-dy/d,dx/d];}; // sinistra della direzione di marcia
+  const off=(k,o)=>{const[nx,ny]=nrm(k);return{x:Q[k].x+nx*o,y:Q[k].y+ny*o};};
+  const band=(k0,k1,o0,o1,props)=>F([ll(off(k0,o0)),ll(off(k1,o0)),ll(off(k1,o1)),ll(off(k0,o1))],props);
+  const asph=[],edge=[],kerb=[],tyre=[];
+  for(let k=0;k<n-1;k++){asph.push(band(k,k+1,-hw,hw));edge.push(band(k,k+1,hw-0.45,hw-0.2),band(k,k+1,-hw+0.2,-hw+0.45));}
+  if(M.closed)asph.push(band(n-1,0,-hw,hw));
+  const toK=i=>rev?n-1-i:i;
+  curves.forEach(c=>{const ap=toK(c.apex),side=c.right?-1:1; // corda: lato interno; uscita: lato esterno
+    const at=(k,u,o)=>{const a=off(k,o),b=off(k+1,o);return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};};
+    const strip=(k0,k1,s)=>{let z=0;for(let k=Math.max(0,k0);k<Math.min(n-1,k1);k++)for(let u=0;u<3;u++){const o0=s*(hw-0.05),o1=s*(hw+1.3);
+      kerb.push(F([ll(at(k,u/3,o0)),ll(at(k,(u+1)/3,o0)),ll(at(k,(u+1)/3,o1)),ll(at(k,u/3,o1))],{c:(z++)%2?'#f4f4f4':'#d62828'}));}};
+    strip(ap-9,ap+7,side);strip(ap+3,ap+20,-side);
+    for(let k=ap-14;k<ap+18;k+=1){if(k<0||k>=n-1)continue;tyre.push(band(k,k+1,-side*(hw+7),-side*(hw+8.1),{c:k%6===0?'#c81e1e':(k%6===3?'#e8e8e8':'#1c1c1e')}));}});
+  const FC=f=>({type:'FeatureCollection',features:f});return{asph:FC(asph),edge:FC(edge),kerb:FC(kerb),tyre:FC(tyre)};}
+function g3AsphImg(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#4a4d52';g.fillRect(0,0,64,64);
+  for(let i=0;i<900;i++){const v=60+Math.random()*40|0;g.fillStyle=`rgba(${v},${v+2},${v+6},${0.25+Math.random()*0.4})`;g.fillRect(Math.random()*64,Math.random()*64,1+Math.random()*1.5,1+Math.random()*1.5);}
+  return g.getImageData(0,0,64,64);}
+function g3SetModel(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const rev=(p3Dir(CUR)==='cw')===M.ccw,mod=g3Model(M,rev,G3.curves||[]);
+  ['asph','edge','kerb','tyre'].forEach(k=>{try{m.getSource('m_'+k).setData(mod[k]);}catch(e){}});}
 function g3Update(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const st=p3State();if(!st)return;const rev=(p3Dir(CUR)==='cw')===M.ccw;
   try{m.getSource('trk').setData(g3Feat(M,st,rev));}catch(e){}
-  try{m.setPaintProperty('trk','line-opacity',P3.mode==='real'?0:0.92);m.setPaintProperty('trk-case','line-opacity',P3.mode==='real'?0.35:0.9);}catch(e){}
-  g3Sky(st);const k=JSON.stringify([rev,M.id]);if(G3.ck!==k){G3.ck=k;G3.curves=g3Curves(M,rev);g3Marks();}
+  try{m.setPaintProperty('trk','line-opacity',P3.mode==='real'?0:0.92);m.setPaintProperty('trk-case','line-opacity',P3.mode==='real'?0:0.9);m.setPaintProperty('trk','line-opacity',P3.mode==='real'?0:0.8);}catch(e){}
+  g3Sky(st);const k=JSON.stringify([rev,M.id]);if(G3.ck!==k){G3.ck=k;G3.curves=g3Curves(M,rev);g3Marks();g3SetModel();}
   if(G3.sel!=null)g3Card(G3.sel);const lg=$('g3leg');if(lg){lg.style.display=P3.mode==='real'?'none':'';lg.innerHTML=({asph:['#4664ff,#3cc8e6,#50d278,#ffd23c,#ff7828,#dc2828','freddo','caldo'],wind:['#ff463c,#c8cdd7,#3cdc78','contro','a favore'],glare:['#5a6476 50%,#ffd60a 50%','ok','sole negli occhi'],slope:['#468cff,#c8cdd7,#ff5a3c','discesa','salita']}[P3.mode]||['#fff','','']).reduce((h,v,j)=>j?h+`<i>${v}</i>`:`<span style="background:linear-gradient(90deg,${v})"></span>`,'');}
   const tl=$('g3tl');if(tl)tl.textContent=P3.ti?`${lblTime(st.label)} · tra ${P3.ti>=4?fmt(P3.ti/4,1).replace(',0','')+' h':P3.ti*15+' min'}`:`${lblTime(st.label)} · adesso`;
   p3Info(st,rev);}
@@ -2257,7 +2279,7 @@ function g3CurveAt(i){return G3.curves.find(c=>{const a=c.i0,b=c.i1;return a<=b?
 function g3Fly(i,curve){const m=G3.map,M=P3.M;if(!m||!M)return;g3Tour(false);G3.sel=i;const rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P;
   // la telecamera sta 35 m prima del punto, guarda nel senso di marcia (come entrare in curva)
   const back=Math.max(0,Math.min(P.length-1,rev?i+12:i-12)),hd=rev?(P[back].hd+180)%360:P[back].hd;
-  m.flyTo({center:g3LL(M,P[i]),zoom:curve?18.4:18.8,pitch:68,bearing:hd,duration:2200,essential:true,curve:1.6});
+  m.flyTo({center:g3LL(M,P[i]),zoom:curve?19.3:19.6,pitch:70,bearing:hd,duration:2200,essential:true,curve:1.6});
   g3Card(i);g3Pin(curve?g3CurveAt(i):null);document.querySelectorAll('#g3curves .g3c').forEach(b=>b.classList.toggle('on',curve&&+b.dataset.c===(g3CurveAt(i)||{}).n));}
 function g3Overview(){const m=G3.map,M=P3.M;if(!m||!M)return;g3Tour(false);G3.sel=null;g3Pin(null);$('g3card').hidden=true;const c=M.P.map(p=>g3LL(M,p));
   const b=c.reduce((a,p)=>[[Math.min(a[0][0],p[0]),Math.min(a[0][1],p[1])],[Math.max(a[1][0],p[0]),Math.max(a[1][1],p[1])]],[[180,90],[-180,-90]]);
@@ -2284,8 +2306,8 @@ function g3Tour(on){const m=G3.map,M=P3.M;const b=$('g3tour');if(on===false||(on
   const step=now=>{if(G3.tour!==T)return;const dt=Math.min(0.05,(now-T.last)/1000);T.last=now;T.d+=dt*28;if(T.d>=M.lenM){if(M.closed)T.d-=M.lenM;else{g3Tour(false);return;}}
     const k=Math.min(n-1,Math.round(T.d/3)),i=rev?n-1-k:k,ka=Math.min(n-1,k+8),ia=rev?n-1-ka:ka;const hd=rev?(P[ia].hd+180)%360:P[ia].hd;
     T.bh=T.bh==null?hd:(T.bh+angD(T.bh,hd)*Math.min(1,dt*2.2)+360)%360;
-    m.jumpTo({center:g3LL(M,P[i]),bearing:T.bh,pitch:74,zoom:19.1});if(k%4===0){G3.sel=i;g3Card(i);}T.raf=requestAnimationFrame(step);};
-  m.easeTo({center:g3LL(M,P[rev?n-1:0]),zoom:19.1,pitch:74,bearing:rev?(P[n-1].hd+180)%360:P[0].hd,duration:1200});setTimeout(()=>{if(G3.tour===T)T.raf=requestAnimationFrame(t0=>{T.last=t0;step(t0);});},1250);}
+    m.jumpTo({center:g3LL(M,P[i]),bearing:T.bh,pitch:76,zoom:19.9});if(k%4===0){G3.sel=i;g3Card(i);}T.raf=requestAnimationFrame(step);};
+  m.easeTo({center:g3LL(M,P[rev?n-1:0]),zoom:19.9,pitch:76,bearing:rev?(P[n-1].hd+180)%360:P[0].hd,duration:1200});setTimeout(()=>{if(G3.tour===T)T.raf=requestAnimationFrame(t0=>{T.last=t0;step(t0);});},1250);}
 // vento: scie in sovrimpressione che seguono la direzione vera, ruotata con la vista
 function g3WindLoop(){cancelAnimationFrame(G3.raf);const cv=$('g3wind'),m=G3.map;if(!cv||!m||$('pt-p3d').hidden){G3.raf=0;return;}
   const st=p3State(),W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
@@ -2317,10 +2339,16 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
   G3.map=map;G3.loaded=false;G3.ck=null;G3.sel=null;
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:false}),'top-right');
   map.on('load',()=>{if(G3.map!==map)return;
+    const E={type:'FeatureCollection',features:[]};['asph','edge','kerb','tyre'].forEach(k=>map.addSource('m_'+k,{type:'geojson',data:E}));
+    try{map.addImage('asphtex',g3AsphImg());}catch(e){}
+    map.addLayer({id:'m_asph',type:'fill',source:'m_asph',paint:{'fill-pattern':'asphtex','fill-antialias':false}});
+    map.addLayer({id:'m_edge',type:'fill',source:'m_edge',paint:{'fill-color':'#f2f2f2','fill-opacity':0.9}});
+    map.addLayer({id:'m_kerb',type:'fill-extrusion',source:'m_kerb',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':0.14,'fill-extrusion-opacity':1}});
+    map.addLayer({id:'m_tyre',type:'fill-extrusion',source:'m_tyre',minzoom:16,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':0.9,'fill-extrusion-opacity':1}});
     map.addSource('trk',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addSource('line',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:c0}}});
     map.addLayer({id:'trk-case',type:'line',source:'line',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],14,2,17,5,19,16],'line-opacity':0.35}});
-    map.addLayer({id:'trk',type:'line',source:'trk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],14,1.5,17,3.5,19,12],'line-opacity':0.92}});
+    map.addLayer({id:'trk',type:'line',source:'trk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['exponential',2],['zoom'],14,1.2,17,4,19,16,21,64],'line-opacity':0.92}});
     map.addLayer({id:'trk-hit',type:'line',source:'line',paint:{'line-color':'#000','line-width':28,'line-opacity':0.01}});
     G3.loaded=true;g3Update();
     if(intro){G3.introDone=true;map.flyTo({center:ctr,zoom:15.6,pitch:58,bearing:-25,duration:7000,curve:1.8,essential:true});map.once('moveend',()=>{if(G3.map===map&&G3.sel==null&&!G3.tour)g3Overview();});
