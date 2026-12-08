@@ -4,6 +4,8 @@
   "name": "track--cast",
   "main": "cloudflare/sito-e-ponte.js",
   "compatibility_date": "2026-11-19",
+  // non cancellare le variabili messe a mano nel pannello di Cloudflare quando arriva una nuova versione da GitHub
+  "keep_vars": true,
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
