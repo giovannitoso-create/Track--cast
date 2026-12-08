@@ -124,6 +124,35 @@ async function rvTile(req, u, ctx) {
   return new Response(buf, { headers: { ...h, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } });
 }
 
+// /ia-curva: ricostruzione fotorealistica di un punto della pista partendo dalla vista 3D (servizio immagini OpenAI).
+// La chiave sta SOLO nei segreti di Cloudflare (OPENAI_API_KEY), mai nella pagina. Massimo 15 immagini al giorno per indirizzo.
+async function iaCurva(req, env, ctx) {
+  const h = { ...cors(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+  if (req.method !== 'POST') return new Response('{"error":"metodo"}', { status: 405, headers: h });
+  if (!env || !env.OPENAI_API_KEY) return new Response('{"error":"non configurato"}', { status: 503, headers: h });
+  const len = +(req.headers.get('content-length') || 0); if (len > 4e6) return new Response('{"error":"troppo grande"}', { status: 413, headers: h });
+  const ip = req.headers.get('cf-connecting-ip') || 'x', day = new Date().toISOString().slice(0, 10), key = new Request('https://cache.trackcast/ia/' + day + '/' + ip);
+  const hit = await caches.default.match(key); const used = hit ? +(await hit.text()) : 0;
+  if (used >= 15) return new Response('{"error":"limite giornaliero"}', { status: 429, headers: h });
+  let b; try { b = await req.json(); } catch (e) { return new Response('{"error":"json"}', { status: 400, headers: h }); }
+  const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(b.img || ''); if (!m) return new Response('{"error":"immagine"}', { status: 400, headers: h });
+  const clean = v => String(v || '').replace(/[^\p{L}\p{N} ,.'°-]/gu, '').slice(0, 120);
+  const prompt = `Turn this 3D map view into an ultra-realistic photograph taken at a go-kart circuit (${clean(b.track)}), camera low at driver eye level looking along the track: ${clean(b.curve)}. ` +
+    `Keep exactly the same track layout, corner shape, red-and-white kerbs, tyre barriers, grass, run-off areas, trees and buildings positions as in the image. ${clean(b.time)}, ${clean(b.sky)}, wind about ${+b.wind || 0} km/h. ` +
+    `Real asphalt texture with rubber marks on the racing line, natural lighting and shadows, 35mm lens, high detail. No text, no logos, no people, no karts.`;
+  const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
+  const fd = new FormData(); fd.append('model', 'gpt-image-1'); fd.append('prompt', prompt); fd.append('size', '1536x1024'); fd.append('quality', 'medium');
+  fd.append('image', new Blob([bin], { type: 'image/' + m[1] }), 'vista.' + (m[1] === 'png' ? 'png' : 'jpg'));
+  let r; try { r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY }, body: fd }); }
+  catch (e) { return new Response('{"error":"rete"}', { status: 502, headers: h }); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.data || !j.data[0] || !j.data[0].b64_json) return new Response(JSON.stringify({ error: (j.error && j.error.message || ('HTTP ' + r.status)).slice(0, 200) }), { status: 502, headers: h });
+  const put = caches.default.put(key, new Response(String(used + 1), { headers: { 'Cache-Control': 'max-age=90000' } }));
+  if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put;
+  return new Response(JSON.stringify({ b64: j.data[0].b64_json }), { headers: h });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
@@ -131,6 +160,7 @@ export default {
     if (u.pathname === '/lt-check') return ltCheck(req, u);
     if (u.pathname === '/eu-kart') return euKart(req, u, ctx);
     if (u.pathname === '/rvtile') return rvTile(req, u, ctx);
+    if (u.pathname === '/ia-curva') return iaCurva(req, env, ctx);
     if (u.pathname === '/ponte') return new Response('TrackCast Kart · ponte radar attivo', { headers: { 'Content-Type': 'text/plain; charset=utf-8', ...cors(req) } });
     const res = await env.ASSETS.fetch(req);
     // la pagina del sito non resta in memoria: ogni modifica pubblicata si vede subito
