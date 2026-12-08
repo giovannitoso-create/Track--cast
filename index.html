@@ -471,7 +471,7 @@ body.embed .wrap{padding-top:6px}
 .g3nav{display:flex;gap:4px}.g3nav button{width:30px;height:30px;border-radius:9px;border:0;background:rgba(255,255,255,.1);color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}.g3nav button:hover{background:rgba(255,255,255,.2)}
 .g3g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}.g3g div{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}.g3g span{display:block;font-size:11px;color:#9fb0cf;text-transform:uppercase;letter-spacing:.04em}.g3g b{display:block;font:800 19px Inter,system-ui,sans-serif;color:#fff;margin:2px 0}.g3g em{display:block;font-style:normal;font-size:11px;color:#aab8d4;line-height:1.25}
 .g3r{font-size:13px;color:#dbe6ff;margin-top:5px}.g3w{color:#ffd60a}
-.g3m{transform:translateY(-4px);border:2px solid #fff;background:#ff3b30;color:#fff;width:30px;height:30px;border-radius:50% 50% 50% 4px;rotate:-45deg;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;padding:0;transition:transform .15s}.g3m b{rotate:45deg;font:800 13px Inter,system-ui,sans-serif}.g3m:hover{transform:translateY(-7px) scale(1.12)}
+.g3m{animation:g3in .3s ease;transform:translateY(-4px);border:2px solid #fff;background:#ff3b30;color:#fff;width:30px;height:30px;border-radius:50% 50% 50% 4px;rotate:-45deg;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;padding:0;transition:transform .15s}.g3m b{rotate:45deg;font:800 13px Inter,system-ui,sans-serif}.g3m:hover{transform:translateY(-7px) scale(1.12)}
 .g3curves{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:thin}.g3c{flex:none;border:1px solid var(--line2);background:var(--surface);color:var(--ink2);border-radius:999px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.g3c b{color:#fff;background:#ff3b30;border-radius:999px;padding:1px 7px;margin-right:4px}.g3c.on{background:#fff;color:#0a0f17;border-color:#fff}
 .maplibregl-ctrl-group{background:rgba(12,16,26,.6)!important;backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}.maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(1)}
 </style>
@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='08/12/2026 23:55';
+const TC_VER='09/12/2026 00:05';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2250,16 +2250,16 @@ function g3Update(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const st=
   const tl=$('g3tl');if(tl)tl.textContent=P3.ti?`${lblTime(st.label)} · tra ${P3.ti>=4?fmt(P3.ti/4,1).replace(',0','')+' h':P3.ti*15+' min'}`:`${lblTime(st.label)} · adesso`;
   p3Info(st,rev);}
 function g3Marks(){G3.markers.forEach(x=>x.remove());G3.markers=[];const M=P3.M;
-  G3.curves.forEach(c=>{const el=document.createElement('button');el.className='g3m';el.innerHTML=`<b>${c.n}</b>`;el.title=`Curva ${c.n}`;el.onclick=e=>{e.stopPropagation();g3Fly(c.apex,true);};
-    G3.markers.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(g3LL(M,M.P[c.apex])).addTo(G3.map));});
   const row=$('g3curves');if(row)row.innerHTML=`<button class="g3c" data-all>🗺️ Tutta la pista</button>`+G3.curves.map(c=>`<button class="g3c" data-c="${c.n}"><b>${c.n}</b> ${c.right?'↱ destra':'↰ sinistra'} · ${c.tipo}</button>`).join('');}
+function g3Pin(c){G3.markers.forEach(x=>x.remove());G3.markers=[];if(!c||!G3.map||!P3.M)return;const el=document.createElement('div');el.className='g3m';el.innerHTML=`<b>${c.n}</b>`;
+  G3.markers.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(g3LL(P3.M,P3.M.P[c.apex])).addTo(G3.map));}
 function g3CurveAt(i){return G3.curves.find(c=>{const a=c.i0,b=c.i1;return a<=b?(i>=a-4&&i<=b+4):(i>=b-4&&i<=a+4);});}
 function g3Fly(i,curve){const m=G3.map,M=P3.M;if(!m||!M)return;g3Tour(false);G3.sel=i;const rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P;
   // la telecamera sta 35 m prima del punto, guarda nel senso di marcia (come entrare in curva)
   const back=Math.max(0,Math.min(P.length-1,rev?i+12:i-12)),hd=rev?(P[back].hd+180)%360:P[back].hd;
   m.flyTo({center:g3LL(M,P[i]),zoom:curve?18.4:18.8,pitch:68,bearing:hd,duration:2200,essential:true,curve:1.6});
-  g3Card(i);document.querySelectorAll('#g3curves .g3c').forEach(b=>b.classList.toggle('on',curve&&+b.dataset.c===(g3CurveAt(i)||{}).n));}
-function g3Overview(){const m=G3.map,M=P3.M;if(!m||!M)return;g3Tour(false);G3.sel=null;$('g3card').hidden=true;const c=M.P.map(p=>g3LL(M,p));
+  g3Card(i);g3Pin(curve?g3CurveAt(i):null);document.querySelectorAll('#g3curves .g3c').forEach(b=>b.classList.toggle('on',curve&&+b.dataset.c===(g3CurveAt(i)||{}).n));}
+function g3Overview(){const m=G3.map,M=P3.M;if(!m||!M)return;g3Tour(false);G3.sel=null;g3Pin(null);$('g3card').hidden=true;const c=M.P.map(p=>g3LL(M,p));
   const b=c.reduce((a,p)=>[[Math.min(a[0][0],p[0]),Math.min(a[0][1],p[1])],[Math.max(a[1][0],p[0]),Math.max(a[1][1],p[1])]],[[180,90],[-180,-90]]);
   m.fitBounds(b,{padding:{top:70,bottom:110,left:40,right:40},pitch:55,bearing:m.getBearing()||-20,duration:1800});document.querySelectorAll('#g3curves .g3c').forEach(x=>x.classList.toggle('on',x.hasAttribute('data-all')));}
 function g3Card(i){const el=$('g3card'),M=P3.M,st=p3State();if(!el||!M||!st)return;const o=(P3.segInfo||[])[Math.min(i,M.P.length-2)];if(!o)return;
@@ -2276,7 +2276,7 @@ function g3Card(i){const el=$('g3card'),M=P3.M,st=p3State();if(!el||!M||!st)retu
      <div><span>Pista</span><b>${wet}</b><em>aria ${fmt(st.p.ta,1)}° · umidità ${Math.round(st.p.rh)}%</em></div>
      <div><span>Pendenza</span><b>${o.gr>0?'+':''}${fmt(o.gr,1)}%</b><em>${Math.abs(o.gr)<0.5?'in piano':o.gr>0?'in salita':'in discesa'}</em></div></div>
    <div class="g3r">💨 ${wTxt}</div><div class="g3r">☀️ ${sunTxt}</div><div class="g3r">${rain}</div>`;
-  el.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{const v=+b.dataset.nv;if(!v){el.hidden=true;G3.sel=null;return;}if(!G3.curves.length)return;
+  el.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{const v=+b.dataset.nv;if(!v){el.hidden=true;G3.sel=null;g3Pin(null);return;}if(!G3.curves.length)return;
     const cur=g3CurveAt(G3.sel);let j=cur?cur.n-1+v:(v>0?0:G3.curves.length-1);j=(j+G3.curves.length)%G3.curves.length;g3Fly(G3.curves[j].apex,true);});}
 function g3Tour(on){const m=G3.map,M=P3.M;const b=$('g3tour');if(on===false||(on==null&&G3.tour)){if(G3.tour){cancelAnimationFrame(G3.tour.raf);G3.tour=null;}if(b)b.textContent='▶︎ Giro virtuale';return;}
   if(!m||!M)return;const rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P,n=P.length;if(b)b.textContent='⏸ Ferma';$('g3card').hidden=false;
