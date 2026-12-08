@@ -2352,7 +2352,7 @@ async function g3AI(i){const m=G3.map,M=P3.M,st=p3State();if(!m||!M||!st)return;
     time=el>12?'daytime, sun '+Math.round(el)+' degrees high':el>0?'low sun, golden hour':el>-6?'dusk twilight':'night',sky=(st.p.pr||0)>0.05?'raining, wet shiny asphalt, puddles':(st.p.film||0)>0.02?'damp asphalt drying':(st.p.cc||0)>0.7?'overcast sky, dry asphalt':(st.p.cc||0)>0.3?'partly cloudy, dry asphalt':'clear sky, dry asphalt';
   try{const r=await fetch((PONTE||'')+'/ia-curva',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({img:shot,curve:c?`${c.right?'right':'left'}-hand ${c.tipo==='tornante'?'hairpin':c.tipo==='curva'?'corner':'kink'} of ${Math.round(c.ang)} degrees`:'straight',time,sky,wind:Math.round(st.ws),track:CUR?CUR.name:''})});
     const j=await r.json().catch(()=>({}));
-    if(r.status===503)return fail('La ricostruzione IA non è ancora attiva: manca la chiave del servizio IA nei segreti del sito (OPENAI_API_KEY su Cloudflare).');
+    if(r.status===503)return fail('La ricostruzione IA non è ancora attiva: manca la chiave del servizio IA nei segreti del sito (GEMINI_API_KEY oppure OPENAI_API_KEY su Cloudflare).');
     if(r.status===429)return fail('Hai usato tutte le ricostruzioni IA di oggi. Riprova domani.');
     if(!r.ok||!j.b64)return fail('Il servizio IA non ha risposto ('+(j.error||r.status)+'). Riprova tra poco.');
     const w=ov.querySelector('.g3aiw');w.innerHTML=`<img src="data:image/png;base64,${j.b64}" alt="Ricostruzione IA"><div class="g3ain">⚠️ Immagine creata dall'intelligenza artificiale partendo dalla vista 3D e dal meteo: cordoli, alberi e dettagli possono essere diversi da quelli veri.</div>`;

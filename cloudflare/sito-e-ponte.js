@@ -125,12 +125,12 @@ async function rvTile(req, u, ctx) {
 }
 
 // /ia-curva: ricostruzione fotorealistica di un punto della pista partendo dalla vista 3D (servizio immagini OpenAI).
-// La chiave sta SOLO nei segreti di Cloudflare (OPENAI_API_KEY), mai nella pagina. Massimo 15 immagini al giorno per indirizzo.
+// La chiave sta SOLO nei segreti di Cloudflare (GEMINI_API_KEY oppure OPENAI_API_KEY), mai nella pagina. Massimo 15 immagini al giorno per indirizzo.
 async function iaCurva(req, env, ctx) {
   const h = { ...cors(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
   if (req.method !== 'POST') return new Response('{"error":"metodo"}', { status: 405, headers: h });
-  if (!env || !env.OPENAI_API_KEY) return new Response('{"error":"non configurato"}', { status: 503, headers: h });
+  if (!env || !(env.GEMINI_API_KEY || env.OPENAI_API_KEY)) return new Response('{"error":"non configurato"}', { status: 503, headers: h });
   const len = +(req.headers.get('content-length') || 0); if (len > 4e6) return new Response('{"error":"troppo grande"}', { status: 413, headers: h });
   const ip = req.headers.get('cf-connecting-ip') || 'x', day = new Date().toISOString().slice(0, 10), key = new Request('https://cache.trackcast/ia/' + day + '/' + ip);
   const hit = await caches.default.match(key); const used = hit ? +(await hit.text()) : 0;
@@ -141,6 +141,23 @@ async function iaCurva(req, env, ctx) {
   const prompt = `Turn this 3D map view into an ultra-realistic photograph taken at a go-kart circuit (${clean(b.track)}), camera low at driver eye level looking along the track: ${clean(b.curve)}. ` +
     `Keep exactly the same track layout, corner shape, red-and-white kerbs, tyre barriers, grass, run-off areas, trees and buildings positions as in the image. ${clean(b.time)}, ${clean(b.sky)}, wind about ${+b.wind || 0} km/h. ` +
     `Real asphalt texture with rubber marks on the racing line, natural lighting and shadows, 35mm lens, high detail. No text, no logos, no people, no karts.`;
+  let out = null, err = '';
+  if (env.GEMINI_API_KEY) { // Google Gemini (Nano Banana): immagine + testo in una sola richiesta
+    const model = env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image';
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/' + m[1], data: m[2] } }] }], generationConfig: { responseModalities: ['IMAGE', 'TEXT'] } }) });
+      const j = await r.json().catch(() => ({}));
+      const part = ((((j.candidates || [])[0] || {}).content || {}).parts || []).find(p => (p.inline_data || p.inlineData) && (p.inline_data || p.inlineData).data);
+      if (r.ok && part) out = (part.inline_data || part.inlineData).data; else err = ((j.error && j.error.message) || ('Gemini HTTP ' + r.status));
+    } catch (e) { err = 'rete Gemini'; }
+    if (!out && !env.OPENAI_API_KEY) return new Response(JSON.stringify({ error: String(err).slice(0, 200) }), { status: 502, headers: h });
+  }
+  if (out) {
+    const put = caches.default.put(key, new Response(String(used + 1), { headers: { 'Cache-Control': 'max-age=90000' } }));
+    if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put;
+    return new Response(JSON.stringify({ b64: out }), { headers: h });
+  }
   const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
   const fd = new FormData(); fd.append('model', 'gpt-image-1'); fd.append('prompt', prompt); fd.append('size', '1536x1024'); fd.append('quality', 'medium');
   fd.append('image', new Blob([bin], { type: 'image/' + m[1] }), 'vista.' + (m[1] === 'png' ? 'png' : 'jpg'));
