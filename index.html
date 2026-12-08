@@ -455,7 +455,7 @@ body.light .pill-s.slick{background:#c05f00;color:#fff}body.light .pill-s.rain{b
 /* ===== modalità incorporata (scheda pista dentro la pagina Europa) ===== */
 body.embed .tcbar,body.embed header,body.embed .near,body.embed #near,body.embed #wkcard,body.embed #procard,body.embed #stcard,body.embed #kartcard,body.embed #tcupd,body.embed .foot,body.embed #gpsprob,body.embed #modepick{display:none!important}
 body.embed .wrap{padding-top:6px}
-#ccmenu{position:fixed;z-index:3000;background:#0f1a2e;border:1px solid #2a3a5c;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.5);display:grid;grid-template-columns:1fr 1fr;gap:2px;min-width:260px}#ccmenu[hidden]{display:none}#ccmenu a{display:flex;gap:8px;align-items:center;padding:9px 10px;border-radius:8px;color:#dbe6ff;text-decoration:none;font:600 14px Inter,system-ui,sans-serif}#ccmenu a:hover,#ccmenu a.on{background:#ffcc33;color:#1a1300}</style>
+#ccmenu{position:fixed;z-index:3000;background:#0f1a2e;border:1px solid #2a3a5c;border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.5);display:grid;grid-template-columns:1fr 1fr;gap:2px;min-width:260px}#ccmenu[hidden]{display:none}#ccmenu a{display:flex;gap:8px;align-items:center;padding:9px 10px;border-radius:8px;color:#dbe6ff;text-decoration:none;font:600 14px Inter,system-ui,sans-serif}#ccmenu a:hover,#ccmenu a.on{background:#ffcc33;color:#1a1300}.p3wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid #22314d;margin:8px 0;background:#070b14}#p3c{display:block;width:100%;height:460px;touch-action:none;cursor:grab}#p3c:active{cursor:grabbing}@media(max-width:560px){#p3c{height:340px}}.p3msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:#cfe0ff;font-weight:600;background:rgba(7,11,20,.7)}.p3leg{position:absolute;left:10px;bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;width:190px;font-size:11px;color:#cfe0ff;background:rgba(7,11,20,.7);padding:6px 8px;border-radius:8px}.p3leg span{grid-column:1/3;height:8px;border-radius:4px}.p3leg i{font-style:normal}.p3leg i:last-child{text-align:right}.p3info{display:grid;gap:4px;font-size:14px}.p3k b{color:#fff}.p3hv{color:#ffcc33}.p3modes .chipb.on{background:#4ade80;color:#06210f;border-color:#4ade80}</style>
 </head>
 <body>
 <div class="wrap">
@@ -609,9 +609,9 @@ body.embed .wrap{padding-top:6px}
     <div id="pt-body"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">⭐ Strumenti Pro</h3></div>
     <div class="pt-tabs" id="pt-tabs">
       <button data-t="strat" class="on">🏁 Slick o rain</button><button data-t="weekend">📅 Weekend</button><button data-t="storico">🕰️ Storico</button><button data-t="cal">🗓️ Calendario</button>
-      <button data-t="setup">🔧 Assetto</button><button data-t="motore">🛠️ Cura motore</button><button data-t="giri">⏱️ Analisi giri</button><button data-t="box">📺 Box</button><button data-t="live">👥 Team live</button><button data-t="avvisi">🔔 Avvisi</button><button data-t="report">📄 Report</button></div>
+      <button data-t="setup">🔧 Assetto</button><button data-t="motore">🛠️ Cura motore</button><button data-t="giri">⏱️ Analisi giri</button><button data-t="box">📺 Box</button><button data-t="live">👥 Team live</button><button data-t="avvisi">🔔 Avvisi</button><button data-t="report">📄 Report</button><button data-t="p3d">🧊 Pista 3D</button></div>
     <div class="pt-pane" id="pt-strat"></div><div class="pt-pane" id="pt-weekend" hidden></div><div class="pt-pane" id="pt-storico" hidden></div><div class="pt-pane" id="pt-cal" hidden></div>
-    <div class="pt-pane" id="pt-setup" hidden></div><div class="pt-pane" id="pt-motore" hidden></div><div class="pt-pane" id="pt-giri" hidden></div><div class="pt-pane" id="pt-box" hidden></div><div class="pt-pane" id="pt-live" hidden></div><div class="pt-pane" id="pt-avvisi" hidden></div><div class="pt-pane" id="pt-report" hidden></div></div>
+    <div class="pt-pane" id="pt-setup" hidden></div><div class="pt-pane" id="pt-motore" hidden></div><div class="pt-pane" id="pt-giri" hidden></div><div class="pt-pane" id="pt-box" hidden></div><div class="pt-pane" id="pt-live" hidden></div><div class="pt-pane" id="pt-avvisi" hidden></div><div class="pt-pane" id="pt-report" hidden></div><div class="pt-pane" id="pt-p3d" hidden></div></div>
   </div>
   <div class="card" id="stcard">
     <h2>La tua stazione in pista <span class="badge off" id="stbadge">non collegata</span></h2>
@@ -1028,7 +1028,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='03/12/2026 10:00';
+const TC_VER='08/12/2026 21:00';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -1471,7 +1471,7 @@ function renderMotore(){const P=$('pt-motore');const eng=engNow(),m=motorState(e
     motorSave(eng,{since:Date.now(),litres:0,extraMin:0,model:m.model,use:m.use,parts:{}});renderMotore();};}
 function ptShow(t){PT.tab=t;document.querySelectorAll('#pt-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   document.querySelectorAll('.pt-pane').forEach(p=>p.hidden=p.id!=='pt-'+t);ptRender();}
-function ptRender(){if(!proOK())return;try{({strat:renderStrat,weekend:renderWeekend,storico:renderStorico,cal:renderCal,setup:renderSetupTab,motore:renderMotore,giri:renderGiri,box:renderBoxTab,live:renderLive,avvisi:renderAvvisi,report:renderReportTab})[PT.tab]();}catch(e){console.warn(e);}}
+function ptRender(){if(!proOK())return;try{({strat:renderStrat,weekend:renderWeekend,storico:renderStorico,cal:renderCal,setup:renderSetupTab,motore:renderMotore,giri:renderGiri,box:renderBoxTab,live:renderLive,avvisi:renderAvvisi,report:renderReportTab,p3d:renderP3D})[PT.tab]();}catch(e){console.warn(e);}}
 const fmtS=x=>(x>=0?'+':'−')+fmt(Math.abs(x),1)+' s';
 const lblTime=lbl=>lbl.slice(11,16),lblDay=lbl=>new Date(lbl.slice(0,10)+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'});
 // rain probability for a 15-min step: radar nowcast in the first hour, model probability afterwards
@@ -2019,6 +2019,187 @@ function renderLive(){const P=$('pt-live');if(!P)return;liveStart();
     m.textContent='Invio…';try{await livePost(kd,drv,data);m.textContent='✅ Inviato';LIVE.flash[drv]=Date.now();renderLive();}catch(e){m.innerHTML='<span class="err">'+esc(e.message||e)+'</span>';}};}
 setInterval(()=>{if(PT.tab==='live'&&!$('pt-live').hidden&&!document.activeElement?.closest?.('#pt-live'))renderLive();},30e3);
 setTimeout(()=>{try{liveStart();}catch(e){}},2500);
+// ================= Pista 3D (Team Pro): il tracciato in 3D con asfalto, vento, sole negli occhi e pendenza =================
+// Disegno fatto a mano su canvas (nessuna libreria): diorama del terreno con la quota vera (Open-Meteo elevation, modello Copernicus 90 m),
+// il nastro della pista da OpenStreetMap, il sole nella posizione giusta per l'ora scelta e le particelle del vento.
+const P3={id:null,busy:false,raf:0,yaw:-0.6,pitch:0.85,zoom:1,auto:true,mode:'asph',ti:0,ex:3,play:false,lastT:0,parts:[],hover:null};
+const p3Key=t=>'tc_p3_'+t.id;
+function p3Chain(shape){ // unisce i pezzi del tracciato in un'unica linea ordinata
+  const L=shape.map(l=>l.slice()).filter(l=>l.length>1);if(!L.length)return[];
+  const len=l=>{let s=0;for(let i=1;i<l.length;i++)s+=hav(l[i-1][0],l[i-1][1],l[i][0],l[i][1]);return s;};
+  L.sort((a,b)=>len(b)-len(a));let P=L.shift();
+  for(let guard=0;guard<40&&L.length;guard++){const e=P[P.length-1],s=P[0];let best=null;
+    L.forEach((l,i)=>{const c=[[hav(e[0],e[1],l[0][0],l[0][1]),i,'ea'],[hav(e[0],e[1],l[l.length-1][0],l[l.length-1][1]),i,'eb'],[hav(s[0],s[1],l[l.length-1][0],l[l.length-1][1]),i,'sb'],[hav(s[0],s[1],l[0][0],l[0][1]),i,'sa']];
+      c.forEach(o=>{if(!best||o[0]<best[0])best=o;});});
+    if(!best||best[0]>0.06)break;const l=L.splice(best[1],1)[0];
+    if(best[2]==='ea')P=P.concat(l.slice(1));else if(best[2]==='eb')P=P.concat(l.reverse().slice(1));else if(best[2]==='sb')P=l.concat(P.slice(1));else P=l.reverse().concat(P.slice(1));}
+  return P;}
+async function p3Elev(pts){ // quote in metri per una lista di [lat,lon] (max 100 per richiesta)
+  const out=[];for(let i=0;i<pts.length;i+=100){const c=pts.slice(i,i+100);
+    const j=await fetchJSON(`https://api.open-meteo.com/v1/elevation?latitude=${c.map(p=>p[0].toFixed(5)).join(',')}&longitude=${c.map(p=>p[1].toFixed(5)).join(',')}`,{},15000);
+    if(!j||!j.elevation)throw new Error('quote non disponibili');out.push(...j.elevation);}
+  return out;}
+async function p3Build(t){
+  const raw=p3Chain(t.shape||[]);if(raw.length<3)return null;
+  const lat0=raw.reduce((a,p)=>a+p[0],0)/raw.length,lon0=raw.reduce((a,p)=>a+p[1],0)/raw.length,kx=111320*Math.cos(lat0*Math.PI/180),ky=110540;
+  const XY=raw.map(p=>[(p[1]-lon0)*kx,(p[0]-lat0)*ky]);
+  const closed=Math.hypot(XY[0][0]-XY[XY.length-1][0],XY[0][1]-XY[XY.length-1][1])<45;if(closed)XY.push(XY[0].slice());
+  // ricampiona ogni 3 m
+  const P=[];let acc=0;P.push({x:XY[0][0],y:XY[0][1],s:0});
+  for(let i=1;i<XY.length;i++){const a=XY[i-1],b=XY[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!d)continue;let u=(3-acc)/d;
+    while(u<=1){P.push({x:a[0]+(b[0]-a[0])*u,y:a[1]+(b[1]-a[1])*u,s:P[P.length-1].s+3});u+=3/d;}acc=(acc+d)%3;}
+  if(P.length<6)return null;
+  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;P.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x);mny=Math.min(mny,p.y);mxy=Math.max(mxy,p.y);});
+  const pad=Math.max(60,0.22*Math.max(mxx-mnx,mxy-mny)),B={x0:mnx-pad,x1:mxx+pad,y0:mny-pad,y1:mxy+pad};
+  const G=9,grid=[];for(let j=0;j<G;j++)for(let i=0;i<G;i++)grid.push({x:B.x0+(B.x1-B.x0)*i/(G-1),y:B.y0+(B.y1-B.y0)*j/(G-1)});
+  const step=Math.max(1,Math.ceil(P.length/90)),samp=P.filter((_,i)=>i%step===0);
+  const toLL=p=>[lat0+p.y/ky,lon0+p.x/kx];
+  let flat=false,el;const ck=store.get(p3Key(t),null);
+  if(ck&&ck.n===samp.length&&ck.g&&ck.g.length===G*G)el={s:ck.s,g:ck.g};
+  else{try{const all=await p3Elev(samp.map(toLL).concat(grid.map(toLL)));el={s:all.slice(0,samp.length),g:all.slice(samp.length)};store.set(p3Key(t),{n:samp.length,s:el.s,g:el.g,at:Date.now()});}
+    catch(e){flat=true;el={s:samp.map(()=>0),g:grid.map(()=>0)};}}
+  // quota lungo la pista: interpolata tra i campioni e smussata (il modello del terreno ha celle di 90 m)
+  P.forEach((p,i)=>{const k=i/step,a=Math.floor(k),b=Math.min(el.s.length-1,a+1),u=k-a;p.zr=(el.s[Math.min(a,el.s.length-1)]*(1-u)+el.s[b]*u);});
+  for(let it=0;it<3;it++){const z=P.map(p=>p.zr);P.forEach((p,i)=>{let s=0,c=0;for(let k=-6;k<=6;k++){const q=z[closed?(i+k+P.length)%P.length:Math.max(0,Math.min(P.length-1,i+k))];s+=q;c++;}p.zr=s/c;});}
+  grid.forEach((g,i)=>g.zr=el.g[i]);
+  const zmin=Math.min(...P.map(p=>p.zr),...grid.map(g=>g.zr));P.forEach(p=>p.zr-=zmin);grid.forEach(g=>g.zr-=zmin);
+  // direzione di ogni tratto (gradi da nord, verso di percorrenza del disegno) e pendenza
+  for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-2)],b=P[Math.min(P.length-1,i+2)];P[i].hd=(Math.atan2(b.x-a.x,b.y-a.y)*180/Math.PI+360)%360;
+    const d=Math.hypot(b.x-a.x,b.y-a.y)||1;P[i].gr=(b.zr-a.zr)/d*100;}
+  let area=0;for(let i=1;i<P.length;i++)area+=P[i-1].x*P[i].y-P[i].x*P[i-1].y; // >0 = antiorario
+  const lenM=P[P.length-1].s,zs=P.map(p=>p.zr);
+  return{id:t.id,P,grid,G,B,closed,flat,ccw:area>0,lenM,drop:Math.max(...zs)-Math.min(...zs),cx:(mnx+mxx)/2,cy:(mny+mxy)/2,size:Math.max(mxx-mnx,mxy-mny)+2*pad,lat0,lon0};}
+function p3Dir(t){return store.get('tc_p3dir_'+t.id,'cw');}
+function p3Wind(ts){ // direzione del vento (da dove arriva) all'ora scelta, dai dati orari
+  const H=WX&&WX.hourly;if(!H||!H.wind_direction_10m)return null;const ht=H.time.map(s=>Date.parse(s+':00Z'));let i=ht.findIndex(x=>x>ts);if(i<=0)i=Math.max(1,i<0?ht.length-1:1);
+  const a=H.wind_direction_10m[i-1],b=H.wind_direction_10m[i],u=Math.max(0,Math.min(1,(ts-ht[i-1])/(ht[i]-ht[i-1])));let d=((b-a+540)%360)-180;return(a+d*u+360)%360;}
+function p3State(){const S=SIM&&SIM.S;if(!S)return null;const i=Math.min(S.length-1,SIM.ni+P3.ti),p=S[i];
+  const real=Date.now()+(p.ts-SIM.nowTs);const sun=sunAzEl(P3.M.lat0,P3.M.lon0,real);const wd=p3Wind(p.ts);
+  return{p,sun,wd,ws:p.ws,label:p.label};}
+function p3Seg(i,st,rev){const P=P3.M.P,p=P[i],hd=rev?(p.hd+180)%360:p.hd,gr=rev?-p.gr:p.gr,r=Math.PI/180;
+  const o={hd,gr};
+  if(st.wd!=null){const to=(st.wd+180)%360;o.along=st.ws*Math.cos((to-hd)*r);o.cross=st.ws*Math.sin((to-hd)*r);}
+  const sun=st.sun;o.glare=sun.el>0&&sun.el<25&&Math.abs(((sun.az-hd+540)%360)-180)<30;
+  // asfalto: il modello dà la temperatura del piano; le rampe esposte al sole si scaldano un po' di più
+  const sl=Math.atan(gr/100),inc=sun.el>0?Math.sin(sun.el*r)*Math.cos(sl)+Math.cos(sun.el*r)*Math.sin(sl)*Math.cos((sun.az-hd)*r):0;
+  const flatInc=sun.el>0?Math.sin(sun.el*r):0;o.asph=st.p.asph+(st.p.sw>50&&sun.el>0?(inc-flatInc)*(st.p.sw/800)*9:0);
+  return o;}
+function p3Col(o){const m=P3.mode,mix=(a,b,u)=>a.map((v,i)=>Math.round(v+(b[i]-v)*Math.max(0,Math.min(1,u))));
+  if(m==='asph'){const v=o.asph,st=[[0,[70,110,255]],[15,[60,200,230]],[28,[80,210,120]],[40,[255,210,60]],[52,[255,120,40]],[62,[220,40,40]]];
+    for(let i=1;i<st.length;i++)if(v<=st[i][0]||i===st.length-1){const a=st[i-1],b=st[i];return mix(a[1],b[1],(v-a[0])/(b[0]-a[0]));}}
+  if(m==='wind'){if(o.along==null)return[150,160,175];const u=o.along/12;return u<0?mix([200,205,215],[255,70,60],-u):mix([200,205,215],[60,220,120],u);}
+  if(m==='glare')return o.glare?[255,214,10]:[90,100,118];
+  if(m==='slope'){const u=o.gr/5;return u<0?mix([200,205,215],[70,140,255],-u):mix([200,205,215],[255,90,60],u);}
+  return[200,200,200];}
+function p3Proj(W,H){const M=P3.M,cy=Math.cos(P3.yaw),sy=Math.sin(P3.yaw),cp=Math.cos(P3.pitch),sp=Math.sin(P3.pitch);
+  const dist=M.size*1.25/P3.zoom,f=0.95*Math.min(W,H)*dist/M.size,ex=M.flat?0:P3.ex;
+  return(x,y,z)=>{x-=M.cx;y-=M.cy;z*=ex;const x1=x*cy-y*sy,y1=x*sy+y*cy;const Y=z*cp+y1*sp,D=y1*cp-z*sp;const s=f/(D+dist);return[W/2+x1*s,H*0.56-Y*s,D];};}
+function p3Draw(){const cv=$('p3c');if(!cv||!P3.M)return;const dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  const M=P3.M,st=p3State();if(!st)return;const pr=p3Proj(W,H),r=Math.PI/180,sun=st.sun,day=sun.el>0;
+  // cielo
+  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,day?'#16365f':'#060a14');sky.addColorStop(1,day?'#0b1322':'#03060c');g.fillStyle=sky;g.fillRect(0,0,W,H);
+  const Lv=[Math.sin(sun.az*r)*Math.cos(sun.el*r),Math.cos(sun.az*r)*Math.cos(sun.el*r),Math.sin(sun.el*r)];
+  // sole
+  if(sun.el>-6){const sp=pr(M.cx+Lv[0]*M.size*0.75,M.cy+Lv[1]*M.size*0.75,Math.max(0,Lv[2])*M.size*0.75/(M.flat?1:P3.ex));if(sp[2]>-M.size){const rg=g.createRadialGradient(sp[0],sp[1],2,sp[0],sp[1],38);
+    rg.addColorStop(0,day?'rgba(255,236,150,1)':'rgba(255,160,90,.7)');rg.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=rg;g.beginPath();g.arc(sp[0],sp[1],38,0,7);g.fill();g.fillStyle=day?'#fff3b0':'#ffb070';g.beginPath();g.arc(sp[0],sp[1],8,0,7);g.fill();}}
+  // terreno a quadrati con luce del sole
+  const Gd=M.G,gp=M.grid.map(p=>pr(p.x,p.y,p.zr)),quads=[];
+  for(let j=0;j<Gd-1;j++)for(let i=0;i<Gd-1;i++){const a=j*Gd+i,b=a+1,c=a+Gd+1,d=a+Gd;const A=M.grid[a],Bq=M.grid[b],C=M.grid[c],D=M.grid[d],ex=M.flat?0:P3.ex;
+    const ux=Bq.x-A.x,uz=(Bq.zr-A.zr)*ex,vy=D.y-A.y,vz=(D.zr-A.zr)*ex;let n=[-uz*vy,-ux*vz,ux*vy];const nl=Math.hypot(...n)||1;n=n.map(v=>v/nl);
+    const lam=day?Math.max(0,n[0]*Lv[0]+n[1]*Lv[1]+n[2]*Lv[2]):0;quads.push({k:[a,b,c,d],z:(gp[a][2]+gp[b][2]+gp[c][2]+gp[d][2])/4,l:0.25+0.75*lam});}
+  quads.sort((p,q)=>q.z-p.z).forEach(q=>{const c=Math.round(28+40*q.l),gr=Math.round(40+62*q.l);g.fillStyle=`rgb(${c},${gr},${Math.round(c*0.9)})`;g.strokeStyle='rgba(255,255,255,.05)';
+    g.beginPath();q.k.forEach((k,m)=>m?g.lineTo(gp[k][0],gp[k][1]):g.moveTo(gp[k][0],gp[k][1]));g.closePath();g.fill();g.stroke();});
+  // fianchi del diorama (solo quelli rivolti verso chi guarda)
+  const base=-M.size*0.06/(M.flat?1:P3.ex)-2,edges=[[...Array(Gd).keys()].map(i=>i),[...Array(Gd).keys()].map(i=>i*Gd+Gd-1),[...Array(Gd).keys()].map(i=>(Gd-1)*Gd+Gd-1-i),[...Array(Gd).keys()].map(i=>(Gd-1-i)*Gd)];
+  edges.forEach(e=>{const top=e.map(k=>gp[k]),bot=e.map(k=>pr(M.grid[k].x,M.grid[k].y,base));let ar=0;for(let i=1;i<top.length;i++)ar+=(top[i][0]-top[i-1][0]);
+    const fr=top[0][2]+top[top.length-1][2];const mid=(gp[(Gd*Gd)>>1]||top[0])[2];if((top[0][2]+top[top.length-1][2])/2>mid)return;
+    const gr2=g.createLinearGradient(0,Math.min(...top.map(p=>p[1])),0,Math.max(...bot.map(p=>p[1])));gr2.addColorStop(0,'#4a3424');gr2.addColorStop(1,'#1c130c');g.fillStyle=gr2;
+    g.beginPath();top.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));bot.slice().reverse().forEach(p=>g.lineTo(p[0],p[1]));g.closePath();g.fill();});
+  // nastro della pista
+  const rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P,hw=Math.max(5,M.size/120),segs=[];P3.segInfo=[];
+  for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,nx=-dy/d*hw,ny=dx/d*hw,z0=a.zr+0.4,z1=b.zr+0.4;
+    const q=[pr(a.x+nx,a.y+ny,z0),pr(b.x+nx,b.y+ny,z1),pr(b.x-nx,b.y-ny,z1),pr(a.x-nx,a.y-ny,z0)];const o=p3Seg(i,st,rev);P3.segInfo[i]=o;segs.push({q,z:(q[0][2]+q[2][2])/2,c:p3Col(o),i});}
+  // ombra e bordo bianco sotto il nastro (effetto cordolo)
+  {const sh=[],ed=[];for(let i=0;i<P.length;i+=1){const a=P[i],b=P[Math.min(P.length-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;sh.push(pr(a.x,a.y,a.zr));}
+   g.lineJoin='round';g.lineCap='round';const w0=Math.abs(pr(M.cx,M.cy,0)[0]-pr(M.cx+hw*2,M.cy,0)[0])||4;
+   g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=w0*1.9+6;g.beginPath();sh.forEach((q,i)=>i?g.lineTo(q[0]+3,q[1]+4):g.moveTo(q[0]+3,q[1]+4));g.stroke();
+   g.strokeStyle='rgba(240,244,250,.95)';g.lineWidth=w0*1.25+3;g.beginPath();sh.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();}
+  segs.sort((p,q)=>q.z-p.z).forEach(s=>{const[R,Gc,Bc]=s.c;g.fillStyle=`rgb(${R},${Gc},${Bc})`;g.strokeStyle=`rgb(${R},${Gc},${Bc})`;g.lineWidth=0.8;
+    g.beginPath();s.q.forEach((p,m)=>m?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();g.stroke();});
+  // frecce del senso di marcia
+  g.strokeStyle='rgba(10,15,25,.75)';g.lineWidth=2;const every=Math.max(12,Math.round(70/3));
+  for(let i=every;i<P.length-2;i+=every){const a=P[i],hd=(rev?(a.hd+180):a.hd)*r,ux=Math.sin(hd),uy=Math.cos(hd),L2=hw*1.3;
+    const tip=pr(a.x+ux*L2,a.y+uy*L2,a.zr+0.6),l=pr(a.x-ux*L2*0.4-uy*L2*0.8,a.y-uy*L2*0.4+ux*L2*0.8,a.zr+0.6),rr=pr(a.x-ux*L2*0.4+uy*L2*0.8,a.y-uy*L2*0.4-ux*L2*0.8,a.zr+0.6);
+    g.beginPath();g.moveTo(l[0],l[1]);g.lineTo(tip[0],tip[1]);g.lineTo(rr[0],rr[1]);g.stroke();}
+  // vento: particelle che attraversano il diorama
+  if(st.wd!=null&&st.ws>0.5){const to=(st.wd+180)*r,vx=Math.sin(to),vy=Math.cos(to),now=performance.now(),dt=Math.min(0.1,(now-(P3.lastT||now))/1000);P3.lastT=now;
+    if(P3.parts.length!==140)P3.parts=[...Array(140)].map(()=>({x:M.B.x0+Math.random()*(M.B.x1-M.B.x0),y:M.B.y0+Math.random()*(M.B.y1-M.B.y0),h:6+Math.random()*30,a:Math.random()}));
+    const sp=st.ws/3.6*18;g.lineCap='round';
+    P3.parts.forEach(q=>{q.x+=vx*sp*dt;q.y+=vy*sp*dt;q.a+=dt*0.5;if(q.x<M.B.x0||q.x>M.B.x1||q.y<M.B.y0||q.y>M.B.y1){q.x=M.B.x0+Math.random()*(M.B.x1-M.B.x0);q.y=M.B.y0+Math.random()*(M.B.y1-M.B.y0);if(Math.random()<0.5){q.x=vx>0?M.B.x0:M.B.x1;}else{q.y=vy>0?M.B.y0:M.B.y1;}q.a=0;}
+      const z=q.h/(M.flat?1:P3.ex)+20,a=pr(q.x,q.y,z),b=pr(q.x-vx*sp*0.35,q.y-vy*sp*0.35,z);const al=Math.min(1,q.a*2)*0.55;g.strokeStyle=`rgba(210,235,255,${al})`;g.lineWidth=1.4;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();});}
+  // rosa dei venti
+  {const c=pr(M.B.x0+M.size*0.06,M.B.y1-M.size*0.06,0),n=pr(M.B.x0+M.size*0.06,M.B.y1-M.size*0.06+M.size*0.08,0);g.fillStyle='#fff';g.font='700 12px Inter,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+    g.strokeStyle='#ff5a4f';g.lineWidth=2.5;g.beginPath();g.moveTo(c[0],c[1]);g.lineTo(n[0],n[1]);g.stroke();g.fillText('N',n[0]+(n[0]-c[0])*0.35,n[1]+(n[1]-c[1])*0.35);}
+  // tratto sotto il dito
+  if(P3.hover!=null&&P3.segInfo[P3.hover]){const p=P[P3.hover],q=pr(p.x,p.y,p.zr+0.6);g.fillStyle='#fff';g.beginPath();g.arc(q[0],q[1],5,0,7);g.fill();}
+  p3Info(st,rev);}
+function p3Info(st,rev){const el=$('p3info');if(!el)return;const now=performance.now();if(now-(P3.infoAt||0)<250)return;P3.infoAt=now;const M=P3.M,S=P3.segInfo||[],n=S.length||1,r=Math.PI/180;
+  let head=0,tail=0,gl=0;S.forEach(o=>{if(o.along!=null){if(o.along<-3)head++;else if(o.along>3)tail++;}if(o.glare)gl++;});
+  const mx=Math.max(...M.P.map(p=>Math.abs(p.gr)));
+  const hv=P3.hover!=null&&S[P3.hover]?S[P3.hover]:null,pm=hv?M.P[P3.hover].s:0;
+  el.innerHTML=`<div class="p3k"><b>${lblTime(st.label)}</b> · ${lblDay(st.label)}</div>
+   <div class="p3k">🌡️ Asfalto <b>${fmt(st.p.asph,1)}°C</b> · aria ${fmt(st.p.ta,1)}°C</div>
+   <div class="p3k">💨 Vento <b>${fmt(st.ws,0)} km/h</b>${st.wd!=null?' da '+dirTxt(st.wd):''} · contro sul <b>${Math.round(head/n*100)}%</b> del giro, a favore sul ${Math.round(tail/n*100)}%</div>
+   <div class="p3k">☀️ Sole ${st.sun.el>0?`alto ${fmt(st.sun.el,0)}° da ${dirTxt(st.sun.az)}`:'sotto l\'orizzonte'}${gl?` · <b style="color:#ffd60a">sole negli occhi per ${Math.round(gl*3)} m</b>`:''}</div>
+   <div class="p3k">⛰️ ${M.flat?'Quote non disponibili ora (pista disegnata in piano)':`Dislivello <b>${fmt(M.drop,1)} m</b> · pendenza max ${fmt(mx,1)}%`} · giro ${fmt(M.lenM,0)} m</div>
+   ${hv?`<div class="p3k p3hv">📍 a ${fmt(pm,0)} m dal via: asfalto ${fmt(hv.asph,1)}°C${hv.along!=null?` · vento ${hv.along<-1?'contro':hv.along>1?'a favore':'laterale'} ${fmt(Math.abs(hv.along),0)} km/h (laterale ${fmt(Math.abs(hv.cross),0)})`:''} · pendenza ${fmt(hv.gr,1)}%${hv.glare?' · ☀️ sole negli occhi':''}</div>`:''}`;
+  const lg=$('p3leg');if(lg)lg.innerHTML={asph:'<span style="background:linear-gradient(90deg,#4664ff,#3cc8e6,#50d278,#ffd23c,#ff7828,#dc2828)"></span><i>freddo</i><i>caldo</i>',
+    wind:'<span style="background:linear-gradient(90deg,#ff463c,#c8cdd7,#3cdc78)"></span><i>contro</i><i>a favore</i>',glare:'<span style="background:linear-gradient(90deg,#5a6476 50%,#ffd60a 50%)"></span><i>ok</i><i>sole negli occhi</i>',
+    slope:'<span style="background:linear-gradient(90deg,#468cff,#c8cdd7,#ff5a3c)"></span><i>discesa</i><i>salita</i>'}[P3.mode];}
+function p3Loop(){cancelAnimationFrame(P3.raf);const pane=$('pt-p3d');if(!pane||pane.hidden||!P3.M||document.hidden){P3.raf=0;return;}
+  if(P3.auto)P3.yaw+=0.0025;if(P3.play){P3.pt=(P3.pt||0)+1;if(P3.pt%40===0){const mxI=Math.min(48,SIM.S.length-1-SIM.ni);P3.ti=P3.ti>=mxI?0:P3.ti+1;const s=$('p3t');if(s)s.value=P3.ti;}}
+  try{p3Draw();}catch(e){console.warn(e);}P3.raf=requestAnimationFrame(p3Loop);}
+async function renderP3D(){const P=$('pt-p3d');if(!P)return;const t=CUR;
+  if(!t){P.innerHTML='<div class="sub">Scegli una pista.</div>';return;}
+  if(!P.querySelector('#p3c')||P3.id!==t.id){
+    P.innerHTML=`<div class="sub">Il tracciato in 3D con la quota vera del terreno. Trascina per girarlo, rotella o due dita per avvicinarti, doppio tocco per tornare alla vista iniziale. Scegli cosa colorare e l'ora con lo slider.</div>
+    <div class="pt-row p3modes" id="p3modes">${[['asph','🌡️ Asfalto'],['wind','💨 Vento contro / a favore'],['glare','☀️ Sole negli occhi'],['slope','⛰️ Pendenza']].map(([k,n])=>`<button class="chipb${P3.mode===k?' on':''}" data-m="${k}">${n}</button>`).join('')}</div>
+    <div class="p3wrap"><canvas id="p3c"></canvas><div class="p3leg" id="p3leg"></div><div class="p3msg" id="p3msg">Preparo la pista in 3D…</div></div>
+    <div class="pt-row" style="align-items:center"><button class="chipb" id="p3play">▶︎ Play</button><input type="range" id="p3t" min="0" max="48" value="${P3.ti}" style="flex:1;min-width:160px"><span class="sub" id="p3tl"></span></div>
+    <div class="pt-row" style="align-items:center"><span class="sub">Rilievo</span><input type="range" id="p3ex" min="1" max="12" value="${P3.ex}" style="width:130px"><span class="sub" id="p3exl">×${P3.ex}</span>
+      <span class="sub" style="margin-left:10px">Senso di marcia</span><button class="chipb" id="p3dir"></button></div>
+    <div class="p3info" id="p3info"></div>
+    <div class="sub" style="margin-top:6px">Quote: Open-Meteo (modello del terreno Copernicus, 90 m) · tracciato © OpenStreetMap. L'asfalto è quello calcolato dal modello per la pista; le rampe esposte al sole sono un po' più calde. Il senso di marcia non è scritto su OpenStreetMap: controllalo.</div>`;
+    P3.id=t.id;P3.M=null;P3.parts=[];
+    const cv=$('p3c');let drag=null,pinch=null;
+    cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:P3.yaw,pitch:P3.pitch};P3.auto=false;cv.setPointerCapture(e.pointerId);});
+    cv.addEventListener('pointermove',e=>{if(drag&&!pinch){P3.yaw=drag.yaw+(e.clientX-drag.x)*0.008;P3.pitch=Math.max(0.15,Math.min(1.45,drag.pitch+(e.clientY-drag.y)*0.006));return;}
+      if(!P3.M)return;const rc=cv.getBoundingClientRect(),pr=p3Proj(cv.clientWidth,cv.clientHeight),mx=e.clientX-rc.left,my=e.clientY-rc.top;let bi=null,bd=196;
+      P3.M.P.forEach((p,i)=>{const q=pr(p.x,p.y,p.zr);const d=(q[0]-mx)**2+(q[1]-my)**2;if(d<bd){bd=d;bi=i;}});P3.hover=bi;});
+    cv.addEventListener('pointerup',()=>{drag=null;});cv.addEventListener('pointerleave',()=>{drag=null;P3.hover=null;});
+    cv.addEventListener('wheel',e=>{e.preventDefault();P3.auto=false;P3.zoom=Math.max(0.6,Math.min(5,P3.zoom*Math.exp(-e.deltaY*0.0015)));},{passive:false});
+    cv.addEventListener('touchstart',e=>{if(e.touches.length===2){pinch={d:Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY),z:P3.zoom};}},{passive:true});
+    cv.addEventListener('touchmove',e=>{if(pinch&&e.touches.length===2){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);P3.zoom=Math.max(0.6,Math.min(5,pinch.z*d/pinch.d));}},{passive:false});
+    cv.addEventListener('touchend',e=>{if(e.touches.length<2)pinch=null;});
+    cv.addEventListener('dblclick',()=>{P3.yaw=-0.6;P3.pitch=0.85;P3.zoom=1;P3.auto=true;});
+    $('p3modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;P3.mode=b.dataset.m;$('p3modes').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));};
+    $('p3t').oninput=e=>{P3.ti=+e.target.value;P3.play=false;$('p3play').textContent='▶︎ Play';};
+    $('p3play').onclick=()=>{P3.play=!P3.play;$('p3play').textContent=P3.play?'⏸ Pausa':'▶︎ Play';};
+    $('p3ex').oninput=e=>{P3.ex=+e.target.value;$('p3exl').textContent='×'+P3.ex;};
+    const dirLbl=()=>{$('p3dir').textContent=p3Dir(t)==='cw'?'↻ orario':'↺ antiorario';};dirLbl();
+    $('p3dir').onclick=()=>{store.set('tc_p3dir_'+t.id,p3Dir(t)==='cw'?'ccw':'cw');dirLbl();};
+    if(!t.shape||!t.shape.length){$('p3msg').textContent='Tracciato non ancora disponibile da OpenStreetMap: riprovo tra poco.';P3.retry=(P3.retry||0)+1;if(P3.retry<6)setTimeout(()=>{if(P3.id===t.id&&!P3.M){P3.id=null;if(PT.tab==='p3d')renderP3D();}},4000);else $('p3msg').textContent='Tracciato non disponibile da OpenStreetMap per questa pista.';return;}
+    try{P3.M=await p3Build(t);}catch(e){P3.M=null;}
+    if(CUR!==t)return;
+    if(!P3.M){$('p3msg').textContent='Il tracciato di questa pista non è disegnato bene su OpenStreetMap: non riesco a farlo in 3D.';return;}
+    $('p3msg').style.display='none';}
+  if(SIM){const mx=Math.min(48,SIM.S.length-1-SIM.ni);const s=$('p3t');if(s){s.max=mx;if(P3.ti>mx)P3.ti=mx;}}
+  const tl=$('p3tl');if(tl&&SIM){const p=SIM.S[Math.min(SIM.S.length-1,SIM.ni+P3.ti)];tl.textContent=P3.ti?'+'+fmt(P3.ti/4,P3.ti%4?2:0).replace(',00','')+' h':'adesso';}
+  if(!P3.raf)p3Loop();}
+setInterval(()=>{const tl=$('p3tl');if(tl&&SIM&&P3.M){tl.textContent=P3.ti?`tra ${P3.ti>=4?fmt(P3.ti/4,1).replace(',0','')+' h':P3.ti*15+' min'} (${lblTime(SIM.S[Math.min(SIM.S.length-1,SIM.ni+P3.ti)].label)})`:'adesso';}
+  if(PT&&PT.tab==='p3d'&&!$('pt-p3d').hidden&&CUR&&P3.id!==CUR.id)renderP3D();if(P3.M&&!P3.raf&&PT&&PT.tab==='p3d'&&!$('pt-p3d').hidden)p3Loop();},500);
+
 // icone grandi per gli strumenti
 (()=>{const P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">',E='</svg>';
  const I={strat:['#ffb547','Slick o rain','quale gomma e quando',P+'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>'+E],
@@ -2031,9 +2212,10 @@ setTimeout(()=>{try{liveStart();}catch(e){}},2500);
   box:['#60a5fa','Box','schermo ai box',P+'<rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><path d="M6 12.5l3-3 2.5 2 4-4.5"/>'+E],
   live:['#22d3ee','Team live','dati in tempo reale',P+'<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.4.2 4 1.7 4.5 4.3"/>'+E],
   avvisi:['#facc15','Avvisi','messaggi al team',P+'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'+E],
+  p3d:['#4ade80','Pista 3D','tracciato in 3D',P+'<path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/>'+E],
   report:['#e879f9','Report','PDF del weekend',P+'<path d="M6 2.5h8l4.5 4.5V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5z"/><path d="M14 2.5V7h4.5M8 12h8M8 15.5h8M8 19h5"/>'+E]};
  document.querySelectorAll('#pt-tabs button[data-t]').forEach(b=>{const d=I[b.dataset.t];if(!d)return;b.style.setProperty('--c',d[0]);b.title=d[2];b.innerHTML=`<span class="ti">${d[3]}</span><span class="tl">${d[1]}</span><span class="td">${d[2]}</span>`;});
- const T=$('pt-tabs'),G=[['In gara',['strat','weekend','box','live','avvisi']],['Analisi',['giri','storico','report']],['Garage',['cal','setup','motore']]];
+ const T=$('pt-tabs'),G=[['In gara',['strat','weekend','box','live','avvisi']],['Analisi',['p3d','giri','storico','report']],['Garage',['cal','setup','motore']]];
  G.forEach(([n,ids])=>{const g=document.createElement('div');g.className='tg';g.innerHTML=`<div class="tgh">${n}</div><div class="tgb"></div>`;ids.forEach(id=>{const b=T.querySelector(`button[data-t="${id}"]`);if(b)g.lastChild.appendChild(b);});T.appendChild(g);});
  const fixG=()=>T.querySelectorAll('.tg').forEach(g=>g.style.display=[...g.querySelectorAll('button')].some(b=>!b.classList.contains('dash-off'))?'':'none');
  new MutationObserver(fixG).observe(T,{subtree:true,attributes:true,attributeFilter:['class']});fixG();})();
@@ -2056,7 +2238,7 @@ const DASH=[
  ['Strumenti',[
   ['t_strat','tab:strat','Slick o rain · strategia','',1,1],['t_weekend','tab:weekend','Dossier del weekend','',0,1],['t_storico','tab:storico','Storico meteo','',1,1],
   ['t_cal','tab:cal','Calendario gare','',1,1],['t_setup','tab:setup','Assetto','',1,0],['t_motore','tab:motore','Cura del motore','ore, revisioni, consigli di manutenzione',1,0],
-  ['t_giri','tab:giri','Analisi giri','tempi dal data logger (MyChron, Alfano, Unipro) legati al meteo',1,1],['t_box','tab:box','Schermo box + live timing','',0,1],['t_live','tab:live','Team live','pressioni, gomme e note condivise in tempo reale',0,1],['t_avvisi','tab:avvisi','Avvisi al team','',0,1],['t_report','tab:report','Report','',0,1]]],
+  ['t_p3d','tab:p3d','Pista 3D','il tracciato in 3D con asfalto, vento contro/a favore, sole negli occhi e pendenza',0,1],['t_giri','tab:giri','Analisi giri','tempi dal data logger (MyChron, Alfano, Unipro) legati al meteo',1,1],['t_box','tab:box','Schermo box + live timing','',0,1],['t_live','tab:live','Team live','pressioni, gomme e note condivise in tempo reale',0,1],['t_avvisi','tab:avvisi','Avvisi al team','',0,1],['t_report','tab:report','Report','',0,1]]],
  ['In pista',[
   ['carb','#carbbox','Carburazione','getto consigliato, vite del carburatore a membrana',1,0],
   ['gps','#kartcard','GPS sul kart (telefono)','conta i giri con il telefono sul kart',0,0],
