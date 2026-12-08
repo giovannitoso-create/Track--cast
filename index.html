@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 03:55';
+const TC_VER='09/12/2026 04:10';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2472,6 +2472,11 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
       const skip=()=>{map.stop();g3Overview();};map.getCanvas().addEventListener('pointerdown',skip,{once:true});}
     else g3Overview();});
   map.on('style.load',()=>{try{if(map.setProjection)map.setProjection({type:'globe'});}catch(e){}});
+  // Controllo: a volte (globo + rilievo) la mappa disegna un quadro vuoto e resta nera. Se succede, si riapplica il rilievo.
+  let heal=0;const chk=()=>{if(G3.map!==map||heal>6)return;try{const gl=map.painter&&map.painter.context&&map.painter.context.gl;if(!gl)return;const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,q=new Uint8Array(4);let empty=true;
+      for(const[x,y]of[[.5,.6],[.3,.8],[.7,.75]]){gl.readPixels(W*x|0,H*(1-y)|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,q);if(q[3]>0){empty=false;break;}}
+      if(empty){heal++;const t=map.getTerrain&&map.getTerrain();map.setTerrain(null);setTimeout(()=>{if(G3.map===map){try{map.setTerrain(t||{source:'dem',exaggeration:P3.ex*0.5});}catch(_){}map.triggerRepaint();}},250);}}catch(e){}};
+  map.on('idle',()=>setTimeout(chk,60));map.on('moveend',()=>setTimeout(chk,300));
   map.on('click',e=>{const pt=e.point;let bi=null,bd=40*40;M.P.forEach((p,i)=>{const q=map.project(g3LL(M,p));const d=(q.x-pt.x)**2+(q.y-pt.y)**2;if(d<bd){bd=d;bi=i;}});if(bi!=null)g3Fly(bi,!!g3CurveAt(bi));});
   map.on('mouseenter','trk-hit',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','trk-hit',()=>map.getCanvas().style.cursor='');
   map.on('dragstart',()=>g3Tour(false));
