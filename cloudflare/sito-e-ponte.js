@@ -127,8 +127,14 @@ async function rvTile(req, u, ctx) {
 // /ia-curva: ricostruzione fotorealistica di un punto della pista partendo dalla vista 3D (servizio immagini OpenAI).
 // La chiave sta SOLO nei segreti di Cloudflare (GEMINI_API_KEY oppure OPENAI_API_KEY), mai nella pagina. Massimo 15 immagini al giorno per indirizzo.
 async function iaCurva(req, env, ctx) {
+  // accetta anche il nome scritto con maiuscole/minuscole diverse o con spazi (GEMINI_API_KEY, gemini_api_key, "GEMINI API KEY"…)
+  if (env) { const pick = re => { const k = Object.keys(env).find(n => re.test(n.trim())); return k ? String(env[k]).trim() : ''; };
+    env = Object.assign({}, env, { GEMINI_API_KEY: env.GEMINI_API_KEY || pick(/^gemini[\s_-]*api[\s_-]*key$/i), OPENAI_API_KEY: env.OPENAI_API_KEY || pick(/^openai[\s_-]*api[\s_-]*key$/i) }); }
   const h = { ...cors(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
+  // aprendo /ia-curva nel browser si vede se il sito trova la chiave (solo sì/no, mai la chiave)
+  if (req.method === 'GET') return new Response(JSON.stringify({ chiave_gemini_trovata: !!(env && env.GEMINI_API_KEY), chiave_openai_trovata: !!(env && env.OPENAI_API_KEY),
+    altri_nomi_trovati: Object.keys(env || {}).filter(k => /gemini|openai|google|api/i.test(k) && !['GEMINI_API_KEY', 'OPENAI_API_KEY'].includes(k)) }, null, 1), { headers: h });
   if (req.method !== 'POST') return new Response('{"error":"metodo"}', { status: 405, headers: h });
   if (!env || !(env.GEMINI_API_KEY || env.OPENAI_API_KEY)) return new Response('{"error":"non configurato"}', { status: 503, headers: h });
   const len = +(req.headers.get('content-length') || 0); if (len > 4e6) return new Response('{"error":"troppo grande"}', { status: 413, headers: h });
