@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 03:45';
+const TC_VER='09/12/2026 03:55';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2446,6 +2446,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
         {id:'plc',type:'symbol',source:'ofm','source-layer':'place',filter:['in',['get','class'],['literal',['city','town','village','country','state']]],layout:{'text-field':['coalesce',['get','name:it'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],3,11,12,15]},paint:{'text-color':'#fff','text-halo-color':'rgba(0,0,0,.75)','text-halo-width':1.6}}],
       terrain:{source:'dem',exaggeration:P3.ex*0.5}}});
   G3.map=map;G3.loaded=false;G3.ck=null;G3.sel=null;
+  window.__g3=G3;map.on('error',e=>{try{console.warn('[3D]',e&&e.error&&e.error.message||e);}catch(_){}});
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:false}),'top-right');
   map.on('load',()=>{if(G3.map!==map)return;
     const E={type:'FeatureCollection',features:[]};['asph','edge','kerb','tyre','grass','sand','shadow'].forEach(k=>map.addSource('m_'+k,{type:'geojson',data:E}));
