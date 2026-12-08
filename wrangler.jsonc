@@ -6,6 +6,8 @@
   "compatibility_date": "2026-11-19",
   // non cancellare le variabili messe a mano nel pannello di Cloudflare quando arriva una nuova versione da GitHub
   "keep_vars": true,
+  // Workers AI di Cloudflare: immagini IA gratis ogni giorno (ricostruzione IA della curva)
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",

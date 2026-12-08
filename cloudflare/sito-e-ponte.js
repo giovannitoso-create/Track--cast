@@ -133,10 +133,10 @@ async function iaCurva(req, env, ctx) {
   const h = { ...cors(req), 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
   // aprendo /ia-curva nel browser si vede se il sito trova la chiave (solo sì/no, mai la chiave)
-  if (req.method === 'GET') return new Response(JSON.stringify({ chiave_gemini_trovata: !!(env && env.GEMINI_API_KEY), chiave_openai_trovata: !!(env && env.OPENAI_API_KEY),
+  if (req.method === 'GET') return new Response(JSON.stringify({ ia_gratis_cloudflare: !!(env && env.AI), chiave_gemini_trovata: !!(env && env.GEMINI_API_KEY), chiave_openai_trovata: !!(env && env.OPENAI_API_KEY),
     altri_nomi_trovati: Object.keys(env || {}).filter(k => /gemini|openai|google|api/i.test(k) && !['GEMINI_API_KEY', 'OPENAI_API_KEY'].includes(k)) }, null, 1), { headers: h });
   if (req.method !== 'POST') return new Response('{"error":"metodo"}', { status: 405, headers: h });
-  if (!env || !(env.GEMINI_API_KEY || env.OPENAI_API_KEY)) return new Response('{"error":"non configurato"}', { status: 503, headers: h });
+  if (!env || !(env.AI || env.GEMINI_API_KEY || env.OPENAI_API_KEY)) return new Response('{"error":"non configurato"}', { status: 503, headers: h });
   const len = +(req.headers.get('content-length') || 0); if (len > 4e6) return new Response('{"error":"troppo grande"}', { status: 413, headers: h });
   const ip = req.headers.get('cf-connecting-ip') || 'x', day = new Date().toISOString().slice(0, 10), key = new Request('https://cache.trackcast/ia/' + day + '/' + ip);
   const hit = await caches.default.match(key); const used = hit ? +(await hit.text()) : 0;
@@ -148,7 +148,18 @@ async function iaCurva(req, env, ctx) {
     `Keep exactly the same track layout, corner shape, red-and-white kerbs, tyre barriers, grass, run-off areas, trees and buildings positions as in the image. ${clean(b.time)}, ${clean(b.sky)}, wind about ${+b.wind || 0} km/h. ` +
     `Real asphalt texture with rubber marks on the racing line, natural lighting and shadows, 35mm lens, high detail. No text, no logos, no people, no karts.`;
   let out = null, err = '';
-  if (env.GEMINI_API_KEY) { // Google Gemini (Nano Banana): immagine + testo in una sola richiesta
+  // 1) Cloudflare Workers AI (gratis fino a 10.000 "neuroni" al giorno): FLUX.2 klein con la vista 3D come immagine di riferimento
+  const m512 = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(b.img512 || '');
+  if (env.AI && m512) {
+    try {
+      const fd = new FormData(); fd.append('prompt', prompt); fd.append('width', '1024'); fd.append('height', '688'); fd.append('steps', '4');
+      fd.append('input_image_0', new Blob([Uint8Array.from(atob(m512[2]), c => c.charCodeAt(0))], { type: 'image/' + m512[1] }), 'vista.jpg');
+      const fr = new Response(fd);
+      const res = await env.AI.run('@cf/black-forest-labs/flux-2-klein-9b', { multipart: { body: fr.body, contentType: fr.headers.get('content-type') } });
+      if (res && res.image) out = res.image; else err = 'Workers AI: risposta vuota';
+    } catch (e) { err = 'Workers AI: ' + String(e && e.message || e); }
+  }
+  if (!out && env.GEMINI_API_KEY) { // Google Gemini (Nano Banana): immagine + testo in una sola richiesta
     const model = env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image';
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
@@ -157,8 +168,8 @@ async function iaCurva(req, env, ctx) {
       const part = ((((j.candidates || [])[0] || {}).content || {}).parts || []).find(p => (p.inline_data || p.inlineData) && (p.inline_data || p.inlineData).data);
       if (r.ok && part) out = (part.inline_data || part.inlineData).data; else err = ((j.error && j.error.message) || ('Gemini HTTP ' + r.status));
     } catch (e) { err = 'rete Gemini'; }
-    if (!out && !env.OPENAI_API_KEY) return new Response(JSON.stringify({ error: String(err).slice(0, 200) }), { status: 502, headers: h });
   }
+  if (!out && !env.OPENAI_API_KEY) return new Response(JSON.stringify({ error: String(err || 'nessun servizio').slice(0, 200) }), { status: 502, headers: h });
   if (out) {
     const put = caches.default.put(key, new Response(String(used + 1), { headers: { 'Cache-Control': 'max-age=90000' } }));
     if (ctx && ctx.waitUntil) ctx.waitUntil(put); else await put;
