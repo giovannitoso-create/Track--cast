@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 01:20';
+const TC_VER='09/12/2026 01:40';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2043,12 +2043,12 @@ setTimeout(()=>{try{liveStart();}catch(e){}},2500);
 // il nastro della pista da OpenStreetMap, il sole nella posizione giusta per l'ora scelta e le particelle del vento.
 const P3={id:null,busy:false,raf:0,yaw:-0.6,pitch:0.75,zoom:1,auto:true,mode:'real',ti:0,ex:3,play:false,lastT:0,parts:[],hover:null};
 const p3Key=t=>'tc_p3_'+t.id;
-function p3Chain(shape){ // unisce i pezzi del tracciato in un'unica linea ordinata (solo il giro principale, non corsia box o varianti)
+function p3Chain(shape,first){ // unisce i pezzi del tracciato in un'unica linea ordinata (solo il giro principale, non corsia box o varianti)
   const L=shape.map(l=>l.slice()).filter(l=>l.length>1);if(!L.length)return[];
   const len=l=>{let s=0;for(let i=1;i<l.length;i++)s+=hav(l[i-1][0],l[i-1][1],l[i][0],l[i][1]);return s;};
   const closed=l=>l.length>3&&hav(l[0][0],l[0][1],l[l.length-1][0],l[l.length-1][1])<0.02;
   const brg=(a,b)=>Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])*180/Math.PI;
-  L.sort((a,b)=>len(b)-len(a));let P=L.shift();if(closed(P))return P;
+  if(!first)L.sort((a,b)=>len(b)-len(a));let P=L.shift();if(closed(P))return P;
   for(let guard=0;guard<40&&L.length&&!closed(P);guard++){const e=P[P.length-1],e0=P[Math.max(0,P.length-3)],s=P[0],s0=P[Math.min(P.length-1,2)];let best=null;
     L.forEach((l,i)=>{const f=l[0],f1=l[Math.min(l.length-1,2)],g=l[l.length-1],g1=l[Math.max(0,l.length-3)];
       // si attacca solo se i capi si toccano (meno di 15 m) e la direzione continua senza spigoli
@@ -2063,7 +2063,7 @@ async function p3Elev(pts){ // quote in metri per una lista di [lat,lon] (max 10
     if(!j||!j.elevation)throw new Error('quote non disponibili');out.push(...j.elevation);}
   return out;}
 async function p3Build(t){
-  const raw=p3Chain(t.shape||[]);if(raw.length<3)return null;
+  const raw=p3Chain(t.mainLine?[t.mainLine].concat((t.shape||[]).filter(l=>l!==t.mainLine)):(t.shape||[]),!!t.mainLine);if(raw.length<3)return null;
   const lat0=raw.reduce((a,p)=>a+p[0],0)/raw.length,lon0=raw.reduce((a,p)=>a+p[1],0)/raw.length,kx=111320*Math.cos(lat0*Math.PI/180),ky=110540;
   const XY=raw.map(p=>[(p[1]-lon0)*kx,(p[0]-lat0)*ky]);
   const closed=Math.hypot(XY[0][0]-XY[XY.length-1][0],XY[0][1]-XY[XY.length-1][1])<45;if(closed)XY.push(XY[0].slice());
@@ -3130,9 +3130,12 @@ async function loadGeometry(t){
       const kart=/kart/i.test(((e.tags||{}).sport||'')+' '+((e.tags||{}).name||''));return{e,ll,c,d:hav(t.lat,t.lon,c[0],c[1]),kart};});
     lines.forEach(l=>{l.len=0;for(let i=1;i<l.ll.length;i++)l.len+=hav(l.ll[i-1][0],l.ll[i-1][1],l.ll[i][0],l.ll[i][1])*1000;});
     const off=t.aci&&t.aci.m; // official ACI length: tells the kart track apart from car circuits next to it
-    const score=l=>(off?Math.min(2,Math.abs(l.len-off)/off)*3:0)+l.d/(RAD_M>2000?3:1)-(l.kart?0.4:0);
+    const score=l=>(off?Math.min(2,Math.abs(l.len-off)/off)*3:0)+l.d/(RAD_M>2000?3:1)-(l.kart?0.4:0)+(l.len>2200||/autodromo/i.test(((l.e.tags||{}).name||''))&&!l.kart?3:0);
     const pick=lines.slice().sort((a,b)=>score(a)-score(b))[0];
-    const group=pick?lines.filter(l=>hav(l.c[0],l.c[1],pick.c[0],pick.c[1])<0.45):[];t.shape=group.map(g=>g.ll);
+    // solo la pista dei kart: fuori i circuiti delle auto accanto (nome da autodromo o più lunghi di 2,2 km) e, se la pista scelta è da kart, le linee non da kart
+    const car=l=>/autodromo|circuit[o]? (internazionale|automobil)|motor ?sport|raceway park|pista auto/i.test(((l.e.tags||{}).name||''))&&!l.kart||l.len>2200;
+    let group=pick?lines.filter(l=>hav(l.c[0],l.c[1],pick.c[0],pick.c[1])<0.45&&!(car(l)&&l!==pick)):[];if(pick&&pick.kart)group=group.filter(l=>l.kart||l.len<400);
+    t.shape=group.map(g=>g.ll);t.mainLine=pick?pick.ll:null;
     let len=0,bounds=null;
     els.forEach(e=>{const ll=e.geometry.map(g=>[g.lat,g.lon]);const inG=group.some(g=>g.e===e);const isLine=(e.tags||{}).highway==='raceway'&&(e.tags||{}).area!=='yes';
       const lay=isLine?L.polyline(ll,{color:inG?'#ff3b30':'#ff9a8f',weight:inG?5:3,opacity:inG?.95:.6}):L.polygon(ll,{color:'#ffb020',weight:2,fill:false,dashArray:'5 5'});
