@@ -461,7 +461,7 @@ body.embed .wrap{padding-top:6px}
 .g3top{position:absolute;top:12px;left:12px;right:60px;display:flex;pointer-events:none}.g3modes{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(12,16,26,.55);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.12);pointer-events:auto;overflow-x:auto;max-width:100%;scrollbar-width:none}
 .g3modes button{border:0;background:none;color:#dbe6ff;font:700 13px Inter,system-ui,sans-serif;padding:8px 11px;border-radius:10px;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}.g3modes button.on{background:#fff;color:#0a0f17;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .g3side{position:absolute;left:12px;top:64px;display:flex;gap:8px;align-items:center;z-index:2}.g3side button,.g3time button{border:1px solid rgba(255,255,255,.14);background:rgba(12,16,26,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font:700 13px Inter,system-ui,sans-serif;border-radius:12px;padding:9px 12px;cursor:pointer}
-#g3all{width:40px;height:40px;padding:0;font-size:18px}
+#g3all,#g3earth{width:40px;height:40px;padding:0;font-size:18px}
 .g3time{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(12,16,26,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12)}
 .g3time button{padding:6px 10px;border-radius:10px}.g3time input{flex:1;accent-color:#ffcc33}.g3time span{color:#fff;font:700 13px Inter,system-ui,sans-serif;white-space:nowrap}
 .g3leg{position:absolute;left:12px;bottom:70px;width:180px;display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;font:600 11px Inter,system-ui,sans-serif;color:#e6eeff;padding:8px 10px;border-radius:12px;background:rgba(12,16,26,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}.g3leg span{grid-column:1/3;height:7px;border-radius:4px}.g3leg i{font-style:normal}.g3leg i:last-child{text-align:right}
@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='08/12/2026 23:30';
+const TC_VER='08/12/2026 23:55';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2215,8 +2215,9 @@ function p3Loop(){cancelAnimationFrame(P3.raf);const pane=$('pt-p3d');if(P3.gl||
 // ================= Pista 3D moderna (MapLibre GL): terreno vero + foto satellite, curve numerate, volo nella curva, giro virtuale =================
 const G3={map:null,ok:null,curves:[],sel:null,tour:null,markers:[],wind:{parts:[]},raf:0};
 function g3Load(){if(window.maplibregl)return Promise.resolve(true);if(G3.ok===false)return Promise.resolve(false);if(G3.loading)return G3.loading;
-  const V='4.7.1',J=[`https://unpkg.com/maplibre-gl@${V}/dist/maplibre-gl.js`,`https://cdn.jsdelivr.net/npm/maplibre-gl@${V}/dist/maplibre-gl.js`,`https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/${V}/maplibre-gl.js`],
-    C=[`https://unpkg.com/maplibre-gl@${V}/dist/maplibre-gl.css`,`https://cdn.jsdelivr.net/npm/maplibre-gl@${V}/dist/maplibre-gl.css`];
+  // versione 5: globo terrestre come Google Earth (se non si carica, la 4.7 senza globo)
+  const J=['https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js','https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js','https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js'],
+    C=['https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css','https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css'];
   const l=document.createElement('link');l.rel='stylesheet';l.href=C[0];l.onerror=()=>{l.href=C[1];};document.head.appendChild(l);
   G3.loading=new Promise(res=>{const go=i=>{if(i>=J.length){G3.ok=false;return res(false);}const s=document.createElement('script');s.src=J[i];const tm=setTimeout(()=>{s.onload=s.onerror=null;go(i+1);},12000);
     s.onload=()=>{clearTimeout(tm);if(window.maplibregl){G3.ok=true;res(true);}else go(i+1);};s.onerror=()=>{clearTimeout(tm);go(i+1);};document.head.appendChild(s);};go(0);});
@@ -2297,17 +2298,21 @@ function g3WindLoop(){cancelAnimationFrame(G3.raf);const cv=$('g3wind'),m=G3.map
 async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return false;const ok=await g3Load();if(!ok||CUR!==t||!window.maplibregl)return false;
   const wrap=P.querySelector('.p3wrap');wrap.classList.add('g3');wrap.innerHTML=`<div id="g3map"></div><canvas id="g3wind"></canvas>
     <div class="g3top"><div class="g3modes" id="p3modes">${[['real','📷 Reale'],['asph','🌡️ Asfalto'],['wind','💨 Vento'],['glare','☀️ Sole'],['slope','⛰️ Pendenza']].map(([k,n])=>`<button class="${P3.mode===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div></div>
-    <div class="g3side"><button id="g3all" title="Vista d'insieme">⤢</button><button id="g3tour">▶︎ Giro virtuale</button></div>
+    <div class="g3side"><button id="g3earth" title="Vista dallo spazio">🌍</button><button id="g3all" title="Vista d'insieme">⤢</button><button id="g3tour">▶︎ Giro virtuale</button></div>
     <div class="g3leg" id="g3leg"></div><div class="g3card" id="g3card" hidden></div>
     <div class="g3time"><button id="p3play">▶︎</button><input type="range" id="p3t" min="0" max="48" value="${P3.ti}"><span id="g3tl"></span></div>
     <div class="p3msg" id="p3msg" style="display:none"></div>`;
   P.querySelectorAll('.pt-row').forEach(r=>{if(r.querySelector('#p3play')||r.id==='p3modes')r.remove();});const old=P.querySelector('.p3modes');if(old&&!old.closest('.p3wrap'))old.remove();
   if(!$('g3curves')){const row=document.createElement('div');row.className='g3curves';row.id='g3curves';wrap.after(row);}
   const c0=M.P.map(p=>g3LL(M,p));const ctr=g3LL(M,{x:M.cx,y:M.cy});
-  const map=new maplibregl.Map({container:'g3map',center:ctr,zoom:16,pitch:60,bearing:-25,maxPitch:80,attributionControl:{compact:true},
+  const intro=!G3.introDone;const map=new maplibregl.Map({container:'g3map',center:intro?[ctr[0]-25,ctr[1]-8]:ctr,zoom:intro?1.6:16,pitch:intro?0:60,bearing:intro?0:-25,maxPitch:80,attributionControl:{compact:true},
     style:{version:8,sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Foto © Esri, Maxar, Earthstar Geographics'},
-      dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Quote © Mapzen, AWS Terrain Tiles'}},
-      layers:[{id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':200}},{id:'hill',type:'hillshade',source:'dem',paint:{'hillshade-shadow-color':'#000','hillshade-highlight-color':'#fff','hillshade-exaggeration':0.3}}],
+      dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Quote © Mapzen, AWS Terrain Tiles'},
+      ofm:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},
+      glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+      layers:[{id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':200}},{id:'hill',type:'hillshade',source:'dem',paint:{'hillshade-shadow-color':'#000','hillshade-highlight-color':'#fff','hillshade-exaggeration':0.3}},
+        {id:'bld',type:'fill-extrusion',source:'ofm','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':'#e4ddd0','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':0.88}},
+        {id:'plc',type:'symbol',source:'ofm','source-layer':'place',filter:['in',['get','class'],['literal',['city','town','village','country','state']]],layout:{'text-field':['coalesce',['get','name:it'],['get','name']],'text-font':['Noto Sans Bold'],'text-size':['interpolate',['linear'],['zoom'],3,11,12,15]},paint:{'text-color':'#fff','text-halo-color':'rgba(0,0,0,.75)','text-halo-width':1.6}}],
       terrain:{source:'dem',exaggeration:P3.ex*0.5}}});
   G3.map=map;G3.loaded=false;G3.ck=null;G3.sel=null;
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:false}),'top-right');
@@ -2317,14 +2322,18 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
     map.addLayer({id:'trk-case',type:'line',source:'line',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],14,2,17,5,19,16],'line-opacity':0.35}});
     map.addLayer({id:'trk',type:'line',source:'trk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],14,1.5,17,3.5,19,12],'line-opacity':0.92}});
     map.addLayer({id:'trk-hit',type:'line',source:'line',paint:{'line-color':'#000','line-width':28,'line-opacity':0.01}});
-    G3.loaded=true;g3Update();g3Overview();});
+    G3.loaded=true;g3Update();
+    if(intro){G3.introDone=true;map.flyTo({center:ctr,zoom:15.6,pitch:58,bearing:-25,duration:7000,curve:1.8,essential:true});map.once('moveend',()=>{if(G3.map===map&&G3.sel==null&&!G3.tour)g3Overview();});
+      const skip=()=>{map.stop();g3Overview();};map.getCanvas().addEventListener('pointerdown',skip,{once:true});}
+    else g3Overview();});
+  map.on('style.load',()=>{try{if(map.setProjection)map.setProjection({type:'globe'});}catch(e){}});
   map.on('click',e=>{const pt=e.point;let bi=null,bd=40*40;M.P.forEach((p,i)=>{const q=map.project(g3LL(M,p));const d=(q.x-pt.x)**2+(q.y-pt.y)**2;if(d<bd){bd=d;bi=i;}});if(bi!=null)g3Fly(bi,!!g3CurveAt(bi));});
   map.on('mouseenter','trk-hit',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','trk-hit',()=>map.getCanvas().style.cursor='');
   map.on('dragstart',()=>g3Tour(false));
   $('p3modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;P3.mode=b.dataset.m;$('p3modes').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));g3Update();};
   $('p3t').oninput=e=>{P3.ti=+e.target.value;P3.play=false;$('p3play').textContent='▶︎';g3Update();};
   $('p3play').onclick=()=>{P3.play=!P3.play;$('p3play').textContent=P3.play?'⏸':'▶︎';if(P3.play){const tick=()=>{if(!P3.play||$('pt-p3d').hidden)return;const mx=+$('p3t').max;P3.ti=P3.ti>=mx?0:P3.ti+1;$('p3t').value=P3.ti;g3Update();setTimeout(tick,700);};tick();}};
-  $('g3all').onclick=g3Overview;$('g3tour').onclick=()=>g3Tour(G3.tour?false:true);
+  $('g3all').onclick=g3Overview;$('g3earth').onclick=()=>{g3Tour(false);G3.sel=null;$('g3card').hidden=true;map.flyTo({center:ctr,zoom:2.2,pitch:0,bearing:0,duration:4000});};$('g3tour').onclick=()=>g3Tour(G3.tour?false:true);
   $('g3curves').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-all'))return g3Overview();const c=G3.curves.find(x=>x.n===+b.dataset.c);if(c)g3Fly(c.apex,true);};
   const ex=$('p3ex');if(ex)ex.oninput=e=>{P3.ex=+e.target.value;$('p3exl').textContent='×'+P3.ex;try{map.setTerrain({source:'dem',exaggeration:P3.ex*0.5});}catch(_){}};
   const dir=$('p3dir');if(dir){const prev=dir.onclick;dir.onclick=()=>{prev&&prev();G3.ck=null;g3Update();};}
