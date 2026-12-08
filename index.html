@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 02:55';
+const TC_VER='09/12/2026 03:45';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2062,6 +2062,44 @@ async function p3Elev(pts){ // quote in metri per una lista di [lat,lon] (max 10
     const j=await fetchJSON(`https://api.open-meteo.com/v1/elevation?latitude=${c.map(p=>p[0].toFixed(5)).join(',')}&longitude=${c.map(p=>p[1].toFixed(5)).join(',')}`,{},15000);
     if(!j||!j.elevation)throw new Error('quote non disponibili');out.push(...j.elevation);}
   return out;}
+// allinea il tracciato alla foto satellitare: per ogni punto guarda la foto di traverso alla pista, trova l'asfalto vero,
+// sposta la linea al centro della carreggiata, misura la larghezza e cerca i cordoli rossi veri. Risultato salvato per ogni pista.
+async function p3Align(t,P,closed,lat0,lon0,kx,ky){const ck=store.get('tc_p3al_'+t.id,null);const n=P.length;
+  const apply=a=>{if(!a||!a.off||a.off.length!==n)return null;for(let i=0;i<n;i++){const q=nrmAt(i);P[i].x+=q[0]*a.off[i];P[i].y+=q[1]*a.off[i];P[i].w=a.w[i];}
+    return{kL:a.kL,kR:a.kR,cov:a.cov};};
+  const nrmAt=i=>{const a=P[closed?(i-1+n)%n:Math.max(0,i-1)],b=P[closed?(i+1)%n:Math.min(n-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;return[-dy/d,dx/d];};
+  if(ck&&ck.v===2&&ck.off&&ck.off.length===n)return apply(ck);
+  // foto: tessere Esri a zoom 19 (circa 0,2 m per pixel), 18 se la pista è grande
+  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;P.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x);mny=Math.min(mny,p.y);mxy=Math.max(mxy,p.y);});
+  const rad=Math.PI/180,TS=256,gxy=(lat,lon,z)=>{const N=(1<<z)*TS;return[(lon+180)/360*N,(1-Math.log(Math.tan(lat*rad)+1/Math.cos(lat*rad))/Math.PI)/2*N];};
+  const ll=(x,y)=>[lat0+y/ky,lon0+x/kx];let z=19,X0,Y0,X1,Y1;
+  for(;z>=17;z--){const a=gxy(...ll(mnx-25,mxy+25),z),b=gxy(...ll(mxx+25,mny-25),z);X0=Math.floor(a[0]/TS);Y0=Math.floor(a[1]/TS);X1=Math.floor(b[0]/TS);Y1=Math.floor(b[1]/TS);if((X1-X0+1)*(Y1-Y0+1)<=120)break;}
+  const W=(X1-X0+1)*TS,H=(Y1-Y0+1)*TS,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d',{willReadFrequently:true});
+  const jobs=[];for(let ty=Y0;ty<=Y1;ty++)for(let tx=X0;tx<=X1;tx++)jobs.push(new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{g.drawImage(im,(tx-X0)*TS,(ty-Y0)*TS);res(1);};im.onerror=()=>res(0);
+    im.src=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`;setTimeout(()=>res(0),15000);}));
+  const okT=(await Promise.all(jobs)).filter(Boolean).length;if(okT<jobs.length*0.7)return null;
+  let D;try{D=g.getImageData(0,0,W,H).data;}catch(e){return null;}
+  const pix=(x,y)=>{const q=gxy(...ll(x,y),z),px=Math.round(q[0]-X0*TS),py=Math.round(q[1]-Y0*TS);if(px<0||py<0||px>=W||py>=H)return null;const o=(py*W+px)*4;return[D[o],D[o+1],D[o+2]];};
+  const cls=c=>{if(!c)return 0;const[r,gg,b]=c,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),sat=mx-mn,lum=(r+gg+b)/3;
+    if(r>125&&r-gg>45&&r-b>35)return 3;        // cordolo rosso
+    if(lum>185&&sat<40)return 2;               // bianco (linee, cordolo bianco)
+    if(sat<32&&lum>30&&lum<170&&!(gg>r+8&&gg>b+5))return 1; // asfalto
+    return 0;};
+  const off=new Array(n).fill(null),wid=new Array(n).fill(null),kL=new Array(n).fill(0),kR=new Array(n).fill(0),ST=0.25,MAXT=15;
+  for(let i=0;i<n;i++){const[nx,ny]=nrmAt(i),c=[];for(let k=-MAXT/ST;k<=MAXT/ST;k++){const tt=k*ST;c.push(cls(pix(P[i].x+nx*tt,P[i].y+ny*tt)));}
+    const mid=MAXT/ST;let s0=-1;for(let d=0;d<=4/ST;d++){if(c[mid+d]){s0=mid+d;break;}if(c[mid-d]){s0=mid-d;break;}}if(s0<0)continue;
+    let a=s0,b=s0,gap=0;for(let k=s0+1;k<c.length;k++){if(c[k]){b=k;gap=0;}else if(++gap>3)break;}gap=0;for(let k=s0-1;k>=0;k--){if(c[k]){a=k;gap=0;}else if(++gap>3)break;}
+    const tR=(a-mid)*ST,tL=(b-mid)*ST,w=tL-tR;if(w<4.5||w>16)continue;off[i]=(tL+tR)/2;wid[i]=w;
+    let rl=0,rr=0;for(let k=b-Math.round(1.8/ST);k<=b;k++)if(c[k]===3)rl++;for(let k=a;k<=a+Math.round(1.8/ST);k++)if(c[k]===3)rr++;kL[i]=rl>=2?1:0;kR[i]=rr>=2?1:0;}
+  const cov=off.filter(v=>v!=null).length/n;if(cov<0.4){store.set('tc_p3al_'+t.id,{v:2,off:new Array(n).fill(0),w:new Array(n).fill(9),kL:'',kR:'',cov,n});return{cov,kL:'',kR:''};}
+  // riempi i buchi, togli i salti (mediana) e ammorbidisci
+  const fill=arr=>{const o=arr.slice();for(let i=0;i<n;i++)if(o[i]==null){let a=i,b=i;while(a>=0&&arr[a]==null)a--;while(b<n&&arr[b]==null)b++;const va=a>=0?arr[a]:arr[b],vb=b<n?arr[b]:arr[a];o[i]=a>=0&&b<n?va+(vb-va)*(i-a)/(b-a):(va??vb);}return o;};
+  const idx=k=>closed?(k+n)%n:Math.max(0,Math.min(n-1,k));
+  const med=(arr,r)=>arr.map((_,i)=>{const w=[];for(let k=-r;k<=r;k++)w.push(arr[idx(i+k)]);w.sort((x,y)=>x-y);return w[r];});
+  const avg=(arr,r)=>arr.map((_,i)=>{let s2=0;for(let k=-r;k<=r;k++)s2+=arr[idx(i+k)];return s2/(2*r+1);});
+  let O=avg(med(fill(off),5),3).map(v=>Math.max(-7,Math.min(7,v))),Wd=avg(med(fill(wid),5),4).map(v=>Math.max(5,Math.min(14,v)));
+  const clean=k=>{const o=k.slice();for(let i=0;i<n;i++)if(!k[i]&&k[idx(i-1)]&&(k[idx(i+1)]||k[idx(i+2)]))o[i]=1;const r2=o.slice();for(let i=0;i<n;i++)if(o[i]){let a=i,b=i;while(o[idx(a-1)]&&i-a<6)a--;while(o[idx(b+1)]&&b-i<6)b++;if(b-a<2)r2[i]=0;}return r2.join('');};
+  const res={v:2,n,cov:+cov.toFixed(2),off:O.map(v=>+v.toFixed(2)),w:Wd.map(v=>+v.toFixed(2)),kL:clean(kL),kR:clean(kR)};store.set('tc_p3al_'+t.id,res);return apply(res);}
 async function p3Build(t){
   const raw=p3Chain(t.mainLine?[t.mainLine].concat((t.shape||[]).filter(l=>l!==t.mainLine)):(t.shape||[]),!!t.mainLine);if(raw.length<3)return null;
   const lat0=raw.reduce((a,p)=>a+p[0],0)/raw.length,lon0=raw.reduce((a,p)=>a+p[1],0)/raw.length,kx=111320*Math.cos(lat0*Math.PI/180),ky=110540;
@@ -2072,6 +2110,9 @@ async function p3Build(t){
   for(let i=1;i<XY.length;i++){const a=XY[i-1],b=XY[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!d)continue;let u=(3-acc)/d;
     while(u<=1){P.push({x:a[0]+(b[0]-a[0])*u,y:a[1]+(b[1]-a[1])*u,s:P[P.length-1].s+3});u+=3/d;}acc=(acc+d)%3;}
   if(P.length<6)return null;
+  if(closed&&Math.hypot(P[0].x-P[P.length-1].x,P[0].y-P[P.length-1].y)<1.5)P.pop();
+  let AL=null;try{AL=await p3Align(t,P,closed,lat0,lon0,kx,ky);}catch(e){AL=null;}
+  for(let i=1;i<P.length;i++)P[i].s=P[i-1].s+Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y);
   let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;P.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x);mny=Math.min(mny,p.y);mxy=Math.max(mxy,p.y);});
   const pad=Math.max(60,0.22*Math.max(mxx-mnx,mxy-mny)),B={x0:mnx-pad,x1:mxx+pad,y0:mny-pad,y1:mxy+pad};
   const G=9,grid=[];for(let j=0;j<G;j++)for(let i=0;i<G;i++)grid.push({x:B.x0+(B.x1-B.x0)*i/(G-1),y:B.y0+(B.y1-B.y0)*j/(G-1)});
@@ -2091,7 +2132,7 @@ async function p3Build(t){
     const d=Math.hypot(b.x-a.x,b.y-a.y)||1;P[i].gr=(b.zr-a.zr)/d*100;}
   let area=0;for(let i=1;i<P.length;i++)area+=P[i-1].x*P[i].y-P[i].x*P[i-1].y; // >0 = antiorario
   const lenM=P[P.length-1].s,zs=P.map(p=>p.zr);
-  return{id:t.id,P,grid,G,B,closed,flat,ccw:area>0,lenM,drop:Math.max(...zs)-Math.min(...zs),cx:(mnx+mxx)/2,cy:(mny+mxy)/2,size:Math.max(mxx-mnx,mxy-mny)+2*pad,lat0,lon0};}
+  return{id:t.id,al:AL,P,grid,G,B,closed,flat,ccw:area>0,lenM,drop:Math.max(...zs)-Math.min(...zs),cx:(mnx+mxx)/2,cy:(mny+mxy)/2,size:Math.max(mxx-mnx,mxy-mny)+2*pad,lat0,lon0};}
 function p3Dir(t){return store.get('tc_p3dir_'+t.id,'cw');}
 function p3Wind(ts){ // direzione del vento (da dove arriva) all'ora scelta, dai dati orari
   const H=WX&&WX.hourly;if(!H||!H.wind_direction_10m)return null;const ht=H.time.map(s=>Date.parse(s+':00Z'));let i=ht.findIndex(x=>x>ts);if(i<=0)i=Math.max(1,i<0?ht.length-1:1);
@@ -2208,6 +2249,7 @@ function p3Info(st,rev){const el=$('p3info');if(!el)return;const now=performance
    <div class="p3k">🌡️ Asfalto <b>${fmt(st.p.asph,1)}°C</b> · aria ${fmt(st.p.ta,1)}°C</div>
    <div class="p3k">💨 Vento <b>${fmt(st.ws,0)} km/h</b>${st.wd!=null?' da '+dirTxt(st.wd):''} · contro sul <b>${Math.round(head/n*100)}%</b> del giro, a favore sul ${Math.round(tail/n*100)}%</div>
    <div class="p3k">☀️ Sole ${st.sun.el>0?`alto ${fmt(st.sun.el,0)}° da ${dirTxt(st.sun.az)}`:'sotto l\'orizzonte'}${gl?` · <b style="color:#ffd60a">sole negli occhi per ${Math.round(gl*3)} m</b>`:''}</div>
+   ${M.al&&M.al.cov!=null?`<div class="p3k">🛰️ ${M.al.cov>=0.4?`Pista allineata alla foto satellitare sul <b>${Math.round(M.al.cov*100)}%</b> del giro${M.P.some(p=>p.w)?` · larghezza ${fmt(M.P.reduce((a,p)=>a+(p.w||9),0)/M.P.length,1)} m`:''}${(M.al.kL||'').includes('1')||(M.al.kR||'').includes('1')?' · cordoli presi dalla foto':''}`:'Foto satellitare poco chiara qui: tracciato da OpenStreetMap'}</div>`:''}
    <div class="p3k">⛰️ ${M.flat?'Quote non disponibili ora (pista disegnata in piano)':`Dislivello <b>${fmt(M.drop,1)} m</b> · pendenza max ${fmt(mx,1)}%`} · giro ${fmt(M.lenM,0)} m</div>
    ${hv?`<div class="p3k p3hv">📍 a ${fmt(pm,0)} m dal via: asfalto ${fmt(hv.asph,1)}°C${hv.along!=null?` · vento ${hv.along<-1?'contro':hv.along>1?'a favore':'laterale'} ${fmt(Math.abs(hv.along),0)} km/h (laterale ${fmt(Math.abs(hv.cross),0)})`:''} · pendenza ${fmt(hv.gr,1)}%${hv.glare?' · ☀️ sole negli occhi':''}</div>`:''}`;
   const lg=$('p3leg');if(lg){lg.style.display=P3.mode==='real'?'none':'';}if(lg&&P3.mode!=='real')lg.innerHTML={asph:'<span style="background:linear-gradient(90deg,#4664ff,#3cc8e6,#50d278,#ffd23c,#ff7828,#dc2828)"></span><i>freddo</i><i>caldo</i>',
@@ -2231,12 +2273,17 @@ const g3LL=(M,p)=>{const kx=111320*Math.cos(M.lat0*Math.PI/180);return[M.lon0+p.
 const g3Hex=c=>'#'+c.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
 const angD=(a,b)=>((b-a+540)%360)-180;
 // curve: dove la direzione cambia di più di ~22° in 30 m; numerate nel senso di marcia
-function g3Curves(M,rev){const P=M.P,n=P.length,ord=[...Array(n).keys()];if(rev)ord.reverse();const hd=i=>rev?(P[i].hd+180)%360:P[i].hd,w=5,dh=[];
-  for(let k=0;k<n;k++){const a=ord[M.closed?(k-w+n)%n:Math.max(0,k-w)],b=ord[M.closed?(k+w)%n:Math.min(n-1,k+w)];dh[k]=angD(hd(a),hd(b));}
-  const out=[];let k=0;while(k<n){if(Math.abs(dh[k])>22){let e=k;while(e+1<n&&Math.abs(dh[e+1])>22&&Math.sign(dh[e+1])===Math.sign(dh[k]))e++;
-      if(e-k>=2){let ap=k;for(let q=k;q<=e;q++)if(Math.abs(dh[q])>Math.abs(dh[ap]))ap=q;const s=ord[Math.max(0,k-w)],f=ord[Math.min(n-1,e+w)],tot=angD(hd(s),hd(f));
-        out.push({i0:ord[k],i1:ord[e],apex:ord[ap],k0:k,k1:e,right:tot>0,ang:Math.abs(tot)});}k=e+1;}else k++;}
-  out.forEach((c,j)=>{c.n=j+1;c.tipo=c.ang>110?'tornante':c.ang>60?'curva':'piega';});return out;}
+function g3Curves(M,rev){const P=M.P,n=P.length,ord=[...Array(n).keys()];if(rev)ord.reverse();const hd=i=>rev?(P[i].hd+180)%360:P[i].hd;
+  const id=k=>M.closed?((k%n)+n)%n:Math.max(0,Math.min(n-1,k));
+  // curvatura (gradi al metro) misurata su 18 m e ammorbidita: i piccoli zig-zag del disegno non contano
+  let c=ord.map((_,k)=>angD(hd(ord[id(k-3)]),hd(ord[id(k+3)]))/18);for(let it=0;it<2;it++)c=c.map((_,k)=>(c[id(k-2)]+c[id(k-1)]+c[k]+c[id(k+1)]+c[id(k+2)])/5);
+  const TH=0.55,raw=[];let k=0;
+  while(k<n){if(Math.abs(c[k])>TH){const sg=Math.sign(c[k]);let e=k;while(e+1<n&&Math.sign(c[e+1])===sg&&Math.abs(c[e+1])>TH*0.6)e++;raw.push({k0:k,k1:e,sg});k=e+1;}else k++;}
+  const g=[];raw.forEach(r=>{const p=g[g.length-1];if(p&&p.sg===r.sg&&r.k0-p.k1<=5)p.k1=r.k1;else g.push(Object.assign({},r));}); // stessa curva spezzata in due
+  if(M.closed&&g.length>1){const a=g[0],z=g[g.length-1];if(a.sg===z.sg&&a.k0+(n-1-z.k1)<=5){z.k1=a.k1+n;g.shift();}} // curva a cavallo dell'inizio del disegno
+  const out=[];g.forEach(r=>{let tot=0,ap=r.k0;for(let q=r.k0;q<=r.k1;q++){const qq=q%n;tot+=c[qq]*3;if(Math.abs(c[qq])>Math.abs(c[ap%n]))ap=qq;}if(Math.abs(tot)<28)return;
+    out.push({i0:ord[r.k0],i1:ord[r.k1%n],apex:ord[ap%n],k0:r.k0,k1:r.k1%n,right:tot>0,ang:Math.abs(tot)});});
+  out.sort((a,b)=>a.k0-b.k0);out.forEach((o,j)=>{o.n=j+1;o.tipo=o.ang>130?'tornante':o.ang>65?'curva':'piega';});return out;}
 function g3Feat(M,st,rev){const P=M.P,F=[];P3.segInfo=[];
   for(let i=0;i<P.length-1;i++){const o=p3Seg(i,st,rev);P3.segInfo[i]=o;F.push({type:'Feature',properties:{c:g3Hex(p3Col(o)),i},geometry:{type:'LineString',coordinates:[g3LL(M,P[i]),g3LL(M,P[i+1])]}});}
   return{type:'FeatureCollection',features:F};}
@@ -2248,21 +2295,25 @@ function g3Sky(st){const m=G3.map;if(!m)return;const el=st.sun.el,cc=st.p.cc||0,
   try{m.setPaintProperty('hill','hillshade-illumination-direction',(st.sun.az+360)%360);m.setPaintProperty('hill','hillshade-exaggeration',el>0?0.35:0.1);}catch(e){}}
 // modello 3D della pista costruito da noi: asfalto con la larghezza vera, linee bianche ai bordi, cordoli bianchi/rossi
 // nelle curve (corda e uscita), barriere di gomme all'esterno delle curve. Tutto appoggiato sul rilievo vero.
-function g3Model(M,rev,curves){const P=M.P,n=P.length,Q=rev?P.slice().reverse():P,hw=4.5,ll=p=>g3LL(M,p),F=(c,props)=>({type:'Feature',properties:props||{},geometry:{type:'Polygon',coordinates:[c.concat([c[0]])]}});
-  const nrm=k=>{const a=Q[Math.max(0,k-1)],b=Q[Math.min(n-1,k+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;return[-dy/d,dx/d];}; // sinistra della direzione di marcia
+function g3Model(M,rev,curves){const P=M.P,n=P.length,Q=rev?P.slice().reverse():P,ll=p=>g3LL(M,p),F=(c,props)=>({type:'Feature',properties:props||{},geometry:{type:'Polygon',coordinates:[c.concat([c[0]])]}});
+  const hwA=k=>((Q[Math.max(0,Math.min(n-1,k))].w||9)/2),toK=i=>rev?n-1-i:i;
+  const nrm=k=>{const a=Q[M.closed?(k-1+n)%n:Math.max(0,k-1)],b=Q[M.closed?(k+1)%n:Math.min(n-1,k+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;return[-dy/d,dx/d];}; // sinistra della direzione di marcia
   const off=(k,o)=>{const[nx,ny]=nrm(k);return{x:Q[k].x+nx*o,y:Q[k].y+ny*o};};
-  const band=(k0,k1,o0,o1,props)=>F([ll(off(k0,o0)),ll(off(k1,o0)),ll(off(k1,o1)),ll(off(k0,o1))],props);
+  // o0/o1 in "mezze larghezze": il valore h fa riferimento al bordo pista di quel punto
+  const band=(k0,k1,f0,f1,props)=>F([ll(off(k0,f0(k0))),ll(off(k1,f0(k1))),ll(off(k1,f1(k1))),ll(off(k0,f1(k0)))],props);
+  const E=d=>k=>hwA(k)+d,N=d=>k=>-hwA(k)-d;
   const asph=[],edge=[],kerb=[],tyre=[],grass=[],sand=[];
-  for(let k=0;k<n-1;k++){grass.push(band(k,k+1,hw,hw+3.2),band(k,k+1,-hw-3.2,-hw));asph.push(band(k,k+1,-hw,hw));edge.push(band(k,k+1,hw-0.45,hw-0.2),band(k,k+1,-hw+0.2,-hw+0.45));}
-  if(M.closed)asph.push(band(n-1,0,-hw,hw));
-  const toK=i=>rev?n-1-i:i;
-  curves.forEach(c=>{const ap=toK(c.apex),side=c.right?-1:1; // corda: lato interno; uscita: lato esterno
-    const at=(k,u,o)=>{const a=off(k,o),b=off(k+1,o);return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};};
-    const strip=(k0,k1,s)=>{let z=0;for(let k=Math.max(0,k0);k<Math.min(n-1,k1);k++)for(let u=0;u<3;u++){const o0=s*(hw-0.05),o1=s*(hw+1.3);
-      kerb.push(F([ll(at(k,u/3,o0)),ll(at(k,(u+1)/3,o0)),ll(at(k,(u+1)/3,o1)),ll(at(k,u/3,o1))],{c:(z++)%2?'#f4f4f4':'#d62828'}));}};
-    strip(ap-9,ap+7,side);strip(ap+3,ap+20,-side);
-    for(let k=ap-12;k<ap+16;k+=1){if(k<0||k>=n-1)continue;sand.push(band(k,k+1,-side*(hw+1.3),-side*(hw+6.9)));}
-    for(let k=ap-14;k<ap+18;k+=1){if(k<0||k>=n-1)continue;tyre.push(band(k,k+1,-side*(hw+7),-side*(hw+8.1),{c:k%6===0?'#c81e1e':(k%6===3?'#e8e8e8':'#1c1c1e')}));}});
+  const last=M.closed?n:n-1;
+  for(let k=0;k<last;k++){const k1=(k+1)%n;grass.push(band(k,k1,E(0),E(3.2)),band(k,k1,N(3.2),N(0)));asph.push(band(k,k1,N(0),E(0)));edge.push(band(k,k1,E(-0.45),E(-0.2)),band(k,k1,N(-0.2),N(-0.45)));}
+  const at=(k,u,f)=>{const a=off(k,f(k)),b=off(Math.min(n-1,k+1),f(Math.min(n-1,k+1)));return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};};
+  const stripe=(k,side,z)=>{for(let u=0;u<3;u++){const f0=side>0?E(-0.05):N(-0.05),f1=side>0?E(1.3):N(1.3);kerb.push(F([ll(at(k,u/3,f0)),ll(at(k,(u+1)/3,f0)),ll(at(k,(u+1)/3,f1)),ll(at(k,u/3,f1))],{c:(z+u)%2?'#f4f4f4':'#d62828'}));}};
+  const al=M.al,photoK=al&&((al.kL||'').includes('1')||(al.kR||'').includes('1'));
+  if(photoK){ // cordoli veri, visti nella foto satellitare
+    for(let i=0;i<n-1;i++){const k=toK(i);if(k>=n-1)continue;if(al.kL[i]==='1')stripe(k,rev?-1:1,k*3);if(al.kR[i]==='1')stripe(k,rev?1:-1,k*3);}}
+  curves.forEach(c=>{const ap=toK(c.apex),side=c.right?-1:1;
+    if(!photoK){for(let k=Math.max(0,ap-9);k<Math.min(n-1,ap+7);k++)stripe(k,side,k*3);for(let k=Math.max(0,ap+3);k<Math.min(n-1,ap+20);k++)stripe(k,-side,k*3);}
+    for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;sand.push(band(k,k+1,side>0?N(1.3):E(1.3),side>0?N(6.9):E(6.9)));}
+    for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;tyre.push(band(k,k+1,side>0?N(7):E(7),side>0?N(8.1):E(8.1),{c:k%6===0?'#c81e1e':(k%6===3?'#e8e8e8':'#1c1c1e')}));}});
   const FC=f=>({type:'FeatureCollection',features:f});return{asph:FC(asph),edge:FC(edge),kerb:FC(kerb),tyre:FC(tyre),grass:FC(grass),sand:FC(sand)};}
 function g3Tex(base,spots,n){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,64,64);
   for(let i=0;i<(n||1100);i++){const s=spots[Math.floor(Math.random()*spots.length)];g.fillStyle=s;g.globalAlpha=0.35+Math.random()*0.5;g.fillRect(Math.random()*64,Math.random()*64,1+Math.random()*2,1+Math.random()*2.5);}g.globalAlpha=1;return g.getImageData(0,0,64,64);}
@@ -2306,7 +2357,7 @@ function g3Update(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const st=
     m.setLight({anchor:'map',position:[1.2,(st.sun.az+360)%360,Math.max(10,90-Math.max(0,el))],color:el>8?'#fff6e6':el>-4?'#ffb27a':'#6f86b8',intensity:el>0?0.55:0.25});}catch(e){}
   try{m.getSource('trk').setData(g3Feat(M,st,rev));}catch(e){}
   try{m.setPaintProperty('trk','line-opacity',P3.mode==='real'?0:0.92);m.setPaintProperty('trk-case','line-opacity',P3.mode==='real'?0:0.9);m.setPaintProperty('trk','line-opacity',P3.mode==='real'?0:0.8);}catch(e){}
-  g3Sky(st);const k=JSON.stringify([rev,M.id]);if(G3.ck!==k){G3.ck=k;G3.curves=g3Curves(M,rev);g3Marks();g3SetModel();}
+  g3Sky(st);const k=JSON.stringify([rev,M.id]);if(G3.ck!==k){G3.ck=k;G3.rev=rev;G3.curves=g3Curves(M,rev);g3Marks();g3SetModel();}
   if(G3.sel!=null)g3Card(G3.sel);const lg=$('g3leg');if(lg){lg.style.display=P3.mode==='real'?'none':'';lg.innerHTML=({asph:['#4664ff,#3cc8e6,#50d278,#ffd23c,#ff7828,#dc2828','freddo','caldo'],wind:['#ff463c,#c8cdd7,#3cdc78','contro','a favore'],glare:['#5a6476 50%,#ffd60a 50%','ok','sole negli occhi'],slope:['#468cff,#c8cdd7,#ff5a3c','discesa','salita']}[P3.mode]||['#fff','','']).reduce((h,v,j)=>j?h+`<i>${v}</i>`:`<span style="background:linear-gradient(90deg,${v})"></span>`,'');}
   const tl=$('g3tl');if(tl)tl.textContent=P3.ti?`${lblTime(st.label)} · tra ${P3.ti>=4?fmt(P3.ti/4,1).replace(',0','')+' h':P3.ti*15+' min'}`:`${lblTime(st.label)} · adesso`;
   p3Info(st,rev);}
@@ -2314,7 +2365,7 @@ function g3Marks(){G3.markers.forEach(x=>x.remove());G3.markers=[];const M=P3.M;
   const row=$('g3curves');if(row)row.innerHTML=`<button class="g3c" data-all>🗺️ Tutta la pista</button>`+G3.curves.map(c=>`<button class="g3c" data-c="${c.n}"><b>${c.n}</b> ${c.right?'↱ destra':'↰ sinistra'} · ${c.tipo}</button>`).join('');}
 function g3Pin(c){G3.markers.forEach(x=>x.remove());G3.markers=[];if(!c||!G3.map||!P3.M)return;const el=document.createElement('div');el.className='g3m';el.innerHTML=`<b>${c.n}</b>`;
   G3.markers.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(g3LL(P3.M,P3.M.P[c.apex])).addTo(G3.map));}
-function g3CurveAt(i){return G3.curves.find(c=>{const a=c.i0,b=c.i1;return a<=b?(i>=a-4&&i<=b+4):(i>=b-4&&i<=a+4);});}
+function g3CurveAt(i){const M=P3.M,n=M?M.P.length:0,k=G3.rev?n-1-i:i;return G3.curves.find(c=>c.k0<=c.k1?(k>=c.k0-4&&k<=c.k1+4):(k>=c.k0-4||k<=c.k1+4));}
 function g3Fly(i,curve){const m=G3.map,M=P3.M;if(!m||!M)return;g3Tour(false);G3.sel=i;const rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P;
   // la telecamera sta 35 m prima del punto, guarda nel senso di marcia (come entrare in curva)
   const back=Math.max(0,Math.min(P.length-1,rev?i+12:i-12)),hd=rev?(P[back].hd+180)%360:P[back].hd;
