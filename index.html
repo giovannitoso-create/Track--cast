@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 01:00';
+const TC_VER='09/12/2026 01:20';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2043,15 +2043,19 @@ setTimeout(()=>{try{liveStart();}catch(e){}},2500);
 // il nastro della pista da OpenStreetMap, il sole nella posizione giusta per l'ora scelta e le particelle del vento.
 const P3={id:null,busy:false,raf:0,yaw:-0.6,pitch:0.75,zoom:1,auto:true,mode:'real',ti:0,ex:3,play:false,lastT:0,parts:[],hover:null};
 const p3Key=t=>'tc_p3_'+t.id;
-function p3Chain(shape){ // unisce i pezzi del tracciato in un'unica linea ordinata
+function p3Chain(shape){ // unisce i pezzi del tracciato in un'unica linea ordinata (solo il giro principale, non corsia box o varianti)
   const L=shape.map(l=>l.slice()).filter(l=>l.length>1);if(!L.length)return[];
   const len=l=>{let s=0;for(let i=1;i<l.length;i++)s+=hav(l[i-1][0],l[i-1][1],l[i][0],l[i][1]);return s;};
-  L.sort((a,b)=>len(b)-len(a));let P=L.shift();
-  for(let guard=0;guard<40&&L.length;guard++){const e=P[P.length-1],s=P[0];let best=null;
-    L.forEach((l,i)=>{const c=[[hav(e[0],e[1],l[0][0],l[0][1]),i,'ea'],[hav(e[0],e[1],l[l.length-1][0],l[l.length-1][1]),i,'eb'],[hav(s[0],s[1],l[l.length-1][0],l[l.length-1][1]),i,'sb'],[hav(s[0],s[1],l[0][0],l[0][1]),i,'sa']];
-      c.forEach(o=>{if(!best||o[0]<best[0])best=o;});});
-    if(!best||best[0]>0.06)break;const l=L.splice(best[1],1)[0];
-    if(best[2]==='ea')P=P.concat(l.slice(1));else if(best[2]==='eb')P=P.concat(l.reverse().slice(1));else if(best[2]==='sb')P=l.concat(P.slice(1));else P=l.reverse().concat(P.slice(1));}
+  const closed=l=>l.length>3&&hav(l[0][0],l[0][1],l[l.length-1][0],l[l.length-1][1])<0.02;
+  const brg=(a,b)=>Math.atan2((b[1]-a[1])*Math.cos(a[0]*Math.PI/180),b[0]-a[0])*180/Math.PI;
+  L.sort((a,b)=>len(b)-len(a));let P=L.shift();if(closed(P))return P;
+  for(let guard=0;guard<40&&L.length&&!closed(P);guard++){const e=P[P.length-1],e0=P[Math.max(0,P.length-3)],s=P[0],s0=P[Math.min(P.length-1,2)];let best=null;
+    L.forEach((l,i)=>{const f=l[0],f1=l[Math.min(l.length-1,2)],g=l[l.length-1],g1=l[Math.max(0,l.length-3)];
+      // si attacca solo se i capi si toccano (meno di 15 m) e la direzione continua senza spigoli
+      const tries=[[hav(e[0],e[1],f[0],f[1]),'ea',brg(e0,e),brg(f,f1)],[hav(e[0],e[1],g[0],g[1]),'eb',brg(e0,e),brg(g,g1)],[hav(s[0],s[1],g[0],g[1]),'sb',brg(g1,g),brg(s,s0)],[hav(s[0],s[1],f[0],f[1]),'sa',brg(f1,f),brg(s,s0)]];
+      tries.forEach(([d,k,h1,h2])=>{const turn=Math.abs(((h2-h1+540)%360)-180);if(d<0.015&&turn<70&&(!best||d+turn/4000<best.sc))best={sc:d+turn/4000,i,k};});});
+    if(!best)break;const l=L.splice(best.i,1)[0];if(len(P)+len(l)>2.6)break;
+    if(best.k==='ea')P=P.concat(l.slice(1));else if(best.k==='eb')P=P.concat(l.reverse().slice(1));else if(best.k==='sb')P=l.concat(P.slice(1));else P=l.reverse().concat(P.slice(1));}
   return P;}
 async function p3Elev(pts){ // quote in metri per una lista di [lat,lon] (max 100 per richiesta)
   const out=[];for(let i=0;i<pts.length;i+=100){const c=pts.slice(i,i+100);
@@ -2271,7 +2275,8 @@ async function g3Env(M){const m=G3.map;if(!m||M.env)return;M.env=1;const kx=1113
   let j;try{j=await overpass(`[out:json][timeout:25];(node["natural"="tree"](${bb});way["natural"~"^(wood|tree_row|scrub)$"](${bb});way["landuse"="forest"](${bb});way["barrier"~"^(fence|wall|guard_rail|retaining_wall)$"](${bb});way["building"="grandstand"](${bb});way["leisure"="grandstand"](${bb}););out geom;`,25000);}catch(err){M.env=0;return;}
   const xy=g=>({x:(g.lon-M.lon0)*kx,y:(g.lat-M.lat0)*ky}),LL=p=>[M.lon0+p.x/kx,M.lat0+p.y/ky],poly=(pts,pr)=>({type:'Feature',properties:pr,geometry:{type:'Polygon',coordinates:[pts.map(LL).concat([LL(pts[0])])]}});
   const crowns=[],trunks=[],walls=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
-  const nearTrack=(x,y)=>{for(let i=0;i<M.P.length;i+=2){const p=M.P[i];if((p.x-x)**2+(p.y-y)**2<11*11)return true;}return false;};
+  const other=[];((CUR&&CUR.shape)||[]).forEach(l=>l.forEach(q=>other.push({x:(q[1]-M.lon0)*kx,y:(q[0]-M.lat0)*ky})));
+  const nearTrack=(x,y)=>{for(let i=0;i<M.P.length;i+=2){const p=M.P[i];if((p.x-x)**2+(p.y-y)**2<11*11)return true;}for(const p of other)if((p.x-x)**2+(p.y-y)**2<9*9)return true;return false;};
   const tree=(x,y,big)=>{if(crowns.length>1800||nearTrack(x,y))return;const h=(big?9:6)+rnd()*6,r=2+rnd()*(big?2.6:1.6),g=[[46,92,40],[58,105,46],[38,80,36],[70,112,52]][Math.floor(rnd()*4)];
     crowns.push(poly(g3Oct(x,y,r,9),{c:`rgb(${g[0]},${g[1]},${g[2]})`,b:h*0.35,h}));crowns.push(poly(g3Oct(x,y,r*0.62,7),{c:`rgb(${g[0]+14},${g[1]+18},${g[2]+10})`,b:h,h:h+r*0.55}));
     trunks.push(poly(g3Oct(x,y,0.3,5),{c:'#5b4330',b:0,h:h*0.38}));};
