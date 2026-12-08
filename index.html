@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 02:40';
+const TC_VER='09/12/2026 02:55';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2243,7 +2243,7 @@ function g3Feat(M,st,rev){const P=M.P,F=[];P3.segInfo=[];
 function g3Sky(st){const m=G3.map;if(!m)return;const el=st.sun.el,cc=st.p.cc||0,wet=(st.p.pr||0)>0.05;
   const day=el>8,dusk=el>-4&&el<=8;const sky=day?(cc>0.7?'#8a97a8':'#3d84d6'):dusk?'#3a3f6e':'#050912',hor=day?(cc>0.7?'#c3cad3':'#cfe3f5'):dusk?'#f29a5c':'#121a2c';
   try{m.setSky({'sky-color':sky,'horizon-color':hor,'fog-color':day?'#dfe8f2':dusk?'#e3a27a':'#0b1220','sky-horizon-blend':0.6,'horizon-fog-blend':0.7,'fog-ground-blend':0.25,'atmosphere-blend':day?0.8:0.3});}catch(e){}
-  try{m.setPaintProperty('sat','raster-brightness-max',day?(wet?0.8:cc>0.7?0.88:1):dusk?0.7:0.28);m.setPaintProperty('sat','raster-saturation',day?(cc>0.7||wet?-0.35:0.05):dusk?-0.1:-0.6);
+  try{m.setPaintProperty('sat','raster-brightness-max',day?(wet?0.8:cc>0.7?0.88:1):dusk?0.75:0.55);m.setPaintProperty('sat','raster-saturation',day?(cc>0.7||wet?-0.35:0.05):dusk?-0.1:-0.45);
     m.setPaintProperty('sat','raster-hue-rotate',dusk?-8:0);}catch(e){}
   try{m.setPaintProperty('hill','hillshade-illumination-direction',(st.sun.az+360)%360);m.setPaintProperty('hill','hillshade-exaggeration',el>0?0.35:0.1);}catch(e){}}
 // modello 3D della pista costruito da noi: asfalto con la larghezza vera, linee bianche ai bordi, cordoli bianchi/rossi
