@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 12:00';
+const TC_VER='09/12/2026 12:40';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2354,6 +2354,32 @@ function g3SetModel(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const r
   try{const ph=g3Photo(M);m.setPaintProperty('m_asph','fill-opacity',ph?0:1);const b=$('g3view');if(b){b.innerHTML=ph?'🛰️<span class="g3lb"> Foto vera</span>':'🎨<span class="g3lb"> Modello</span>';b.hidden=!(M.al&&(M.al.cov||0)>=0.4);}}catch(e){}}
 // ambiente intorno alla pista da OpenStreetMap: alberi singoli, filari, boschi (riempiti di alberi), recinzioni e muri, in 3D
 function g3Oct(x,y,r,k){const a=[];for(let i=0;i<(k||8);i++){const t=i/(k||8)*Math.PI*2;a.push({x:x+Math.cos(t)*r,y:y+Math.sin(t)*r});}return a;}
+// foto satellitare attorno alla pista (zoom 18, ~0,45 m/pixel) in una tela: serve per mettere in 3D gli alberi che si vedono nella foto e colorare i tetti
+async function g3PhotoArea(M,pad){const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540,rad=Math.PI/180,TS=256;
+  const gxy=(lat,lon,z)=>{const N=(1<<z)*TS;return[(lon+180)/360*N,(1-Math.log(Math.tan(lat*rad)+1/Math.cos(lat*rad))/Math.PI)/2*N];};
+  const s=M.lat0+(M.B.y0-pad)/ky,n=M.lat0+(M.B.y1+pad)/ky,w=M.lon0+(M.B.x0-pad)/kx,e=M.lon0+(M.B.x1+pad)/kx;let z=18,a,b;
+  for(;z>=16;z--){a=gxy(n,w,z);b=gxy(s,e,z);if((Math.floor(b[0]/TS)-Math.floor(a[0]/TS)+1)*(Math.floor(b[1]/TS)-Math.floor(a[1]/TS)+1)<=110)break;}
+  const X0=Math.floor(a[0]/TS),Y0=Math.floor(a[1]/TS),X1=Math.floor(b[0]/TS),Y1=Math.floor(b[1]/TS),cv=document.createElement('canvas');cv.width=(X1-X0+1)*TS;cv.height=(Y1-Y0+1)*TS;
+  const g=cv.getContext('2d',{willReadFrequently:true});let ok=0;const jobs=[];
+  for(let ty=Y0;ty<=Y1;ty++)for(let tx=X0;tx<=X1;tx++)jobs.push(new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{g.drawImage(im,(tx-X0)*TS,(ty-Y0)*TS);ok++;res();};im.onerror=()=>res();setTimeout(res,9000);
+    im.src=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`;}));
+  await Promise.all(jobs);if(ok<jobs.length*0.6)return null;let px;try{px=g.getImageData(0,0,cv.width,cv.height).data;}catch(e){return null;}
+  const N=(1<<z)*TS,toXY=(cx,cy)=>{const gx=X0*TS+cx,gy=Y0*TS+cy,lon=gx/N*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*gy/N)))/rad;return{x:(lon-M.lon0)*kx,y:(lat-M.lat0)*ky};};
+  const toPx=(x,y)=>{const q=gxy(M.lat0+y/ky,M.lon0+x/kx,z);return[q[0]-X0*TS,q[1]-Y0*TS];};
+  return{W:cv.width,H:cv.height,px,toXY,toPx,mpp:156543.034*Math.cos(M.lat0*rad)/(1<<z)};}
+// alberi visti nella foto: macchie verde scuro e "ruvide" (chiome con ombre), non il prato liscio
+function g3PhotoTrees(ph,avoid){const{W,H,px}=ph,S=Math.max(1,Math.round(1/ph.mpp)),gw=Math.floor(W/S),gh=Math.floor(H/S),veg=new Float32Array(gw*gh),lum=new Float32Array(gw*gh);
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const i=((y*S)*W+x*S)*4,R=px[i],G=px[i+1],B=px[i+2];lum[y*gw+x]=(R+G+B)/3;veg[y*gw+x]=(G>R+4&&G>=B-2&&(R+G+B)/3<105&&(R+G+B)/3>18)?1:0;}
+  const sc=new Float32Array(gw*gh),rr=2;
+  // media e variazione di luce solo sui pixel verdi: il bordo di una strada accanto al prato non conta come chioma
+  let gs=0,gc=0;for(let k=0;k<gw*gh;k++)if(veg[k]){gs+=lum[k];gc++;}const gm=gc?gs/gc:80;
+  for(let y=rr;y<gh-rr;y++)for(let x=rr;x<gw-rr;x++){let v=0,m=0,m2=0;const c=(2*rr+1)**2;for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){const k=(y+dy)*gw+x+dx;if(!veg[k])continue;v++;m+=lum[k];m2+=lum[k]*lum[k];}
+    if(v/c<0.8){sc[y*gw+x]=0;continue;}const mu=m/v,sd=Math.sqrt(Math.max(0,m2/v-mu*mu));sc[y*gw+x]=sd>11&&mu<gm-4?v/c+sd/60:0;}
+  const out=[],sp=Math.max(3,Math.round(4.5/(S*ph.mpp)));
+  for(let y=sp;y<gh-sp;y+=2)for(let x=sp;x<gw-sp;x+=2){const v=sc[y*gw+x];if(!v)continue;let mx=true;for(let dy=-sp;dy<=sp&&mx;dy+=1)for(let dx=-sp;dx<=sp;dx+=1)if(sc[(y+dy)*gw+x+dx]>v){mx=false;break;}
+    if(!mx)continue;let ext=0;for(let d=1;d<12;d++){if(sc[y*gw+Math.min(gw-1,x+d)]>0||sc[Math.min(gh-1,y+d)*gw+x]>0)ext=d;else break;}
+    const p=ph.toXY(x*S,y*S);if(avoid(p.x,p.y))continue;out.push({x:p.x,y:p.y,r:Math.min(4.5,Math.max(1.8,ext*S*ph.mpp*0.9)),dark:lum[y*gw+x]<55});if(out.length>1400)return out;}
+  return out;}
 async function g3Env(M){const m=G3.map;if(!m||M.env)return;M.env=1;const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540,pad=180;
   const s=M.lat0+(M.B.y0-pad)/ky,n=M.lat0+(M.B.y1+pad)/ky,w=M.lon0+(M.B.x0-pad)/kx,e=M.lon0+(M.B.x1+pad)/kx,bb=`${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)}`;
   let j;try{j=await overpass(`[out:json][timeout:25];(node["natural"="tree"](${bb});way["natural"~"^(wood|tree_row|scrub)$"](${bb});way["landuse"="forest"](${bb});way["barrier"~"^(fence|wall|guard_rail|retaining_wall)$"](${bb});way["building"="grandstand"](${bb});way["leisure"="grandstand"](${bb}););out geom;`,25000);}catch(err){M.env=0;return;}
@@ -2361,9 +2387,13 @@ async function g3Env(M){const m=G3.map;if(!m||M.env)return;M.env=1;const kx=1113
   const crowns=[],trunks=[],walls=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
   const other=[];((CUR&&CUR.shape)||[]).forEach(l=>l.forEach(q=>other.push({x:(q[1]-M.lon0)*kx,y:(q[0]-M.lat0)*ky})));
   const nearTrack=(x,y)=>{for(let i=0;i<M.P.length;i+=2){const p=M.P[i];if((p.x-x)**2+(p.y-y)**2<11*11)return true;}for(const p of other)if((p.x-x)**2+(p.y-y)**2<9*9)return true;return false;};
-  M.trees=[];const tree=(x,y,big)=>{if(crowns.length>1800||nearTrack(x,y))return;const h=(big?9:6)+rnd()*6,r=2+rnd()*(big?2.6:1.6);M.trees.push({x,y,h,r});const g=[[46,92,40],[58,105,46],[38,80,36],[70,112,52]][Math.floor(rnd()*4)];
-    crowns.push(poly(g3Oct(x,y,r,9),{c:`rgb(${g[0]},${g[1]},${g[2]})`,b:h*0.35,h}));crowns.push(poly(g3Oct(x,y,r*0.62,7),{c:`rgb(${g[0]+14},${g[1]+18},${g[2]+10})`,b:h,h:h+r*0.55}));
-    trunks.push(poly(g3Oct(x,y,0.3,5),{c:'#5b4330',b:0,h:h*0.38}));};
+  M.trees=[];const tree=(x,y,big,R0,conif)=>{if(crowns.length>3600||nearTrack(x,y))return;if(M.trees.some(t=>(t.x-x)**2+(t.y-y)**2<9))return;
+    const r=R0||2+rnd()*(big?2.6:1.6),h=Math.max(5,r*(conif?3.4:2.3)+rnd()*3);M.trees.push({x,y,h,r});
+    if(conif){const g=[[34,70,40],[40,78,44],[30,62,36]][Math.floor(rnd()*3)];for(let k=0;k<4;k++){const f=1-k*0.24;crowns.push(poly(g3Oct(x,y,r*f,8),{c:`rgb(${g[0]+k*5},${g[1]+k*7},${g[2]+k*4})`,b:h*(0.22+k*0.2),h:h*(0.22+k*0.2)+h*0.24}));}}
+    else{const g=[[46,92,40],[58,105,46],[38,80,36],[70,112,52],[64,98,44]][Math.floor(rnd()*5)];
+      crowns.push(poly(g3Oct(x,y,r*0.8,9),{c:`rgb(${g[0]-6},${g[1]-8},${g[2]-4})`,b:h*0.32,h:h*0.55}));crowns.push(poly(g3Oct(x+(rnd()-0.5)*0.6,y+(rnd()-0.5)*0.6,r,10),{c:`rgb(${g[0]},${g[1]},${g[2]})`,b:h*0.5,h:h*0.85}));
+      crowns.push(poly(g3Oct(x,y,r*0.62,8),{c:`rgb(${g[0]+14},${g[1]+18},${g[2]+10})`,b:h*0.85,h}));}
+    trunks.push(poly(g3Oct(x,y,Math.max(0.22,r*0.1),6),{c:'#5b4330',b:0,h:h*0.4}));};
   const inside=(pt,pg)=>{let c=false;for(let i=0,k=pg.length-1;i<pg.length;k=i++){const a=pg[i],b=pg[k];if((a.y>pt.y)!==(b.y>pt.y)&&pt.x<(b.x-a.x)*(pt.y-a.y)/(b.y-a.y)+a.x)c=!c;}return c;};
   (j.elements||[]).forEach(el=>{const t=el.tags||{};
     if(el.type==='node'){tree(xy(el).x,xy(el).y,true);return;}if(!el.geometry)return;const g=el.geometry.map(xy);
@@ -2377,8 +2407,20 @@ async function g3Env(M){const m=G3.map;if(!m||M.env)return;M.env=1;const kx=1113
         for(let q=0;q<st;q++){const u0=q/st,u1=(q+1)/st,A={x:a.x+(b.x-a.x)*u0,y:a.y+(b.y-a.y)*u0},B={x:a.x+(b.x-a.x)*u1,y:a.y+(b.y-a.y)*u1};if(onTrack((A.x+B.x)/2,(A.y+B.y)/2))continue;
           walls.push(poly([{x:A.x+nx,y:A.y+ny},{x:B.x+nx,y:B.y+ny},{x:B.x-nx,y:B.y-ny},{x:A.x-nx,y:A.y-ny}],{c:col,b:0,h:hgt}));}}return;}
     if(t.building==='grandstand'||t.leisure==='grandstand'){if(!g.some(p=>M.P.some(q=>(q.x-p.x)**2+(q.y-p.y)**2<((q.w||9)/2)**2)))walls.push(poly(g.slice(0,-1),{c:'#d8d2c4',b:0,h:5}));}});
+  // alberi presi dalla foto satellitare (dove OpenStreetMap non li ha disegnati)
+  let ph=null;try{ph=await g3PhotoArea(M,140);}catch(e){ph=null;}
+  if(ph){try{g3PhotoTrees(ph,(x,y)=>nearTrack(x,y)).forEach(t=>tree(t.x,t.y,true,t.r,t.dark&&rnd()<0.5));}catch(e){}G3.photoA=ph;}
   const FC=f=>({type:'FeatureCollection',features:f});try{m.getSource('env_trunk').setData(FC(trunks));m.getSource('env_crown').setData(FC(crowns));m.getSource('env_wall').setData(FC(walls));}catch(err){}
-  G3.envN={trees:trunks.length,walls:walls.length};G3.shk=null;g3Update();}
+  G3.envN={trees:trunks.length,walls:walls.length};G3.shk=null;g3Update();
+  // tetti del colore vero: il colore della foto sopra ogni edificio vicino alla pista
+  if(ph){const roofs=()=>{try{const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540,F=[],seen=new Set();
+      m.querySourceFeatures('ofm',{sourceLayer:'building'}).forEach(f=>{const gm=f.geometry;if(!gm||gm.type!=='Polygon')return;const ring=gm.coordinates[0];if(!ring||ring.length<4)return;
+        let cx=0,cy=0;ring.forEach(c=>{cx+=c[0];cy+=c[1];});cx/=ring.length;cy/=ring.length;const key=cx.toFixed(6)+','+cy.toFixed(6);if(seen.has(key))return;seen.add(key);
+        const x=(cx-M.lon0)*kx,y=(cy-M.lat0)*ky,[px,py]=ph.toPx(x,y);if(px<2||py<2||px>ph.W-3||py>ph.H-3)return;let R=0,G=0,B=0,c=0;
+        for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const i=((Math.round(py)+dy)*ph.W+Math.round(px)+dx)*4;R+=ph.px[i];G+=ph.px[i+1];B+=ph.px[i+2];c++;}
+        const h=+((f.properties||{}).render_height||6);F.push({type:'Feature',properties:{c:`rgb(${Math.round(R/c)},${Math.round(G/c)},${Math.round(B/c)})`,b:h,h:h+0.25},geometry:gm});});
+      if(F.length&&m.getSource('env_roof'))m.getSource('env_roof').setData({type:'FeatureCollection',features:F.slice(0,2500)});}catch(e){}};
+    setTimeout(roofs,1200);let rt=0;m.on('moveend',()=>{if(G3.map!==m)return;clearTimeout(rt);rt=setTimeout(()=>{if(G3.map===m)roofs();},1500);});}}
 function g3Update(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const st=p3State();if(!st)return;const rev=(p3Dir(CUR)==='cw')===M.ccw;
   // ombre degli alberi sul prato, lunghe quando il sole è basso; asfalto scuro e lucido se la pista è bagnata
   try{const el=st.sun.el,k2=[Math.round(st.sun.az/3),Math.round(el),(M.trees||[]).length].join();if(G3.shk!==k2){G3.shk=k2;const F=[];
@@ -2448,7 +2490,7 @@ async function g3AI(i){const m=G3.map,M=P3.M,st=p3State();if(!m||!M||!st)return;
   const cA=g3CurveAt(i),rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P,ai=cA?cA.apex:i,hdAt=k=>rev?(P[k].hd+180)%360:P[k].hd,i0=cA?cA.i0:i;
   let aer=null,aerial=null;try{aer=await g3Aerial(g3LL(M,P[ai]),hdAt(i0),cA?Math.min(130,Math.max(70,cA.ang*0.55)):70,512);if(aer)aerial=aer.toDataURL('image/jpeg',0.9);}catch(e){aer=null;}
   // 2) la vista 3D fotografata senza il modello disegnato da noi (solo foto satellitare, rilievo ed edifici veri)
-  const hideL=['m_grass','m_sand','m_shadow','m_asph','m_edge','m_kerb','m_tyre','m_start','m_arrow','trk','trk-case','env_trunk','env_crown','env_wall'],was={};
+  const hideL=['m_grass','m_sand','m_shadow','m_asph','m_edge','m_kerb','m_tyre','m_start','m_arrow','trk','trk-case'],was={};
   try{hideL.forEach(id=>{if(m.getLayer(id)){was[id]=m.getLayoutProperty(id,'visibility')||'visible';m.setLayoutProperty(id,'visibility','none');}});
     var wasB=m.getPaintProperty('sat','raster-brightness-max'),wasS=m.getPaintProperty('sat','raster-saturation');m.setPaintProperty('sat','raster-brightness-max',1);m.setPaintProperty('sat','raster-saturation',0);}catch(e){}
   const restore=()=>{try{Object.keys(was).forEach(id=>m.setLayoutProperty(id,'visibility',was[id]));m.setPaintProperty('sat','raster-brightness-max',wasB==null?1:wasB);m.setPaintProperty('sat','raster-saturation',wasS==null?0:wasS);}catch(e){}};
@@ -2512,8 +2554,8 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
     map.addLayer({id:'m_sand',type:'fill',source:'m_sand',paint:{'fill-pattern':'sandtex','fill-antialias':false}});
     map.addLayer({id:'m_shadow',type:'fill',source:'m_shadow',paint:{'fill-color':'#0b120a','fill-opacity':0.3,'fill-antialias':true}});
     map.addLayer({id:'m_asph',type:'fill',source:'m_asph',paint:{'fill-pattern':'asphtex','fill-antialias':false}});
-    ['env_trunk','env_crown','env_wall'].forEach(k=>map.addSource(k,{type:'geojson',data:E}));
-    ['env_trunk','env_crown','env_wall'].forEach(k=>map.addLayer({id:k,type:'fill-extrusion',source:k,minzoom:14.5,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}}));
+    ['env_trunk','env_crown','env_wall','env_roof'].forEach(k=>map.addSource(k,{type:'geojson',data:E}));
+    ['env_trunk','env_crown','env_wall','env_roof'].forEach(k=>map.addLayer({id:k,type:'fill-extrusion',source:k,minzoom:14.5,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}}));
     map.addLayer({id:'m_edge',type:'fill',source:'m_edge',paint:{'fill-color':'#f2f2f2','fill-opacity':0.9}});
     map.addLayer({id:'m_start',type:'fill',source:'m_start',paint:{'fill-color':['get','c'],'fill-opacity':0.95}});
     map.addLayer({id:'m_arrow',type:'fill',source:'m_arrow',minzoom:16,paint:{'fill-color':'#ffffff','fill-opacity':0.55}});
