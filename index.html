@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 11:40';
+const TC_VER='09/12/2026 12:00';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2325,15 +2325,22 @@ function g3Model(M,rev,curves){const P=M.P,n=P.length,Q=rev?P.slice().reverse():
     if(curves.some(c=>{const ap=toK(c.apex);return Math.min(Math.abs(ap-k),n-Math.abs(ap-k))<7;}))continue;
     const P2=(f,s2)=>ll({x:a.x+ux*f+vx*s2,y:a.y+uy*f+vy*s2});arrow.push(F([P2(L,0),P2(0,Wd),P2(T,Wd),P2(L-T*1.2,0),P2(T,-Wd),P2(0,-Wd)]));}}
   const at=(k,u,f)=>{const a=off(k,f(k)),b=off(Math.min(n-1,k+1),f(Math.min(n-1,k+1)));return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};};
-  const stripe=(k,side,z)=>{for(let u=0;u<3;u++){const f0=side>0?E(-0.05):N(-0.05),f1=side>0?E(1.3):N(1.3);kerb.push(F([ll(at(k,u/3,f0)),ll(at(k,(u+1)/3,f0)),ll(at(k,(u+1)/3,f1)),ll(at(k,u/3,f1))],{c:(z+u)%2?'#f4f4f4':'#d62828'}));}};
+  // cordoli: "alto" = bombato all'interno della curva (sale in due gradini fino a 13 cm), "basso" = piatto e largo all'esterno (3 cm)
+  const stripe=(k,side,z,kind)=>{const S=d=>side>0?E(d):N(d),parts=kind==='alto'?[[-0.05,0.45,0.06],[0.45,1.0,0.13]]:[[-0.05,1.5,0.03]];
+    for(let u=0;u<3;u++)parts.forEach(([a,b,h])=>kerb.push(F([ll(at(k,u/3,S(a))),ll(at(k,(u+1)/3,S(a))),ll(at(k,(u+1)/3,S(b))),ll(at(k,u/3,S(b)))],{c:(z+u)%2?'#f4f4f4':'#d62828',h})));};
+  // niente barriere o sabbia sopra un altro pezzo di pista (curve vicine, tornanti uno accanto all'altro)
+  const freeAt=(pt,k,r0)=>{for(let j=0;j<n;j++){const dk=M.closed?Math.min(Math.abs(j-k),n-Math.abs(j-k)):Math.abs(j-k);if(dk<14)continue;const q=Q[j];if((q.x-pt.x)**2+(q.y-pt.y)**2<(hwA(j)+r0)**2)return false;}return true;};
+  const bandFree=(k,f0,f1,r0)=>freeAt(off(k,f0(k)),k,r0)&&freeAt(off(k,f1(k)),k,r0)&&freeAt(off(k,(f0(k)+f1(k))/2),k,r0);
+  const inCurve=k=>curves.find(c=>{const a=toK(c.i0),b=toK(c.i1),lo=Math.min(a,b)-6,hi=Math.max(a,b)+6;return Math.abs(a-b)<n/2?k>=lo&&k<=hi:(k<=Math.min(a,b)+6||k>=Math.max(a,b)-6);});
   const al=M.al,photoK=al&&((al.kL||'').includes('1')||(al.kR||'').includes('1'))&&(al.cov||0)>=0.4;
   if(photoK){ // cordoli veri, visti nella foto satellitare
-    for(let i=0;i<n-1;i++){const k=toK(i);if(k>=n-1)continue;if(al.kL[i]==='1')stripe(k,rev?-1:1,k*3);if(al.kR[i]==='1')stripe(k,rev?1:-1,k*3);}}
+    const kindAt=(k,side)=>{const c=inCurve(k);return c&&side===(c.right?-1:1)?'alto':'basso';};
+    for(let i=0;i<n-1;i++){const k=toK(i);if(k>=n-1)continue;if(al.kL[i]==='1'){const sd=rev?-1:1;stripe(k,sd,k*3,kindAt(k,sd));}if(al.kR[i]==='1'){const sd=rev?1:-1;stripe(k,sd,k*3,kindAt(k,sd));}}}
   curves.forEach(c=>{const ap=toK(c.apex),side=c.right?-1:1;
     if(photo)return;
-    if(!photoK){for(let k=Math.max(0,ap-9);k<Math.min(n-1,ap+7);k++)stripe(k,side,k*3);for(let k=Math.max(0,ap+3);k<Math.min(n-1,ap+20);k++)stripe(k,-side,k*3);}
-    for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;sand.push(band(k,k+1,side>0?N(1.3):E(1.3),side>0?N(6.9):E(6.9)));}
-    for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;tyre.push(band(k,k+1,side>0?N(7):E(7),side>0?N(8.1):E(8.1),{c:k%6===0?'#c81e1e':(k%6===3?'#e8e8e8':'#1c1c1e')}));}});
+    if(!photoK){for(let k=Math.max(0,ap-9);k<Math.min(n-1,ap+7);k++)stripe(k,side,k*3,'alto');for(let k=Math.max(0,ap+3);k<Math.min(n-1,ap+20);k++)if(bandFree(k,side>0?N(0):E(0),side>0?N(1.5):E(1.5),0.3))stripe(k,-side,k*3,'basso');}
+    for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;const f0=side>0?N(1.5):E(1.5),f1=side>0?N(6.9):E(6.9);if(bandFree(k,f0,f1,0.8))sand.push(band(k,k+1,f0,f1));}
+    for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;const f0=side>0?N(7):E(7),f1=side>0?N(8.1):E(8.1);if(bandFree(k,f0,f1,2.5)&&bandFree(k+1,f0,f1,2.5))tyre.push(band(k,k+1,f0,f1,{c:k%6===0?'#c81e1e':(k%6===3?'#e8e8e8':'#1c1c1e')}));}});
   const FC=f=>({type:'FeatureCollection',features:f});return{asph:FC(asph),edge:FC(edge),kerb:FC(kerb),tyre:FC(tyre),grass:FC(grass),sand:FC(sand),start:FC(start),arrow:FC(arrow)};}
 // vista "foto vera": se la pista è allineata alla foto satellitare si vede la foto, senza prato, sabbia e gomme disegnati da noi
 function g3Photo(M){return store.get('tc_p3view','foto')==='foto'&&!!(M&&M.al&&(M.al.cov||0)>=0.4);}
@@ -2364,8 +2371,12 @@ async function g3Env(M){const m=G3.map;if(!m||M.env)return;M.env=1;const kx=1113
     if(t.natural==='wood'||t.landuse==='forest'||t.natural==='scrub'){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;g.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);});
       const sp=t.natural==='scrub'?7:8.5;for(let y=y0;y<y1;y+=sp)for(let x=x0;x<x1;x+=sp){const q={x:x+(rnd()-0.5)*sp*0.8,y:y+(rnd()-0.5)*sp*0.8};if(inside(q,g))tree(q.x,q.y,t.natural!=='scrub');}return;}
     if(t.barrier){const hgt=t.barrier==='fence'?1.8:t.barrier==='guard_rail'?0.8:2.2,wd=t.barrier==='fence'?0.12:0.35,col=t.barrier==='fence'?'#9aa3ad':t.barrier==='guard_rail'?'#c9ced4':'#cfc8bb';
-      for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i],d=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/d*wd,ny=(b.x-a.x)/d*wd;walls.push(poly([{x:a.x+nx,y:a.y+ny},{x:b.x+nx,y:b.y+ny},{x:b.x-nx,y:b.y-ny},{x:a.x-nx,y:a.y-ny}],{c:col,b:0,h:hgt}));}return;}
-    if(t.building==='grandstand'||t.leisure==='grandstand'){walls.push(poly(g.slice(0,-1),{c:'#d8d2c4',b:0,h:5}));}});
+      // a pezzi da ~2 m: quelli che cadono sull'asfalto (recinzioni disegnate sopra la pista in OpenStreetMap) si saltano
+      const onTrack=(x,y)=>{for(const p of M.P){const rr=(p.w||9)/2+0.8;if((p.x-x)**2+(p.y-y)**2<rr*rr)return true;}return false;};
+      for(let i=1;i<g.length;i++){const a=g[i-1],b=g[i],d=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/d*wd,ny=(b.x-a.x)/d*wd,st=Math.max(1,Math.ceil(d/2));
+        for(let q=0;q<st;q++){const u0=q/st,u1=(q+1)/st,A={x:a.x+(b.x-a.x)*u0,y:a.y+(b.y-a.y)*u0},B={x:a.x+(b.x-a.x)*u1,y:a.y+(b.y-a.y)*u1};if(onTrack((A.x+B.x)/2,(A.y+B.y)/2))continue;
+          walls.push(poly([{x:A.x+nx,y:A.y+ny},{x:B.x+nx,y:B.y+ny},{x:B.x-nx,y:B.y-ny},{x:A.x-nx,y:A.y-ny}],{c:col,b:0,h:hgt}));}}return;}
+    if(t.building==='grandstand'||t.leisure==='grandstand'){if(!g.some(p=>M.P.some(q=>(q.x-p.x)**2+(q.y-p.y)**2<((q.w||9)/2)**2)))walls.push(poly(g.slice(0,-1),{c:'#d8d2c4',b:0,h:5}));}});
   const FC=f=>({type:'FeatureCollection',features:f});try{m.getSource('env_trunk').setData(FC(trunks));m.getSource('env_crown').setData(FC(crowns));m.getSource('env_wall').setData(FC(walls));}catch(err){}
   G3.envN={trees:trunks.length,walls:walls.length};G3.shk=null;g3Update();}
 function g3Update(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const st=p3State();if(!st)return;const rev=(p3Dir(CUR)==='cw')===M.ccw;
@@ -2411,7 +2422,7 @@ function g3Card(i){const el=$('g3card'),M=P3.M,st=p3State();if(!el||!M||!st)retu
    <div class="g3g"><div><span>Asfalto</span><b>${fmt(o.asph,1)}°</b><em>${Math.abs(dA)<0.15?'come il resto della pista':(dA>0?'+':'−')+fmt(Math.abs(dA),1)+'° sulla media'}</em></div>
      <div><span>Pista</span><b>${wet}</b><em>aria ${fmt(st.p.ta,1)}° · umidità ${Math.round(st.p.rh)}%</em></div>
      <div><span>Pendenza</span><b>${o.gr>0?'+':''}${fmt(o.gr,1)}%</b><em>${Math.abs(o.gr)<0.5?'in piano':o.gr>0?'in salita':'in discesa'}</em></div></div>
-   <div class="g3r">💨 ${wTxt}</div><div class="g3r">☀️ ${sunTxt}</div><div class="g3r">${rain}</div>
+   ${c?`<div class="g3r">🟥 Cordolo <b>alto</b> all'interno della curva, <b>basso</b> e piatto all'esterno${M.al&&(M.al.cov||0)>=0.4?' (posizione dalla foto)':' (stima)'}</div>`:''}<div class="g3r">💨 ${wTxt}</div><div class="g3r">☀️ ${sunTxt}</div><div class="g3r">${rain}</div>
    <button class="g3ai" id="g3ai">📸 Ricostruzione IA di questo punto</button>
    <button class="g3apl" id="g3st">🏁 Il traguardo è qui</button>
    <a class="g3apl" href="${g3Apple(g3LL(M,M.P[Math.min(i,M.P.length-1)]),(CUR&&CUR.name||'Pista')+(c?' · curva '+c.n:''),19)}" target="_blank" rel="noopener">🗺️ Guarda questo punto in Apple Maps 3D</a>`;
@@ -2506,7 +2517,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
     map.addLayer({id:'m_edge',type:'fill',source:'m_edge',paint:{'fill-color':'#f2f2f2','fill-opacity':0.9}});
     map.addLayer({id:'m_start',type:'fill',source:'m_start',paint:{'fill-color':['get','c'],'fill-opacity':0.95}});
     map.addLayer({id:'m_arrow',type:'fill',source:'m_arrow',minzoom:16,paint:{'fill-color':'#ffffff','fill-opacity':0.55}});
-    map.addLayer({id:'m_kerb',type:'fill-extrusion',source:'m_kerb',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':0.14,'fill-extrusion-opacity':1}});
+    map.addLayer({id:'m_kerb',type:'fill-extrusion',source:'m_kerb',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['coalesce',['get','h'],0.08],'fill-extrusion-opacity':1}});
     map.addLayer({id:'m_tyre',type:'fill-extrusion',source:'m_tyre',minzoom:16,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':0.9,'fill-extrusion-opacity':1}});
     map.addSource('trk',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addSource('line',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:c0}}});
