@@ -460,7 +460,7 @@ body.embed .wrap{padding-top:6px}
 #g3map{position:absolute;inset:0}#g3map .maplibregl-ctrl-attrib{font-size:10px;max-width:70%}#g3map .maplibregl-ctrl-bottom-right{bottom:62px}#g3wind{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .g3top{position:absolute;top:12px;left:12px;right:60px;display:flex;pointer-events:none}.g3modes{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(12,16,26,.55);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.12);pointer-events:auto;overflow-x:auto;max-width:100%;scrollbar-width:none}
 .g3modes button{border:0;background:none;color:#dbe6ff;font:700 13px Inter,system-ui,sans-serif;padding:8px 11px;border-radius:10px;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s}.g3modes button.on{background:#fff;color:#0a0f17;box-shadow:0 2px 10px rgba(0,0,0,.25)}
-.g3side{position:absolute;left:12px;top:64px;display:flex;gap:8px;align-items:center;z-index:2}.g3side button,.g3side a,.g3time button{border:1px solid rgba(255,255,255,.14);background:rgba(12,16,26,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font:700 13px Inter,system-ui,sans-serif;border-radius:12px;padding:9px 12px;cursor:pointer}
+.g3side{position:absolute;left:12px;right:12px;top:64px;display:flex;gap:8px;align-items:center;z-index:2;pointer-events:none}.g3side>*{pointer-events:auto;white-space:nowrap;flex:none}.g3sh{display:none}@media(max-width:560px){.g3modes button{padding:7px 8px!important;font-size:12px!important}.g3time span{font-size:11.5px!important}.g3time input{min-width:0;flex:1}.g3side .g3sh{display:inline}.g3side{gap:6px}.g3side .g3lb{display:none}.g3side button,.g3side a{padding:8px 10px!important}}.g3side button,.g3side a,.g3time button{border:1px solid rgba(255,255,255,.14);background:rgba(12,16,26,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;font:700 13px Inter,system-ui,sans-serif;border-radius:12px;padding:9px 12px;cursor:pointer}
 #g3all,#g3earth{width:40px;height:40px;padding:0;font-size:18px}
 .g3time{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(12,16,26,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12)}
 .g3time button{padding:6px 10px;border-radius:10px}.g3time input{flex:1;accent-color:#ffcc33}.g3time span{color:#fff;font:700 13px Inter,system-ui,sans-serif;white-space:nowrap}
@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 11:20';
+const TC_VER='09/12/2026 11:40';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2344,7 +2344,7 @@ function g3AsphImg(){const c=document.createElement('canvas');c.width=c.height=6
   return g.getImageData(0,0,64,64);}
 function g3SetModel(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const rev=(p3Dir(CUR)==='cw')===M.ccw,mod=g3Model(M,rev,G3.curves||[]);
   ['asph','edge','kerb','tyre','grass','sand','start','arrow'].forEach(k=>{try{m.getSource('m_'+k).setData(mod[k]);}catch(e){}});
-  try{const ph=g3Photo(M);m.setPaintProperty('m_asph','fill-opacity',ph?0:1);const b=$('g3view');if(b){b.textContent=ph?'🛰️ Foto vera':'🎨 Modello';b.hidden=!(M.al&&(M.al.cov||0)>=0.4);}}catch(e){}}
+  try{const ph=g3Photo(M);m.setPaintProperty('m_asph','fill-opacity',ph?0:1);const b=$('g3view');if(b){b.innerHTML=ph?'🛰️<span class="g3lb"> Foto vera</span>':'🎨<span class="g3lb"> Modello</span>';b.hidden=!(M.al&&(M.al.cov||0)>=0.4);}}catch(e){}}
 // ambiente intorno alla pista da OpenStreetMap: alberi singoli, filari, boschi (riempiti di alberi), recinzioni e muri, in 3D
 function g3Oct(x,y,r,k){const a=[];for(let i=0;i<(k||8);i++){const t=i/(k||8)*Math.PI*2;a.push({x:x+Math.cos(t)*r,y:y+Math.sin(t)*r});}return a;}
 async function g3Env(M){const m=G3.map;if(!m||M.env)return;M.env=1;const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540,pad=180;
@@ -2454,8 +2454,8 @@ async function g3AI(i){const m=G3.map,M=P3.M,st=p3State();if(!m||!M||!st)return;
     if(!r.ok||!j.b64)return fail('Il servizio IA non ha risposto ('+(j.error||r.status)+'). Riprova tra poco.');
     const w=ov.querySelector('.g3aiw');w.innerHTML=`<img src="data:image/png;base64,${j.b64}" alt="Ricostruzione IA">${aerial?`<div class="g3aicmp"><img src="${aerial}" alt="Foto satellitare vera"><div><b>Foto satellitare vera</b> di questo punto (senso di marcia verso l'alto). L'IA l'ha usata come base: confrontale.</div></div>`:''}<div class="g3ain">⚠️ Immagine creata dall'intelligenza artificiale partendo dalla foto satellitare, dalla vista 3D e dal meteo: dettagli piccoli possono essere diversi da quelli veri.</div>`;
   }catch(e){fail('Connessione non riuscita. Riprova tra poco.');}}
-function g3Tour(on){const m=G3.map,M=P3.M;const b=$('g3tour');if(on===false||(on==null&&G3.tour)){if(G3.tour){cancelAnimationFrame(G3.tour.raf);G3.tour=null;}if(b)b.textContent='▶︎ Giro virtuale';return;}
-  if(!m||!M)return;const rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P,n=P.length;if(b)b.textContent='⏸ Ferma';$('g3card').hidden=false;
+function g3Tour(on){const m=G3.map,M=P3.M;const b=$('g3tour');if(on===false||(on==null&&G3.tour)){if(G3.tour){cancelAnimationFrame(G3.tour.raf);G3.tour=null;}if(b)b.innerHTML='▶︎<span class="g3lb"> Giro virtuale</span><span class="g3sh"> Giro</span>';return;}
+  if(!m||!M)return;const rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P,n=P.length;if(b)b.innerHTML='⏸ Ferma';$('g3card').hidden=false;
   const T={d:0,bh:null,last:performance.now()};G3.tour=T;
   const step=now=>{if(G3.tour!==T)return;const dt=Math.min(0.05,(now-T.last)/1000);T.last=now;T.d+=dt*28;if(T.d>=M.lenM){if(M.closed)T.d-=M.lenM;else{g3Tour(false);return;}}
     const k=Math.min(n-1,Math.round(T.d/3)),i=rev?n-1-k:k,ka=Math.min(n-1,k+8),ia=rev?n-1-ka:ka;const hd=rev?(P[ia].hd+180)%360:P[ia].hd;
@@ -2474,7 +2474,7 @@ function g3WindLoop(){cancelAnimationFrame(G3.raf);const cv=$('g3wind'),m=G3.map
 async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return false;const ok=await g3Load();if(!ok||CUR!==t||!window.maplibregl)return false;
   const wrap=P.querySelector('.p3wrap');wrap.classList.add('g3');wrap.innerHTML=`<div id="g3map"></div><div id="g3vig" class="g3vig"></div><canvas id="g3wind"></canvas>
     <div class="g3top"><div class="g3modes" id="p3modes">${[['real','📷 Reale'],['asph','🌡️ Asfalto'],['wind','💨 Vento'],['glare','☀️ Sole'],['slope','⛰️ Pendenza']].map(([k,n])=>`<button class="${P3.mode===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div></div>
-    <div class="g3side"><button id="g3earth" title="Vista dallo spazio">🌍</button><button id="g3all" title="Vista d'insieme">⤢</button><button id="g3tour">▶︎ Giro virtuale</button><button id="g3view" hidden title="Foto satellitare vera oppure modello disegnato">🛰️ Foto vera</button><a id="g3apple" class="g3aplb" href="${g3Apple(g3LL(M,{x:M.cx,y:M.cy}),CUR&&CUR.name,17)}" target="_blank" rel="noopener" title="Apri la pista in Apple Maps (vista satellitare 3D)">🗺️ Apple Maps</a></div>
+    <div class="g3side"><button id="g3earth" title="Vista dallo spazio">🌍</button><button id="g3all" title="Vista d'insieme">⤢</button><button id="g3tour">▶︎<span class="g3lb"> Giro virtuale</span><span class="g3sh"> Giro</span></button><button id="g3view" hidden title="Foto satellitare vera oppure modello disegnato">🛰️<span class="g3lb"> Foto vera</span></button><a id="g3apple" class="g3aplb" href="${g3Apple(g3LL(M,{x:M.cx,y:M.cy}),CUR&&CUR.name,17)}" target="_blank" rel="noopener" title="Apri la pista in Apple Maps (vista satellitare 3D)">🗺️<span class="g3lb"> Apple Maps</span></a></div>
     <div class="g3leg" id="g3leg"></div><div class="g3card" id="g3card" hidden></div>
     <div class="g3time"><button id="p3play">▶︎</button><input type="range" id="p3t" min="0" max="48" value="${P3.ti}"><span id="g3tl"></span></div>
     <div class="p3msg" id="p3msg" style="display:none"></div>`;
