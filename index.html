@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 19:00';
+const TC_VER='09/12/2026 19:30';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2113,6 +2113,14 @@ async function p3Build(t){
   if(closed&&Math.hypot(P[0].x-P[P.length-1].x,P[0].y-P[P.length-1].y)<1.5)P.pop();
   let AL=null;try{AL=await p3Align(t,P,closed,lat0,lon0,kx,ky);}catch(e){AL=null;}
   for(let i=1;i<P.length;i++)P[i].s=P[i-1].s+Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y);
+  // corsie box: pezzi che si staccano dal giro e ci rientrano (o almeno uno dei due capi lo tocca)
+  const pits=[];try{const near=(x,y)=>{let b=1e9,bi=0;for(let i=0;i<P.length;i++){const d=(P[i].x-x)**2+(P[i].y-y)**2;if(d<b){b=d;bi=i;}}return{d:Math.sqrt(b),i:bi};};
+    (t.pitCand||[]).forEach(c=>{const xy=c.ll.map(p=>({x:(p[1]-lon0)*kx,y:(p[0]-lat0)*ky}));if(xy.length<2)return;
+      let on=0;xy.forEach(p=>{if(near(p.x,p.y).d<4)on++;});if(on/xy.length>0.6)return; // è un pezzo del giro, non una corsia box
+      const a=near(xy[0].x,xy[0].y),b=near(xy[xy.length-1].x,xy[xy.length-1].y),lim=c.tag?60:20;if(Math.min(a.d,b.d)>lim)return;
+      const R=[];if(a.d<25)R.push({x:P[a.i].x,y:P[a.i].y});xy.forEach(p=>R.push(p));if(b.d<25)R.push({x:P[b.i].x,y:P[b.i].y});
+      const S=[R[0]];for(let i=1;i<R.length;i++){const u=R[i-1],v=R[i],d=Math.hypot(v.x-u.x,v.y-u.y);for(let q=3;q<d;q+=3)S.push({x:u.x+(v.x-u.x)*q/d,y:u.y+(v.y-u.y)*q/d});S.push(v);}
+      pits.push({pts:S,a:a.d<25?a.i:-1,b:b.d<25?b.i:-1,tag:c.tag});});}catch(e){}
   let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;P.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x);mny=Math.min(mny,p.y);mxy=Math.max(mxy,p.y);});
   const pad=Math.max(60,0.22*Math.max(mxx-mnx,mxy-mny)),B={x0:mnx-pad,x1:mxx+pad,y0:mny-pad,y1:mxy+pad};
   const G=9,grid=[];for(let j=0;j<G;j++)for(let i=0;i<G;i++)grid.push({x:B.x0+(B.x1-B.x0)*i/(G-1),y:B.y0+(B.y1-B.y0)*j/(G-1)});
@@ -2132,7 +2140,7 @@ async function p3Build(t){
     const d=Math.hypot(b.x-a.x,b.y-a.y)||1;P[i].gr=(b.zr-a.zr)/d*100;}
   let area=0;for(let i=1;i<P.length;i++)area+=P[i-1].x*P[i].y-P[i].x*P[i-1].y; // >0 = antiorario
   const lenM=P[P.length-1].s,zs=P.map(p=>p.zr);
-  return{id:t.id,al:AL,P,grid,G,B,closed,flat,ccw:area>0,lenM,drop:Math.max(...zs)-Math.min(...zs),cx:(mnx+mxx)/2,cy:(mny+mxy)/2,size:Math.max(mxx-mnx,mxy-mny)+2*pad,lat0,lon0};}
+  return{id:t.id,al:AL,pits,P,grid,G,B,closed,flat,ccw:area>0,lenM,drop:Math.max(...zs)-Math.min(...zs),cx:(mnx+mxx)/2,cy:(mny+mxy)/2,size:Math.max(mxx-mnx,mxy-mny)+2*pad,lat0,lon0};}
 function p3Dir(t){return store.get('tc_p3dir_'+t.id,'cw');}
 function p3Wind(ts){ // direzione del vento (da dove arriva) all'ora scelta, dai dati orari
   const H=WX&&WX.hourly;if(!H||!H.wind_direction_10m)return null;const ht=H.time.map(s=>Date.parse(s+':00Z'));let i=ht.findIndex(x=>x>ts);if(i<=0)i=Math.max(1,i<0?ht.length-1:1);
@@ -2251,6 +2259,7 @@ function p3Info(st,rev){const el=$('p3info');if(!el)return;const now=performance
    <div class="p3k">☀️ Sole ${st.sun.el>0?`alto ${fmt(st.sun.el,0)}° da ${dirTxt(st.sun.az)}`:'sotto l\'orizzonte'}${gl?` · <b style="color:#ffd60a">sole negli occhi per ${Math.round(gl*3)} m</b>`:''}</div>
    ${M.al&&M.al.cov!=null?`<div class="p3k">🛰️ ${M.al.cov>=0.4?`Pista allineata alla foto satellitare sul <b>${Math.round(M.al.cov*100)}%</b> del giro${M.P.some(p=>p.w)?` · larghezza ${fmt(M.P.reduce((a,p)=>a+(p.w||9),0)/M.P.length,1)} m`:''}${(M.al.kL||'').includes('1')||(M.al.kR||'').includes('1')?' · cordoli presi dalla foto':''}`:'Foto satellitare poco chiara qui: tracciato da OpenStreetMap'}</div>`:''}
    ${(()=>{try{const c=g3LL(M,{x:M.cx,y:M.cy}),h=Math.round(M.P[g3Start(M).i].hd||0);return `<div class="p3k">🧪 <a href="google3d.html?lat=${c[1].toFixed(6)}&lon=${c[0].toFixed(6)}&n=${encodeURIComponent(CUR&&CUR.name||'Pista')}&hd=${h}&s=${Math.round(M.size||600)}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Prova il 3D fotorealistico di Google</a> (pagina di prova, serve una chiave Google)</div>`;}catch(e){return '';}})()}
+   ${M.pits&&M.pits.length?`<div class="p3k">🔧 Corsia box tracciata da OpenStreetMap (${M.pits.length===1?'1 tratto':M.pits.length+' tratti'}): scritte PIT IN e PIT OUT nel 3D</div>`:''}
    <div class="p3k">⛰️ ${M.flat?'Quote non disponibili ora (pista disegnata in piano)':`Dislivello <b>${fmt(M.drop,1)} m</b> · pendenza max ${fmt(mx,1)}%`} · ${M.closed?"giro":"tracciato aperto"} ${fmt(M.lenM,0)} m</div>
    ${hv?`<div class="p3k p3hv">📍 a ${fmt(pm,0)} m dal via: asfalto ${fmt(hv.asph,1)}°C${hv.along!=null?` · vento ${hv.along<-1?'contro':hv.along>1?'a favore':'laterale'} ${fmt(Math.abs(hv.along),0)} km/h (laterale ${fmt(Math.abs(hv.cross),0)})`:''} · pendenza ${fmt(hv.gr,1)}%${hv.glare?' · ☀️ sole negli occhi':''}</div>`:''}`;
   const lg=$('p3leg');if(lg){lg.style.display=P3.mode==='real'?'none':'';}if(lg&&P3.mode!=='real')lg.innerHTML={asph:'<span style="background:linear-gradient(90deg,#4664ff,#3cc8e6,#50d278,#ffd23c,#ff7828,#dc2828)"></span><i>freddo</i><i>caldo</i>',
@@ -2317,6 +2326,15 @@ function g3Model(M,rev,curves){const P=M.P,n=P.length,Q=rev?P.slice().reverse():
   const asph=[],edge=[],kerb=[],tyre=[],grass=[],sand=[],start=[],arrow=[],tyreXY=[],rub=[],kerbL=[];const photo=g3Photo(M);
   const last=M.closed?n:n-1;
   for(let k=0;k<last;k++){const k1=(k+1)%n;if(!photo){grass.push(band(k,k1,E(0),E(3.2)),band(k,k1,N(3.2),N(0)));edge.push(band(k,k1,E(-0.45),E(-0.2)),band(k,k1,N(-0.2),N(-0.45)));}asph.push(band(k,k1,N(0),E(0)));}
+  // corsie box: asfalto largo 6 m, righe bianche ai bordi, scritte PIT IN / PIT OUT dove si staccano e rientrano nel giro
+  const pitF=[],pitE=[],pitL=[],pitR=[];(M.pits||[]).forEach(pt=>{const S=pt.pts;if(!S||S.length<2)return;const nn=(i)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;return[-dy/d,dx/d];};
+    const o=(i,d)=>{const[nx,ny]=nn(i);return{x:S[i].x+nx*d,y:S[i].y+ny*d};};
+    for(let i=0;i<S.length-1;i++){pitF.push(F([ll(o(i,-3)),ll(o(i+1,-3)),ll(o(i+1,3)),ll(o(i,3))]));pitE.push(F([ll(o(i,2.6)),ll(o(i+1,2.6)),ll(o(i+1,2.8)),ll(o(i,2.8))]),F([ll(o(i,-2.8)),ll(o(i+1,-2.8)),ll(o(i+1,-2.6)),ll(o(i,-2.6))]));}
+    let inAtStart=null;if(pt.a>=0&&pt.b>=0){const ka=toK(pt.a),kb=toK(pt.b),f=M.closed?(kb-ka+n)%n:kb-ka;inAtStart=M.closed?f<=n/2:f>0;}
+    const lab=(i,t)=>pitL.push({type:'Feature',properties:{t},geometry:{type:'Point',coordinates:ll(S[i])}});
+    const i1=Math.min(S.length-1,3),i2=Math.max(0,S.length-4);
+    if(inAtStart===null){lab(Math.floor(S.length/2),'BOX');}else{lab(inAtStart?i1:i2,'PIT IN');lab(inAtStart?i2:i1,'PIT OUT');}
+    pitR.push({pts:(inAtStart===false?S.slice().reverse():S).map((p,i,A)=>{const a=A[Math.max(0,i-1)],b=A[Math.min(A.length-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;return{x:p.x,y:p.y,nx:-dy/d,ny:dx/d,hw:3,ro:0};})});});
   // gommatura: la traiettoria scurita dalle gomme, al centro sui rettilinei e verso l'interno all'apice
   {const ro=new Float32Array(n);curves.forEach(c=>{const ap=toK(c.apex),sd=c.right?-1:1;for(let d=-14;d<=14;d++){const k=M.closed?(ap+d+n)%n:ap+d;if(k<0||k>=n)continue;const w=Math.cos(Math.PI/2*Math.abs(d)/14)**2,o=sd*(hwA(k)-1.7)*w;if(Math.abs(o)>Math.abs(ro[k]))ro[k]=o;}});
     G3.ro=ro;const RB=k=>ro[k]-1.1,RE=k=>ro[k]+1.1;for(let k=0;k<last;k++){const k1=(k+1)%n;rub.push(F([ll(off(k,RB(k))),ll(off(k1,RB(k1))),ll(off(k1,RE(k1))),ll(off(k,RE(k)))]));}}
@@ -2345,8 +2363,8 @@ function g3Model(M,rev,curves){const P=M.P,n=P.length,Q=rev?P.slice().reverse():
     if(!photoK){for(let k=Math.max(0,ap-9);k<Math.min(n-1,ap+7);k++)stripe(k,side,k*3,'alto');for(let k=Math.max(0,ap+3);k<Math.min(n-1,ap+20);k++)if(bandFree(k,side>0?N(0):E(0),side>0?N(1.5):E(1.5),0.3))stripe(k,-side,k*3,'basso');}
     for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;const f0=side>0?N(1.5):E(1.5),f1=side>0?N(6.9):E(6.9);if(bandFree(k,f0,f1,0.8))sand.push(band(k,k+1,f0,f1));}
     for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;const f0=side>0?N(7):E(7),f1=side>0?N(8.1):E(8.1);if(bandFree(k,f0,f1,2.5)&&bandFree(k+1,f0,f1,2.5)){tyre.push(band(k,k+1,f0,f1,{c:'#232326'}));const a=off(k,(f0(k)+f1(k))/2),b=off(k+1,(f0(k+1)+f1(k+1))/2),d=Math.hypot(b.x-a.x,b.y-a.y);for(let u=0;u<d;u+=0.62)tyreXY.push({x:a.x+(b.x-a.x)*u/d,y:a.y+(b.y-a.y)*u/d});}}});
-  const FC=f=>({type:'FeatureCollection',features:f});return{asph:FC(asph),edge:FC(edge),kerb:FC(kerb),tyre:FC(tyre),grass:FC(grass),sand:FC(sand),start:FC(start),arrow:FC(arrow),rub:FC(photo?[]:rub),tyreXY,
-    rib:{closed:M.closed,photo,pts:Q.map((q,k)=>{const[nx,ny]=nrm(k);return{x:q.x,y:q.y,nx,ny,hw:hwA(k),ro:G3.ro?G3.ro[k]:0};}),kerbs:kerbL}};}
+  const FC=f=>({type:'FeatureCollection',features:f});return{asph:FC(asph),edge:FC(edge),kerb:FC(kerb),tyre:FC(tyre),grass:FC(grass),sand:FC(sand),start:FC(start),arrow:FC(arrow),rub:FC(photo?[]:rub),pit:FC(pitF),pitedge:FC(photo?[]:pitE),pitlbl:FC(pitL),tyreXY,
+    rib:{closed:M.closed,photo,pits:pitR,pts:Q.map((q,k)=>{const[nx,ny]=nrm(k);return{x:q.x,y:q.y,nx,ny,hw:hwA(k),ro:G3.ro?G3.ro[k]:0};}),kerbs:kerbL}};}
 // vista "foto vera": se la pista è allineata alla foto satellitare si vede la foto, senza prato, sabbia e gomme disegnati da noi
 function g3Photo(M){return store.get('tc_p3view','modello')==='foto'&&!!(M&&M.al&&(M.al.cov||0)>=0.4);}
 // trame sobrie: 256 px, macchie grandi e sfumate + grana fine a basso contrasto, così non si vede la ripetizione "a piastrelle"
@@ -2357,7 +2375,7 @@ function g3Tex(base,spots,n){const S=256,c=document.createElement('canvas');c.wi
   g.globalAlpha=1;return g.getImageData(0,0,S,S);}
 function g3AsphImg(){return g3Tex('#3f4246',['#4a4d51','#36393d','#45484c','#505357','#2f3236'],1400);}
 function g3SetModel(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const rev=(p3Dir(CUR)==='cw')===M.ccw,mod=g3Model(M,rev,G3.curves||[]);
-  ['asph','edge','kerb','tyre','grass','sand','start','arrow','rub'].forEach(k=>{try{m.getSource('m_'+k).setData(mod[k]);}catch(e){}});G3.tyreXY=mod.tyreXY;G3.rib=mod.rib;g3ThreeData();
+  ['asph','edge','kerb','tyre','grass','sand','start','arrow','rub','pit','pitedge','pitlbl'].forEach(k=>{try{m.getSource('m_'+k).setData(mod[k]);}catch(e){}});G3.tyreXY=mod.tyreXY;G3.rib=mod.rib;g3ThreeData();
   try{const ph=g3Photo(M);m.setPaintProperty('m_asph','fill-opacity',ph?0:1);const b=$('g3view');if(b){b.innerHTML=ph?'🛰️<span class="g3lb"> Foto vera</span>':'🎨<span class="g3lb"> Modello</span>';b.hidden=!(M.al&&(M.al.cov||0)>=0.4);}}catch(e){}}
 // ambiente intorno alla pista da OpenStreetMap: alberi singoli, filari, boschi (riempiti di alberi), recinzioni e muri, in 3D
 function g3Oct(x,y,r,k){const a=[];for(let i=0;i<(k||8);i++){const t=i/(k||8)*Math.PI*2;a.push({x:x+Math.cos(t)*r,y:y+Math.sin(t)*r});}return a;}
@@ -2432,6 +2450,9 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
         const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setIndex(idx);G.computeVertexNormals();
         const m=new T.Mesh(G,mat);m.receiveShadow=true;m.frustumCulled=false;this.scene.add(m);this.trackG.push(m);return m;};
       strip(k=>-P[k].hw,k=>P[k].hw,0,this.asphM,6);
+      (rib.pits||[]).forEach(pt=>{const A=pt.pts,m=A.length;if(m<2)return;const z=A.map(p=>ev(p.x,p.y)+0.03),pos=[],uv=[],idx=[];let s0=0;
+        for(let i=0;i<m;i++){if(i)s0+=Math.hypot(A[i].x-A[i-1].x,A[i].y-A[i-1].y);const q=A[i];pos.push(q.x-q.nx*3,q.y-q.ny*3,z[i],q.x+q.nx*3,q.y+q.ny*3,z[i]);uv.push(0,s0/6,1,s0/6);if(i<m-1){const j=i*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}}
+        const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setIndex(idx);G.computeVertexNormals();const me=new T.Mesh(G,this.asphM);me.receiveShadow=true;me.frustumCulled=false;this.scene.add(me);this.trackG.push(me);});
       strip(k=>P[k].ro-1.1,k=>P[k].ro+1.1,0.005,this.rubM,6);
       strip(k=>P[k].hw-0.45,k=>P[k].hw-0.22,0.008,this.lineM,1);strip(k=>-P[k].hw+0.22,k=>-P[k].hw+0.45,0.008,this.lineM,1);
       // cordoli: 3 pezzi da 1 m per segmento, profilo bombato (alto) o piatto (basso), rosso mattone e bianco sporco
@@ -2478,7 +2499,7 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
 function g3ThreeData(){const L=G3.three,M=P3.M;if(!L||L.dead||!L.G||!M||!G3.map)return;try{L.build(M,M.trees||[],G3.tyreXY||[]);const st=p3State();if(st)L.light(st);g3ThreeTrackVis();G3.map.triggerRepaint();}catch(e){L.dead=true;g3ThreeFallback(true);g3ThreeTrackVis();}}
 // pista disegnata da three.js solo nella vista "Reale" del modello; nelle colorazioni (asfalto, vento…) e nella foto vera resta quella di MapLibre
 function g3ThreeTrackVis(){const m=G3.map,L=G3.three;if(!m)return;const on=!!(L&&!L.dead&&L.trackOn&&P3.mode==='real'&&!g3Photo(P3.M));
-  try{(L&&L.trackG||[]).forEach(x=>x.visible=on);}catch(e){}['m_asph','m_edge','m_kerb','m_rub'].forEach(id=>{try{if(m.getLayer(id))m.setLayoutProperty(id,'visibility',on?'none':'visible');}catch(e){}});}
+  try{(L&&L.trackG||[]).forEach(x=>x.visible=on);}catch(e){}['m_asph','m_edge','m_kerb','m_rub','m_pit'].forEach(id=>{try{if(m.getLayer(id))m.setLayoutProperty(id,'visibility',on?'none':'visible');}catch(e){}});}
 async function g3Env(M){const m=G3.map;if(!m||M.env)return;M.env=1;const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540,pad=180;
   const s=M.lat0+(M.B.y0-pad)/ky,n=M.lat0+(M.B.y1+pad)/ky,w=M.lon0+(M.B.x0-pad)/kx,e=M.lon0+(M.B.x1+pad)/kx,bb=`${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)}`;
   let j;try{j=await overpass(`[out:json][timeout:25];(node["natural"="tree"](${bb});way["natural"~"^(wood|tree_row|scrub)$"](${bb});way["landuse"="forest"](${bb});way["barrier"~"^(fence|wall|guard_rail|retaining_wall)$"](${bb});way["building"="grandstand"](${bb});way["leisure"="grandstand"](${bb}););out geom;`,25000);}catch(err){M.env=0;return;}
@@ -2539,7 +2560,7 @@ function g3Update(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const st=
   const tl=$('g3tl');if(tl)tl.textContent=P3.ti?`${lblTime(st.label)} · tra ${P3.ti>=4?fmt(P3.ti/4,1).replace(',0','')+' h':P3.ti*15+' min'}`:`${lblTime(st.label)} · adesso`;
   p3Info(st,rev);}
 function g3Marks(){G3.markers.forEach(x=>x.remove());G3.markers=[];const M=P3.M;
-  const row=$('g3curves');if(row)row.innerHTML=`<button class="g3c" data-all>🗺️ Tutta la pista</button>`+G3.curves.map(c=>`<button class="g3c" data-c="${c.n}"><b>${c.n}</b> ${c.right?'↱ destra':'↰ sinistra'} · ${c.tipo}</button>`).join('');}
+  const row=$('g3curves');if(row)row.innerHTML=`<button class="g3c" data-all>🗺️ Tutta la pista</button>`+((M&&M.pits&&M.pits.length)?`<button class="g3c" data-pit>🔧 Corsia box</button>`:'')+G3.curves.map(c=>`<button class="g3c" data-c="${c.n}"><b>${c.n}</b> ${c.right?'↱ destra':'↰ sinistra'} · ${c.tipo}</button>`).join('');}
 function g3Pin(c){G3.markers.forEach(x=>x.remove());G3.markers=[];if(!c||!G3.map||!P3.M)return;const el=document.createElement('div');el.className='g3m';el.innerHTML=`<b>${c.n}</b>`;
   G3.markers.push(new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(g3LL(P3.M,P3.M.P[c.apex])).addTo(G3.map));}
 function g3CurveAt(i){const M=P3.M,n=M?M.P.length:0,k=G3.rev?n-1-i:i;return G3.curves.find(c=>c.k0<=c.k1?(k>=c.k0-4&&k<=c.k1+4):(k>=c.k0-4||k<=c.k1+4));}
@@ -2649,7 +2670,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
   window.__g3=G3;map.on('error',e=>{try{console.warn('[3D]',e&&e.error&&e.error.message||e);}catch(_){}});
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:false}),'top-right');
   map.on('load',()=>{if(G3.map!==map)return;
-    const E={type:'FeatureCollection',features:[]};['asph','edge','kerb','tyre','grass','sand','shadow','start','arrow','rub'].forEach(k=>map.addSource('m_'+k,{type:'geojson',data:E}));
+    const E={type:'FeatureCollection',features:[]};['asph','edge','kerb','tyre','grass','sand','shadow','start','arrow','rub','pit','pitedge','pitlbl'].forEach(k=>map.addSource('m_'+k,{type:'geojson',data:E}));
     try{map.addImage('asphtex',g3AsphImg());map.addImage('asphwet',g3Tex('#26292d',['#2f3338','#1f2226','#3a4048','#4d5560'],900));
       map.addImage('grasstex',g3Tex('#5b6e48',['#62764e','#52653f','#6a7c55','#4d5f3c','#71815c']));map.addImage('sandtex',g3Tex('#bcab8a',['#c6b593','#ad9b7a','#cdbf9f','#a39272']));}catch(e){}
     map.addLayer({id:'m_grass',type:'fill',source:'m_grass',paint:{'fill-pattern':'grasstex','fill-antialias':false,'fill-opacity':0.55}});
@@ -2659,6 +2680,8 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
     ['env_trunk','env_crown','env_wall','env_roof'].forEach(k=>map.addSource(k,{type:'geojson',data:E}));
     ['env_trunk','env_crown','env_wall','env_roof'].forEach(k=>map.addLayer({id:k,type:'fill-extrusion',source:k,minzoom:14.5,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}}));
     map.addLayer({id:'m_edge',type:'fill',source:'m_edge',paint:{'fill-color':'#e4e1da','fill-opacity':0.72}});
+    map.addLayer({id:'m_pit',type:'fill',source:'m_pit',paint:{'fill-pattern':'asphtex','fill-antialias':false}});
+    map.addLayer({id:'m_pitedge',type:'fill',source:'m_pitedge',paint:{'fill-color':'#e4e1da','fill-opacity':0.72}});
     map.addLayer({id:'m_rub',type:'fill',source:'m_rub',paint:{'fill-color':'#141517','fill-opacity':0.2,'fill-antialias':true}});
     map.addLayer({id:'m_start',type:'fill',source:'m_start',paint:{'fill-color':['get','c'],'fill-opacity':0.85}});
     map.addLayer({id:'m_arrow',type:'fill',source:'m_arrow',minzoom:17,paint:{'fill-color':'#ffffff','fill-opacity':0.22}});
@@ -2669,6 +2692,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
     map.addLayer({id:'trk-case',type:'line',source:'line',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],14,2,17,5,19,16],'line-opacity':0.35}});
     map.addLayer({id:'trk',type:'line',source:'trk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['exponential',2],['zoom'],14,1.2,17,4,19,16,21,64],'line-opacity':0.92}});
     map.addLayer({id:'trk-hit',type:'line',source:'line',paint:{'line-color':'#000','line-width':28,'line-opacity':0.01}});
+    try{map.addLayer({id:'m_pitlbl',type:'symbol',source:'m_pitlbl',minzoom:15.5,layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':13,'text-letter-spacing':0.12,'text-allow-overlap':true},paint:{'text-color':'#ffffff','text-halo-color':'rgba(10,12,16,.85)','text-halo-width':1.6}});}catch(e){}
     G3.loaded=true;g3Update();g3Env(M);g3Three(map);let tt=0;map.on('moveend',()=>{clearTimeout(tt);tt=setTimeout(()=>{if(G3.map===map&&G3.three&&!G3.three.dead&&!G3.tour)g3ThreeData();},1200);});
     setTimeout(()=>{const a=document.querySelector('#g3map .maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}},400);
     if(intro){G3.introDone=true;map.flyTo({center:ctr,zoom:15.6,pitch:58,bearing:-25,duration:7000,curve:1.8,essential:true});map.once('moveend',()=>{if(G3.map===map&&G3.sel==null&&!G3.tour)g3Overview();});
@@ -2687,7 +2711,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
   $('p3t').oninput=e=>{P3.ti=+e.target.value;P3.play=false;$('p3play').textContent='▶︎';g3Update();};
   $('p3play').onclick=()=>{P3.play=!P3.play;$('p3play').textContent=P3.play?'⏸':'▶︎';if(P3.play){const tick=()=>{if(!P3.play||$('pt-p3d').hidden)return;const mx=+$('p3t').max;P3.ti=P3.ti>=mx?0:P3.ti+1;$('p3t').value=P3.ti;g3Update();setTimeout(tick,700);};tick();}};
   $('g3all').onclick=g3Overview;$('g3view').onclick=()=>{store.set('tc_p3view',store.get('tc_p3view','modello')==='foto'?'modello':'foto');g3SetModel();};$('g3earth').onclick=()=>{g3Tour(false);G3.sel=null;$('g3card').hidden=true;map.flyTo({center:ctr,zoom:2.2,pitch:0,bearing:0,duration:4000});};$('g3tour').onclick=()=>g3Tour(G3.tour?false:true);
-  $('g3curves').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-all'))return g3Overview();const c=G3.curves.find(x=>x.n===+b.dataset.c);if(c)g3Fly(c.apex,true);};
+  $('g3curves').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-all'))return g3Overview();if(b.hasAttribute('data-pit')){const M=P3.M,S=M.pits[0].pts,c=g3LL(M,S[Math.floor(S.length/2)]);g3Tour(false);$('g3card').hidden=true;map.flyTo({center:c,zoom:18.6,pitch:62,bearing:map.getBearing(),duration:2000,essential:true});document.querySelectorAll('#g3curves .g3c').forEach(x=>x.classList.toggle('on',x===b));return;}const c=G3.curves.find(x=>x.n===+b.dataset.c);if(c)g3Fly(c.apex,true);};
   const ex=$('p3ex');if(ex)ex.oninput=e=>{P3.ex=+e.target.value;$('p3exl').textContent='×'+P3.ex;try{map.setTerrain({source:'dem',exaggeration:P3.ex*0.5});}catch(_){}};
   const dir=$('p3dir');if(dir){const prev=dir.onclick;dir.onclick=()=>{prev&&prev();G3.ck=null;g3Update();};}
   if(SIM){$('p3t').max=Math.min(48,SIM.S.length-1-SIM.ni);}
@@ -2722,7 +2746,7 @@ async function renderP3D(){const P=$('pt-p3d');if(!P)return;const t=CUR;
     const dirLbl=()=>{$('p3dir').textContent=p3Dir(t)==='cw'?'↻ orario':'↺ antiorario';};dirLbl();
     $('p3dir').onclick=()=>{store.set('tc_p3dir_'+t.id,p3Dir(t)==='cw'?'ccw':'cw');dirLbl();};
     if(!t.shape||!t.shape.length){$('p3msg').textContent='Tracciato non ancora disponibile da OpenStreetMap: riprovo tra poco.';P3.retry=(P3.retry||0)+1;if(P3.retry<6)setTimeout(()=>{if(P3.id===t.id&&!P3.M){P3.id=null;if(!$('pt-p3d').hidden)renderP3D();}},4000);else $('p3msg').textContent='Tracciato non disponibile da OpenStreetMap per questa pista.';return;}
-    try{P3.M=await p3Build(t);}catch(e){P3.M=null;}
+    try{P3.M=await p3Build(t);}catch(e){P3.M=null;console.warn("[3D] build",e&&e.stack);}
     if(CUR!==t)return;
     if(!P3.M){$('p3msg').textContent='Il tracciato di questa pista non è disegnato bene su OpenStreetMap: non riesco a farlo in 3D.';return;}
     $('p3msg').style.display='none';
@@ -3441,7 +3465,7 @@ function lineCentroid(ll){let sx=0,sy=0,sw=0;for(let i=1;i<ll.length;i++){const 
 async function loadGeometry(t){
   trackLayer.clearLayers();
   const RAD_M=t.approx&&t.posSrc!=='manuale'&&t.posSrc!=='osm'?7000:1500;
-  try{const q=`[out:json][timeout:25];(way["highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});way["area:highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});way["sport"="karting"](around:${RAD_M},${t.lat},${t.lon});way["leisure"="track"]["sport"="karting"](around:${RAD_M},${t.lat},${t.lon});relation["highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});relation["area:highway"="raceway"](around:${RAD_M},${t.lat},${t.lon}););out geom tags;`;
+  try{const q=`[out:json][timeout:25];(way["highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});way["area:highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});way["sport"="karting"](around:${RAD_M},${t.lat},${t.lon});way["leisure"="track"]["sport"="karting"](around:${RAD_M},${t.lat},${t.lon});way["service"="pit_lane"](around:${RAD_M},${t.lat},${t.lon});way["raceway"="pitlane"](around:${RAD_M},${t.lat},${t.lon});relation["highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});relation["area:highway"="raceway"](around:${RAD_M},${t.lat},${t.lon}););out geom tags;`;
     const j=await overpass(q);
     // le relazioni (superficie con buco) portano la geometria nei membri: le trasformo in contorni con i tag della relazione
     (j.elements||[]).filter(e=>e.type==='relation'&&e.members).forEach(r=>r.members.forEach(m=>{if(m.geometry&&m.geometry.length>2)j.elements.push({type:'way',id:'r'+r.id+'_'+(m.ref||0),tags:Object.assign({area:'yes'},r.tags||{}),geometry:m.geometry});}));
@@ -3465,6 +3489,10 @@ async function loadGeometry(t){
     const car=l=>!same(l)&&(/autodromo|circuit[o]? (internazionale|automobil)|motor ?sport|raceway park|pista auto/i.test(nm(l))&&!l.kart&&tot(l)>1600||l.len>2200);
     let group=pick?lines.filter(l=>hav(l.c[0],l.c[1],pick.c[0],pick.c[1])<0.45&&!(car(l)&&l!==pick)):[];if(pick&&pick.kart)group=group.filter(l=>l.kart||l.len<400||same(l));
     t.shape=group.map(g=>g.ll);t.mainLine=pick?pick.ll:null;
+    // corsia box (pit lane): segnata come tale in OpenStreetMap, oppure un tratto corto di pista vicino al giro che il giro non usa
+    const pitTag=e=>{const g=e.tags||{};return g.service==='pit_lane'||g.raceway==='pitlane'||g.pit_lane==='yes'||/\b(pit|box)\b|corsia box|pit ?lane|ingresso box|uscita box/i.test(g.name||'');};
+    t.pitCand=pick?els.filter(e=>{const g=e.geometry;if(!g||g.length<2||(e.tags||{}).area==='yes')return false;const ll=g.map(p=>[p.lat,p.lon]),c=lineCentroid(ll);if(hav(c[0],c[1],pick.c[0],pick.c[1])>0.6)return false;
+      let L=0;for(let i=1;i<ll.length;i++)L+=hav(ll[i-1][0],ll[i-1][1],ll[i][0],ll[i][1])*1000;return pitTag(e)?L>15&&L<900:(e.tags||{}).highway==='raceway'&&L>30&&L<600&&e!==pick.e;}).map(e=>({ll:e.geometry.map(p=>[p.lat,p.lon]),tag:pitTag(e)})):[];
     let len=0,bounds=null;
     els.forEach(e=>{const ll=e.geometry.map(g=>[g.lat,g.lon]);const inG=group.some(g=>g.e===e);const isLine=(e.tags||{}).highway==='raceway'&&(e.tags||{}).area!=='yes';
       const lay=isLine?L.polyline(ll,{color:inG?'#ff3b30':'#ff9a8f',weight:inG?5:3,opacity:inG?.95:.6}):L.polygon(ll,{color:'#ffb020',weight:2,fill:false,dashArray:'5 5'});
