@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 19:30';
+const TC_VER='09/12/2026 20:00';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2118,6 +2118,13 @@ async function p3Build(t){
     (t.pitCand||[]).forEach(c=>{const xy=c.ll.map(p=>({x:(p[1]-lon0)*kx,y:(p[0]-lat0)*ky}));if(xy.length<2)return;
       let on=0;xy.forEach(p=>{if(near(p.x,p.y).d<4)on++;});if(on/xy.length>0.6)return; // è un pezzo del giro, non una corsia box
       const a=near(xy[0].x,xy[0].y),b=near(xy[xy.length-1].x,xy[xy.length-1].y),lim=c.tag?60:20;if(Math.min(a.d,b.d)>lim)return;
+      // niente "pista doppia": un tratto non segnato come box deve toccare il giro ai due capi, essere corto e quasi dritto
+      // (i bordi della pista o un'altra configurazione disegnati accanto al giro seguono le curve e vengono scartati)
+      let L=0,turn=0;for(let i=1;i<xy.length;i++)L+=Math.hypot(xy[i].x-xy[i-1].x,xy[i].y-xy[i-1].y);
+      for(let i=2;i<xy.length;i++){const h1=Math.atan2(xy[i-1].y-xy[i-2].y,xy[i-1].x-xy[i-2].x),h2=Math.atan2(xy[i].y-xy[i-1].y,xy[i].x-xy[i-1].x);let d=Math.abs(h2-h1)*180/Math.PI;if(d>180)d=360-d;turn+=d;}
+      let par=0;xy.forEach(p=>{const q=near(p.x,p.y).d;if(q>=4&&q<14)par++;});
+      if(!c.tag&&(a.d>20||b.d>20||L>350||turn>150||par/xy.length>0.85&&turn>60))return;
+      if(pits.some(o=>o.pts.some(q=>Math.hypot(q.x-xy[Math.floor(xy.length/2)].x,q.y-xy[Math.floor(xy.length/2)].y)<6)))return; // stessa corsia già presa
       const R=[];if(a.d<25)R.push({x:P[a.i].x,y:P[a.i].y});xy.forEach(p=>R.push(p));if(b.d<25)R.push({x:P[b.i].x,y:P[b.i].y});
       const S=[R[0]];for(let i=1;i<R.length;i++){const u=R[i-1],v=R[i],d=Math.hypot(v.x-u.x,v.y-u.y);for(let q=3;q<d;q+=3)S.push({x:u.x+(v.x-u.x)*q/d,y:u.y+(v.y-u.y)*q/d});S.push(v);}
       pits.push({pts:S,a:a.d<25?a.i:-1,b:b.d<25?b.i:-1,tag:c.tag});});}catch(e){}
@@ -2499,7 +2506,7 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
 function g3ThreeData(){const L=G3.three,M=P3.M;if(!L||L.dead||!L.G||!M||!G3.map)return;try{L.build(M,M.trees||[],G3.tyreXY||[]);const st=p3State();if(st)L.light(st);g3ThreeTrackVis();G3.map.triggerRepaint();}catch(e){L.dead=true;g3ThreeFallback(true);g3ThreeTrackVis();}}
 // pista disegnata da three.js solo nella vista "Reale" del modello; nelle colorazioni (asfalto, vento…) e nella foto vera resta quella di MapLibre
 function g3ThreeTrackVis(){const m=G3.map,L=G3.three;if(!m)return;const on=!!(L&&!L.dead&&L.trackOn&&P3.mode==='real'&&!g3Photo(P3.M));
-  try{(L&&L.trackG||[]).forEach(x=>x.visible=on);}catch(e){}['m_asph','m_edge','m_kerb','m_rub','m_pit'].forEach(id=>{try{if(m.getLayer(id))m.setLayoutProperty(id,'visibility',on?'none':'visible');}catch(e){}});}
+  try{(L&&L.trackG||[]).forEach(x=>x.visible=on);}catch(e){}['m_asph','m_edge','m_kerb','m_rub'].forEach(id=>{try{if(m.getLayer(id))m.setLayoutProperty(id,'visibility',on?'none':'visible');}catch(e){}});}
 async function g3Env(M){const m=G3.map;if(!m||M.env)return;M.env=1;const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540,pad=180;
   const s=M.lat0+(M.B.y0-pad)/ky,n=M.lat0+(M.B.y1+pad)/ky,w=M.lon0+(M.B.x0-pad)/kx,e=M.lon0+(M.B.x1+pad)/kx,bb=`${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)}`;
   let j;try{j=await overpass(`[out:json][timeout:25];(node["natural"="tree"](${bb});way["natural"~"^(wood|tree_row|scrub)$"](${bb});way["landuse"="forest"](${bb});way["barrier"~"^(fence|wall|guard_rail|retaining_wall)$"](${bb});way["building"="grandstand"](${bb});way["leisure"="grandstand"](${bb}););out geom;`,25000);}catch(err){M.env=0;return;}
