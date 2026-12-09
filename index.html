@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 20:00';
+const TC_VER='09/12/2026 20:30';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2068,7 +2068,7 @@ async function p3Align(t,P,closed,lat0,lon0,kx,ky){const ck=store.get('tc_p3al_'
   const apply=a=>{if(!a||!a.off||a.off.length!==n)return null;const NN=P.map((_,i)=>nrmAt(i));for(let i=0;i<n;i++){const q=NN[i];P[i].x+=q[0]*a.off[i];P[i].y+=q[1]*a.off[i];P[i].w=a.w[i];}
     return{kL:a.kL,kR:a.kR,cov:a.cov};};
   const nrmAt=i=>{const a=P[closed?(i-1+n)%n:Math.max(0,i-1)],b=P[closed?(i+1)%n:Math.min(n-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;return[-dy/d,dx/d];};
-  if(ck&&ck.v===2&&ck.off&&ck.off.length===n)return apply(ck);
+  if(ck&&ck.v===3&&ck.off&&ck.off.length===n)return apply(ck);
   // foto: tessere Esri a zoom 19 (circa 0,2 m per pixel), 18 se la pista è grande
   let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;P.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x);mny=Math.min(mny,p.y);mxy=Math.max(mxy,p.y);});
   const rad=Math.PI/180,TS=256,gxy=(lat,lon,z)=>{const N=(1<<z)*TS;return[(lon+180)/360*N,(1-Math.log(Math.tan(lat*rad)+1/Math.cos(lat*rad))/Math.PI)/2*N];};
@@ -2089,17 +2089,17 @@ async function p3Align(t,P,closed,lat0,lon0,kx,ky){const ck=store.get('tc_p3al_'
   for(let i=0;i<n;i++){const[nx,ny]=nrmAt(i),c=[];for(let k=-MAXT/ST;k<=MAXT/ST;k++){const tt=k*ST;c.push(cls(pix(P[i].x+nx*tt,P[i].y+ny*tt)));}
     const mid=MAXT/ST;let s0=-1;for(let d=0;d<=4/ST;d++){if(c[mid+d]){s0=mid+d;break;}if(c[mid-d]){s0=mid-d;break;}}if(s0<0)continue;
     let a=s0,b=s0,gap=0;for(let k=s0+1;k<c.length;k++){if(c[k]){b=k;gap=0;}else if(++gap>3)break;}gap=0;for(let k=s0-1;k>=0;k--){if(c[k]){a=k;gap=0;}else if(++gap>3)break;}
-    const tR=(a-mid)*ST,tL=(b-mid)*ST,w=tL-tR;if(w<4.5||w>16)continue;off[i]=(tL+tR)/2;wid[i]=w;
+    const tR=(a-mid)*ST,tL=(b-mid)*ST,w=tL-tR;if(w<5||w>12.5||Math.abs((tL+tR)/2)>4.5)continue;off[i]=(tL+tR)/2;wid[i]=w; // più largo = paddock o parcheggio attaccati: non si usa
     let rl=0,rr=0;for(let k=b-Math.round(1.8/ST);k<=b;k++)if(c[k]===3)rl++;for(let k=a;k<=a+Math.round(1.8/ST);k++)if(c[k]===3)rr++;kL[i]=rl>=2?1:0;kR[i]=rr>=2?1:0;}
-  const cov=off.filter(v=>v!=null).length/n;if(cov<0.4){store.set('tc_p3al_'+t.id,{v:2,off:new Array(n).fill(0),w:new Array(n).fill(9),kL:'',kR:'',cov,n});return{cov,kL:'',kR:''};}
+  const cov=off.filter(v=>v!=null).length/n;if(cov<0.5){store.set('tc_p3al_'+t.id,{v:3,off:new Array(n).fill(0),w:new Array(n).fill(9),kL:'',kR:'',cov,n});return{cov,kL:'',kR:''};}
   // riempi i buchi, togli i salti (mediana) e ammorbidisci
   const fill=arr=>{const o=arr.slice();for(let i=0;i<n;i++)if(o[i]==null){let a=i,b=i;while(a>=0&&arr[a]==null)a--;while(b<n&&arr[b]==null)b++;const va=a>=0?arr[a]:arr[b],vb=b<n?arr[b]:arr[a];o[i]=a>=0&&b<n?va+(vb-va)*(i-a)/(b-a):(va??vb);}return o;};
   const idx=k=>closed?(k+n)%n:Math.max(0,Math.min(n-1,k));
   const med=(arr,r)=>arr.map((_,i)=>{const w=[];for(let k=-r;k<=r;k++)w.push(arr[idx(i+k)]);w.sort((x,y)=>x-y);return w[r];});
   const avg=(arr,r)=>arr.map((_,i)=>{let s2=0;for(let k=-r;k<=r;k++)s2+=arr[idx(i+k)];return s2/(2*r+1);});
-  let O=avg(med(fill(off),5),3).map(v=>Math.max(-7,Math.min(7,v))),Wd=avg(med(fill(wid),5),4).map(v=>Math.max(5,Math.min(14,v)));
+  let O=avg(med(fill(off),7),4).map(v=>Math.max(-4,Math.min(4,v))),Wd=avg(med(fill(wid),7),5).map(v=>Math.max(6,Math.min(11,v)));
   const clean=k=>{const o=k.slice();for(let i=0;i<n;i++)if(!k[i]&&k[idx(i-1)]&&(k[idx(i+1)]||k[idx(i+2)]))o[i]=1;const r2=o.slice();for(let i=0;i<n;i++)if(o[i]){let a=i,b=i;while(o[idx(a-1)]&&i-a<6)a--;while(o[idx(b+1)]&&b-i<6)b++;if(b-a<2)r2[i]=0;}return r2.join('');};
-  const res={v:2,n,cov:+cov.toFixed(2),off:O.map(v=>+v.toFixed(2)),w:Wd.map(v=>+v.toFixed(2)),kL:clean(kL),kR:clean(kR)};store.set('tc_p3al_'+t.id,res);return apply(res);}
+  const res={v:3,n,cov:+cov.toFixed(2),off:O.map(v=>+v.toFixed(2)),w:Wd.map(v=>+v.toFixed(2)),kL:clean(kL),kR:clean(kR)};store.set('tc_p3al_'+t.id,res);return apply(res);}
 async function p3Build(t){
   const raw=p3Chain(t.mainLine?[t.mainLine].concat((t.shape||[]).filter(l=>l!==t.mainLine)):(t.shape||[]),!!t.mainLine);if(raw.length<3)return null;
   const lat0=raw.reduce((a,p)=>a+p[0],0)/raw.length,lon0=raw.reduce((a,p)=>a+p[1],0)/raw.length,kx=111320*Math.cos(lat0*Math.PI/180),ky=110540;
@@ -2111,9 +2111,7 @@ async function p3Build(t){
     while(u<=1){P.push({x:a[0]+(b[0]-a[0])*u,y:a[1]+(b[1]-a[1])*u,s:P[P.length-1].s+3});u+=3/d;}acc=(acc+d)%3;}
   if(P.length<6)return null;
   if(closed&&Math.hypot(P[0].x-P[P.length-1].x,P[0].y-P[P.length-1].y)<1.5)P.pop();
-  let AL=null;try{AL=await p3Align(t,P,closed,lat0,lon0,kx,ky);}catch(e){AL=null;}
-  for(let i=1;i<P.length;i++)P[i].s=P[i-1].s+Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y);
-  // corsie box: pezzi che si staccano dal giro e ci rientrano (o almeno uno dei due capi lo tocca)
+  // corsie box (cercate sul disegno OpenStreetMap, prima di allineare il giro alla foto): pezzi che si staccano dal giro e ci rientrano (o almeno uno dei due capi lo tocca)
   const pits=[];try{const near=(x,y)=>{let b=1e9,bi=0;for(let i=0;i<P.length;i++){const d=(P[i].x-x)**2+(P[i].y-y)**2;if(d<b){b=d;bi=i;}}return{d:Math.sqrt(b),i:bi};};
     (t.pitCand||[]).forEach(c=>{const xy=c.ll.map(p=>({x:(p[1]-lon0)*kx,y:(p[0]-lat0)*ky}));if(xy.length<2)return;
       let on=0;xy.forEach(p=>{if(near(p.x,p.y).d<4)on++;});if(on/xy.length>0.6)return; // è un pezzo del giro, non una corsia box
@@ -2128,6 +2126,10 @@ async function p3Build(t){
       const R=[];if(a.d<25)R.push({x:P[a.i].x,y:P[a.i].y});xy.forEach(p=>R.push(p));if(b.d<25)R.push({x:P[b.i].x,y:P[b.i].y});
       const S=[R[0]];for(let i=1;i<R.length;i++){const u=R[i-1],v=R[i],d=Math.hypot(v.x-u.x,v.y-u.y);for(let q=3;q<d;q+=3)S.push({x:u.x+(v.x-u.x)*q/d,y:u.y+(v.y-u.y)*q/d});S.push(v);}
       pits.push({pts:S,a:a.d<25?a.i:-1,b:b.d<25?b.i:-1,tag:c.tag});});}catch(e){}
+  let AL=null;try{AL=await p3Align(t,P,closed,lat0,lon0,kx,ky);}catch(e){AL=null;}
+  // dopo l'allineamento i capi della corsia box si riattaccano al giro spostato
+  pits.forEach(pt=>{if(pt.a>=0){pt.pts[0]={x:P[pt.a].x,y:P[pt.a].y};}if(pt.b>=0){pt.pts[pt.pts.length-1]={x:P[pt.b].x,y:P[pt.b].y};}});
+  for(let i=1;i<P.length;i++)P[i].s=P[i-1].s+Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y);
   let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;P.forEach(p=>{mnx=Math.min(mnx,p.x);mxx=Math.max(mxx,p.x);mny=Math.min(mny,p.y);mxy=Math.max(mxy,p.y);});
   const pad=Math.max(60,0.22*Math.max(mxx-mnx,mxy-mny)),B={x0:mnx-pad,x1:mxx+pad,y0:mny-pad,y1:mxy+pad};
   const G=9,grid=[];for(let j=0;j<G;j++)for(let i=0;i<G;i++)grid.push({x:B.x0+(B.x1-B.x0)*i/(G-1),y:B.y0+(B.y1-B.y0)*j/(G-1)});
@@ -2429,7 +2431,7 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
       const leaf=new T.MeshStandardMaterial({vertexColors:true,roughness:0.95,metalness:0}),bark=new T.MeshStandardMaterial({color:0x5a4330,roughness:1}),rub=new T.MeshStandardMaterial({color:0x1a1a1c,roughness:0.75}),dark=new T.MeshStandardMaterial({color:0x0c0c0d,roughness:1});
       this.G={crown,cone,trunk,tyre,tyreIn,leaf,bark,rub,dark};this.meshes=[];
       // luce del sole con ombre vere (alberi e gomme fanno ombra sull'asfalto)
-      try{this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFSoftShadowMap;this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-0.0004;this.sun.shadow.normalBias=0.04;this.sun.shadow.radius=3;}catch(e){}
+      try{this.r.shadowMap.enabled=true;this.r.shadowMap.type=T.PCFSoftShadowMap;this.sun.castShadow=true;const big=Math.min(screen.width,screen.height)>700;this.sun.shadow.mapSize.set(big?2048:1024,big?2048:1024);this.r.shadowMap.autoUpdate=false;this.r.shadowMap.type=big?T.PCFSoftShadowMap:T.PCFShadowMap;this.sun.shadow.bias=-0.0004;this.sun.shadow.normalBias=0.04;this.sun.shadow.radius=3;}catch(e){}
       // trame procedurali dell'asfalto: colore, rugosità e rilievo (normal map) da un rumore a più scale
       const N=512,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),img=g.createImageData(N,N),H=new Float32Array(N*N);
       for(let o=0;o<4;o++){const cell=[64,16,4,1][o],amp=[0.35,0.3,0.2,0.15][o],gw=Math.ceil(N/cell)+1,gr=new Float32Array(gw*gw).map(()=>rnd());
@@ -2451,13 +2453,16 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
     },
     // pista vera in 3D: nastro d'asfalto che segue il terreno, gommatura, righe bianche e cordoli con il profilo bombato
     track(M,rib,ev){if(this.trackG){this.trackG.forEach(x=>{this.scene.remove(x);x.geometry.dispose();});}this.trackG=[];if(!rib||rib.photo)return;
-      const P=rib.pts,n=P.length,last=rib.closed?n:n-1,Z=P.map(p=>ev(p.x,p.y)+0.04);let S=[0];for(let k=1;k<n;k++)S[k]=S[k-1]+Math.hypot(P[k].x-P[k-1].x,P[k].y-P[k-1].y);
+      const P=rib.pts,n=P.length,last=rib.closed?n:n-1,Z0=P.map(p=>ev(p.x,p.y)),Z=new Array(n);
+      {const ok=Z0.map((v,i)=>v==null?-1:i).filter(i=>i>=0);if(!ok.length)for(let i=0;i<n;i++)Z[i]=0.04;else for(let i=0;i<n;i++){if(Z0[i]!=null){Z[i]=Z0[i]+0.04;continue;}
+        let a=-1,b=-1;for(let d=1;d<n;d++){const ia=rib.closed?(i-d+n)%n:i-d,ib=rib.closed?(i+d)%n:i+d;if(a<0&&ia>=0&&Z0[ia]!=null)a=ia;if(b<0&&ib<n&&Z0[ib]!=null)b=ib;if(a>=0&&b>=0)break;}
+        Z[i]=(a>=0&&b>=0?(Z0[a]+Z0[b])/2:(Z0[a>=0?a:b]??0))+0.04;}}let S=[0];for(let k=1;k<n;k++)S[k]=S[k-1]+Math.hypot(P[k].x-P[k-1].x,P[k].y-P[k-1].y);
       const strip=(o0,o1,dz,mat,uvAcross)=>{const pos=[],uv=[],idx=[];for(let k=0;k<=last;k++){const q=P[k%n],s0=k===n?S[n-1]+Math.hypot(P[0].x-P[n-1].x,P[0].y-P[n-1].y):S[k%n],a=o0(k%n),b=o1(k%n);
           pos.push(q.x+q.nx*a,q.y+q.ny*a,Z[k%n]+dz,q.x+q.nx*b,q.y+q.ny*b,Z[k%n]+dz);uv.push(0,s0/uvAcross,(b-a)/uvAcross,s0/uvAcross);if(k<last){const j=k*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}}
         const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setIndex(idx);G.computeVertexNormals();
         const m=new T.Mesh(G,mat);m.receiveShadow=true;m.frustumCulled=false;this.scene.add(m);this.trackG.push(m);return m;};
       strip(k=>-P[k].hw,k=>P[k].hw,0,this.asphM,6);
-      (rib.pits||[]).forEach(pt=>{const A=pt.pts,m=A.length;if(m<2)return;const z=A.map(p=>ev(p.x,p.y)+0.03),pos=[],uv=[],idx=[];let s0=0;
+      (rib.pits||[]).forEach(pt=>{const A=pt.pts,m=A.length;if(m<2)return;const z=A.map(p=>evz(p.x,p.y)+0.03),pos=[],uv=[],idx=[];let s0=0;
         for(let i=0;i<m;i++){if(i)s0+=Math.hypot(A[i].x-A[i-1].x,A[i].y-A[i-1].y);const q=A[i];pos.push(q.x-q.nx*3,q.y-q.ny*3,z[i],q.x+q.nx*3,q.y+q.ny*3,z[i]);uv.push(0,s0/6,1,s0/6);if(i<m-1){const j=i*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}}
         const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setIndex(idx);G.computeVertexNormals();const me=new T.Mesh(G,this.asphM);me.receiveShadow=true;me.frustumCulled=false;this.scene.add(me);this.trackG.push(me);});
       strip(k=>P[k].ro-1.1,k=>P[k].ro+1.1,0.005,this.rubM,6);
@@ -2476,25 +2481,28 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
       this.trackOn=true;},
     wet(on){if(!this.asphM)return;this.asphM.roughness=on?0.18:0.92;this.asphM.envMapIntensity=on?1.2:0.35;this.asphM.color.setScalar(on?0.62:1);this.asphM.needsUpdate=true;},
     build(M,trees,tyres){const T2=T,G=this.G;this.meshes.forEach(x=>{this.scene.remove(x);});this.meshes=[];const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540;
-      const ev0=(x,y)=>{try{return G3.map.queryTerrainElevation([M.lon0+x/kx,M.lat0+y/ky])||0;}catch(e){return 0;}};const e0=ev0(0,0);
+      // quota del terreno: se una tessera del rilievo non è ancora arrivata la quota manca (non zero!), e si ricostruisce quando arriva
+      const raw=(x,y)=>{try{const v=G3.map.queryTerrainElevation([M.lon0+x/kx,M.lat0+y/ky]);return v==null||!isFinite(v)?null:v;}catch(e){return null;}};
+      let e0=raw(0,0);if(e0==null){const v=((G3.rib&&G3.rib.pts)||[]).filter((_,i)=>i%5===0).map(p=>raw(p.x,p.y)).filter(v=>v!=null).sort((a,b)=>a-b);e0=v.length?v[v.length>>1]:0;}
+      this.miss=0;const ev0=(x,y)=>{const v=raw(x,y);if(v==null){this.miss++;return null;}return v;};
       // come nell'esempio ufficiale MapLibre: l'origine sta alla quota del terreno, ogni oggetto alla sua quota meno quella dell'origine
-      this.mc=maplibregl.MercatorCoordinate.fromLngLat([M.lon0,M.lat0],e0);this.s=this.mc.meterInMercatorCoordinateUnits();this.M=M;const ev=(x,y)=>ev0(x,y)-e0;
+      this.mc=maplibregl.MercatorCoordinate.fromLngLat([M.lon0,M.lat0],e0);this.s=this.mc.meterInMercatorCoordinateUnits();this.M=M;const ev=(x,y)=>{const v=ev0(x,y);return v==null?null:v-e0;};const evz=(x,y)=>{const v=ev(x,y);return v==null?0:v;};
       const leafy=trees.filter(t=>!t.conif),conif=trees.filter(t=>t.conif),mk=(geo,mat,n)=>{const m=new T2.InstancedMesh(geo,mat,Math.max(1,n));m.count=n;m.frustumCulled=false;this.scene.add(m);this.meshes.push(m);return m;};
       const c1=mk(G.crown,G.leaf,leafy.length*2),c2=mk(G.cone,G.leaf,conif.length*2),tr=mk(G.trunk,G.bark,trees.length),ty=mk(G.tyre,G.rub,tyres.length*3),ti=mk(G.tyreIn,G.dark,tyres.length*3);
       const o=new T2.Object3D(),C=new T2.Color();let a=0,b=0;
       const pal=[[0.2,0.3,0.17],[0.24,0.33,0.19],[0.18,0.27,0.16],[0.27,0.35,0.21],[0.25,0.31,0.18]],cpal=[[0.14,0.22,0.15],[0.16,0.25,0.17],[0.13,0.2,0.14]];
       const put=(m,i,x,y,z,sx,sy,sz,rz)=>{o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(0,0,rz||0);o.updateMatrix();m.setMatrixAt(i,o.matrix);};
       this.items=[];
-      leafy.forEach((t,i)=>{const z=ev(t.x,t.y),p=pal[i%pal.length],r=t.r,h=t.h;C.setRGB(p[0],p[1],p[2]);
+      leafy.forEach((t,i)=>{const z=evz(t.x,t.y),p=pal[i%pal.length],r=t.r,h=t.h;C.setRGB(p[0],p[1],p[2]);
         put(c1,a,t.x,t.y,z+h*0.62,r,r,h*0.36,i);c1.setColorAt(a++,C);put(c1,a,t.x+r*0.25,t.y-r*0.2,z+h*0.8,r*0.72,r*0.72,h*0.26,i*2);C.setRGB(p[0]*1.15,p[1]*1.12,p[2]*1.1);c1.setColorAt(a++,C);
         put(tr,b++,t.x,t.y,z,Math.max(0.18,r*0.09),Math.max(0.18,r*0.09),h*0.55);});
-      let c=0;conif.forEach((t,i)=>{const z=ev(t.x,t.y),p=cpal[i%cpal.length],r=t.r,h=t.h;C.setRGB(p[0],p[1],p[2]);put(c2,c,t.x,t.y,z+h*0.18,r,r,h*0.55,i);c2.setColorAt(c++,C);put(c2,c,t.x,t.y,z+h*0.5,r*0.7,r*0.7,h*0.5,i);c2.setColorAt(c++,C);put(tr,b++,t.x,t.y,z,0.2,0.2,h*0.3);});
-      let d=0;tyres.forEach(q=>{const z=ev(q.x,q.y);for(let k=0;k<3;k++){put(ty,d,q.x,q.y,z+0.1+k*0.2,1,1,1,0);put(ti,d,q.x,q.y,z+0.1+k*0.2,1,1,1,0);d++;}});
+      let c=0;conif.forEach((t,i)=>{const z=evz(t.x,t.y),p=cpal[i%cpal.length],r=t.r,h=t.h;C.setRGB(p[0],p[1],p[2]);put(c2,c,t.x,t.y,z+h*0.18,r,r,h*0.55,i);c2.setColorAt(c++,C);put(c2,c,t.x,t.y,z+h*0.5,r*0.7,r*0.7,h*0.5,i);c2.setColorAt(c++,C);put(tr,b++,t.x,t.y,z,0.2,0.2,h*0.3);});
+      let d=0;tyres.forEach(q=>{const z=evz(q.x,q.y);for(let k=0;k<3;k++){put(ty,d,q.x,q.y,z+0.1+k*0.2,1,1,1,0);put(ti,d,q.x,q.y,z+0.1+k*0.2,1,1,1,0);d++;}});
       [c1,c2,tr,ty,ti].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;});
       try{this.track(M,G3.rib,ev);}catch(e){this.trackOn=false;console.warn('[3D] pista',e&&e.message);}
-      this.data={trees,tyres};},
+      this.data={trees,tyres};try{this.r.shadowMap.needsUpdate=true;}catch(e){}},
     light(st){if(!this.sun)return;const el=Math.max(-10,st.sun.el),az=st.sun.az*Math.PI/180,e=Math.max(0.05,el)*Math.PI/180;this.sun.position.set(Math.sin(az)*Math.cos(e)*600,Math.cos(az)*Math.cos(e)*600,Math.sin(e)*600);this.sun.target.position.set(0,0,0);
-      try{this.wet((st.p.film||0)>0.02||(st.p.pr||0)>0.05);}catch(e){}
+      try{this.wet((st.p.film||0)>0.02||(st.p.pr||0)>0.05);this.sun.castShadow=el>3;this.r.shadowMap.needsUpdate=true;}catch(e){}
       const day=el>8,dusk=el>-4;this.sun.intensity=day?((st.p.cc||0)>0.7?0.7:1.7):dusk?0.7:0.05;this.sun.color.set(day?0xfff3df:0xffa36b);this.hemi.intensity=day?1.0:dusk?0.6:0.22;this.hemi.color.set(day?0xdfeaff:dusk?0xffc9a0:0x5a6c99);},
     render(gl,args){if(this.dead||!this.mc)return;try{if(G3.map&&G3.map.getZoom()<14)return;const mm=args&&args.defaultProjectionData?args.defaultProjectionData.mainMatrix:args;const P=new T.Matrix4().fromArray(mm);
         const Lm=new T.Matrix4().makeTranslation(this.mc.x,this.mc.y,this.mc.z).scale(new T.Vector3(this.s,-this.s,this.s));this.cam.projectionMatrix=P.multiply(Lm);
@@ -2700,7 +2708,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
     map.addLayer({id:'trk',type:'line',source:'trk',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['exponential',2],['zoom'],14,1.2,17,4,19,16,21,64],'line-opacity':0.92}});
     map.addLayer({id:'trk-hit',type:'line',source:'line',paint:{'line-color':'#000','line-width':28,'line-opacity':0.01}});
     try{map.addLayer({id:'m_pitlbl',type:'symbol',source:'m_pitlbl',minzoom:15.5,layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':13,'text-letter-spacing':0.12,'text-allow-overlap':true},paint:{'text-color':'#ffffff','text-halo-color':'rgba(10,12,16,.85)','text-halo-width':1.6}});}catch(e){}
-    G3.loaded=true;g3Update();g3Env(M);g3Three(map);let tt=0;map.on('moveend',()=>{clearTimeout(tt);tt=setTimeout(()=>{if(G3.map===map&&G3.three&&!G3.three.dead&&!G3.tour)g3ThreeData();},1200);});
+    G3.loaded=true;g3Update();g3Env(M);g3Three(map);let rb=0;map.on('idle',()=>{const L=G3.three;if(G3.map===map&&L&&!L.dead&&L.miss>0&&rb<6){rb++;g3ThreeData();}});let tt=0;map.on('moveend',()=>{clearTimeout(tt);tt=setTimeout(()=>{if(G3.map===map&&G3.three&&!G3.three.dead&&!G3.tour)g3ThreeData();},1200);});
     setTimeout(()=>{const a=document.querySelector('#g3map .maplibregl-ctrl-attrib');if(a){a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}},400);
     if(intro){G3.introDone=true;map.flyTo({center:ctr,zoom:15.6,pitch:58,bearing:-25,duration:7000,curve:1.8,essential:true});map.once('moveend',()=>{if(G3.map===map&&G3.sel==null&&!G3.tour)g3Overview();});
       const skip=()=>{map.stop();g3Overview();};map.getCanvas().addEventListener('pointerdown',skip,{once:true});}
@@ -2709,7 +2717,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
   // Controllo: a volte (globo + rilievo) la mappa disegna un quadro vuoto e resta nera. Se succede, si riapplica il rilievo.
   let heal=0;const chk=()=>{if(G3.map!==map||heal>6)return;try{const gl=map.painter&&map.painter.context&&map.painter.context.gl;if(!gl)return;const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,q=new Uint8Array(4);let empty=true;
       for(const[x,y]of[[.5,.6],[.3,.8],[.7,.75]]){gl.readPixels(W*x|0,H*(1-y)|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,q);if(q[3]>0){empty=false;break;}}
-      if(empty){heal++;const t=map.getTerrain&&map.getTerrain();map.setTerrain(null);setTimeout(()=>{if(G3.map===map){try{map.setTerrain(t||{source:'dem',exaggeration:P3.ex*0.5});}catch(_){}map.triggerRepaint();}},250);}}catch(e){}};
+      if(empty){heal++;if(heal>=2&&G3.three&&!G3.three.dead){G3.three.dead=true;try{map.removeLayer('g3three');}catch(_){}g3ThreeFallback(true);g3ThreeTrackVis();console.warn('[3D] three spento: schermo vuoto');}const t=map.getTerrain&&map.getTerrain();map.setTerrain(null);setTimeout(()=>{if(G3.map===map){try{map.setTerrain(t||{source:'dem',exaggeration:P3.ex*0.5});}catch(_){}map.triggerRepaint();}},250);}}catch(e){}};
   map.on('idle',()=>setTimeout(chk,60));map.on('moveend',()=>setTimeout(chk,300));
   map.on('click',e=>{const pt=e.point;let bi=null,bd=40*40;M.P.forEach((p,i)=>{const q=map.project(g3LL(M,p));const d=(q.x-pt.x)**2+(q.y-pt.y)**2;if(d<bd){bd=d;bi=i;}});if(bi!=null)g3Fly(bi,!!g3CurveAt(bi));});
   map.on('mouseenter','trk-hit',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','trk-hit',()=>map.getCanvas().style.cursor='');
