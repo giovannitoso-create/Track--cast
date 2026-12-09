@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 10:30';
+const TC_VER='09/12/2026 11:20';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2065,7 +2065,7 @@ async function p3Elev(pts){ // quote in metri per una lista di [lat,lon] (max 10
 // allinea il tracciato alla foto satellitare: per ogni punto guarda la foto di traverso alla pista, trova l'asfalto vero,
 // sposta la linea al centro della carreggiata, misura la larghezza e cerca i cordoli rossi veri. Risultato salvato per ogni pista.
 async function p3Align(t,P,closed,lat0,lon0,kx,ky){const ck=store.get('tc_p3al_'+t.id,null);const n=P.length;
-  const apply=a=>{if(!a||!a.off||a.off.length!==n)return null;for(let i=0;i<n;i++){const q=nrmAt(i);P[i].x+=q[0]*a.off[i];P[i].y+=q[1]*a.off[i];P[i].w=a.w[i];}
+  const apply=a=>{if(!a||!a.off||a.off.length!==n)return null;const NN=P.map((_,i)=>nrmAt(i));for(let i=0;i<n;i++){const q=NN[i];P[i].x+=q[0]*a.off[i];P[i].y+=q[1]*a.off[i];P[i].w=a.w[i];}
     return{kL:a.kL,kR:a.kR,cov:a.cov};};
   const nrmAt=i=>{const a=P[closed?(i-1+n)%n:Math.max(0,i-1)],b=P[closed?(i+1)%n:Math.min(n-1,i+1)],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;return[-dy/d,dx/d];};
   if(ck&&ck.v===2&&ck.off&&ck.off.length===n)return apply(ck);
@@ -2250,7 +2250,7 @@ function p3Info(st,rev){const el=$('p3info');if(!el)return;const now=performance
    <div class="p3k">💨 Vento <b>${fmt(st.ws,0)} km/h</b>${st.wd!=null?' da '+dirTxt(st.wd):''} · contro sul <b>${Math.round(head/n*100)}%</b> del giro, a favore sul ${Math.round(tail/n*100)}%</div>
    <div class="p3k">☀️ Sole ${st.sun.el>0?`alto ${fmt(st.sun.el,0)}° da ${dirTxt(st.sun.az)}`:'sotto l\'orizzonte'}${gl?` · <b style="color:#ffd60a">sole negli occhi per ${Math.round(gl*3)} m</b>`:''}</div>
    ${M.al&&M.al.cov!=null?`<div class="p3k">🛰️ ${M.al.cov>=0.4?`Pista allineata alla foto satellitare sul <b>${Math.round(M.al.cov*100)}%</b> del giro${M.P.some(p=>p.w)?` · larghezza ${fmt(M.P.reduce((a,p)=>a+(p.w||9),0)/M.P.length,1)} m`:''}${(M.al.kL||'').includes('1')||(M.al.kR||'').includes('1')?' · cordoli presi dalla foto':''}`:'Foto satellitare poco chiara qui: tracciato da OpenStreetMap'}</div>`:''}
-   <div class="p3k">⛰️ ${M.flat?'Quote non disponibili ora (pista disegnata in piano)':`Dislivello <b>${fmt(M.drop,1)} m</b> · pendenza max ${fmt(mx,1)}%`} · giro ${fmt(M.lenM,0)} m</div>
+   <div class="p3k">⛰️ ${M.flat?'Quote non disponibili ora (pista disegnata in piano)':`Dislivello <b>${fmt(M.drop,1)} m</b> · pendenza max ${fmt(mx,1)}%`} · ${M.closed?"giro":"tracciato aperto"} ${fmt(M.lenM,0)} m</div>
    ${hv?`<div class="p3k p3hv">📍 a ${fmt(pm,0)} m dal via: asfalto ${fmt(hv.asph,1)}°C${hv.along!=null?` · vento ${hv.along<-1?'contro':hv.along>1?'a favore':'laterale'} ${fmt(Math.abs(hv.along),0)} km/h (laterale ${fmt(Math.abs(hv.cross),0)})`:''} · pendenza ${fmt(hv.gr,1)}%${hv.glare?' · ☀️ sole negli occhi':''}</div>`:''}`;
   const lg=$('p3leg');if(lg){lg.style.display=P3.mode==='real'?'none':'';}if(lg&&P3.mode!=='real')lg.innerHTML={asph:'<span style="background:linear-gradient(90deg,#4664ff,#3cc8e6,#50d278,#ffd23c,#ff7828,#dc2828)"></span><i>freddo</i><i>caldo</i>',
     wind:'<span style="background:linear-gradient(90deg,#ff463c,#c8cdd7,#3cdc78)"></span><i>contro</i><i>a favore</i>',glare:'<span style="background:linear-gradient(90deg,#5a6476 50%,#ffd60a 50%)"></span><i>ok</i><i>sole negli occhi</i>',
@@ -2321,7 +2321,7 @@ function g3Model(M,rev,curves){const P=M.P,n=P.length,Q=rev?P.slice().reverse():
     for(let r=0;r<2;r++)for(let q=0;q<cols;q++){const o0=-hwA(ks)+w*q/cols,o1=-hwA(ks)+w*(q+1)/cols,u0=r*0.36,u1=(r+1)*0.36,pt=(u,o)=>{const a=off(ks,o),b=off(k1,o);return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};};
       start.push(F([ll(pt(u0,o0)),ll(pt(u1,o0)),ll(pt(u1,o1)),ll(pt(u0,o1))],{c:(q+r)%2?'#111':'#f6f6f6'}));}}
   // frecce del senso di marcia, ogni ~45 m sui rettilinei
-  {const ks=toK(g3Start(M).i);for(let j=8;j<last-2;j+=15){const k=(ks+j)%n,a=Q[k],b=Q[(k+2)%n];if(!a||!b)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,vx=-uy,vy=ux,L=2.6,Wd=1.4,T=0.55;
+  {const ks=toK(g3Start(M).i);for(let j=8;j<last-2;j+=15){const k=(ks+j)%n;if(!M.closed&&k+2>=n)continue;const a=Q[k],b=Q[(k+2)%n];if(!a||!b)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,vx=-uy,vy=ux,L=2.6,Wd=1.4,T=0.55;
     if(curves.some(c=>{const ap=toK(c.apex);return Math.min(Math.abs(ap-k),n-Math.abs(ap-k))<7;}))continue;
     const P2=(f,s2)=>ll({x:a.x+ux*f+vx*s2,y:a.y+uy*f+vy*s2});arrow.push(F([P2(L,0),P2(0,Wd),P2(T,Wd),P2(L-T*1.2,0),P2(T,-Wd),P2(0,-Wd)]));}}
   const at=(k,u,f)=>{const a=off(k,f(k)),b=off(Math.min(n-1,k+1),f(Math.min(n-1,k+1)));return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};};
@@ -3259,15 +3259,45 @@ function moveTrack(t,lat,lon,src,reload){t.lat=lat;t.lon=lon;t.posSrc=src;t.appr
   markerLayer.clearLayers();L.circleMarker([lat,lon],{radius:6,color:'#fff',weight:2,fillColor:'#e10600',fillOpacity:1}).addTo(markerLayer);
   renderPosInfo(t);drawRings();if(reload){loadWeather(t);runNowcast();runCloudcast();RAD.builtMs=null;loadRadar();}}
 map.on('click',e=>{if(!PICKPOS||!CUR)return;PICKPOS=false;const moved=hav(CUR.lat,CUR.lon,e.latlng.lat,e.latlng.lng);moveTrack(CUR,e.latlng.lat,e.latlng.lng,'manuale',moved>0.3);status('Posizione della pista corretta e salvata.');});
+// pista mappata solo come superficie (contorno dell'asfalto, con o senza "buco" interno): ricavo la linea centrale
+// disegnando la superficie in una griglia da 0,5 m, assottigliandola fino a una linea di 1 pixel e seguendo l'anello che resta
+function areaCenterline(rings){if(!rings.length)return null;const lat0=rings[0][0][0],lon0=rings[0][0][1],ky=110540,kx=111320*Math.cos(lat0*Math.PI/180),R=0.5;
+  const R2=rings.map(r=>r.map(p=>[(p[1]-lon0)*kx,(p[0]-lat0)*ky]));let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;R2.forEach(r=>r.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}));
+  const W=Math.ceil((x1-x0)/R)+5,H=Math.ceil((y1-y0)/R)+5;if(W*H>4e6||W<10||H<10)return null;const g=new Uint8Array(W*H);
+  for(let r=0;r<H;r++){const yy=y0+(r-2)*R,xs=[];R2.forEach(ring=>{for(let i=0;i<ring.length-1;i++){const[a,b]=[ring[i],ring[i+1]];if((a[1]>yy)!==(b[1]>yy))xs.push(a[0]+(yy-a[1])/(b[1]-a[1])*(b[0]-a[0]));}});
+    xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2){const c0=Math.max(0,Math.ceil((xs[k]-x0)/R+2)),c1=Math.min(W-1,Math.floor((xs[k+1]-x0)/R+2));for(let c=c0;c<=c1;c++)g[r*W+c]=1;}} // pari-dispari: il buco interno resta vuoto
+  // assottigliamento Zhang-Suen
+  const N=i=>[g[i-W],g[i-W+1],g[i+1],g[i+W+1],g[i+W],g[i+W-1],g[i-1],g[i-W-1]];
+  for(let ch=1,it=0;ch&&it<80;it++){ch=0;for(const st of[0,1]){const del=[];for(let r=1;r<H-1;r++)for(let c=1;c<W-1;c++){const i=r*W+c;if(!g[i])continue;const n=N(i),B=n.reduce((a,v)=>a+v,0);if(B<2||B>6)continue;
+      let A=0;for(let k=0;k<8;k++)if(!n[k]&&n[(k+1)%8])A++;if(A!==1)continue;if(st===0?(n[0]*n[2]*n[4]||n[2]*n[4]*n[6]):(n[0]*n[2]*n[6]||n[0]*n[4]*n[6]))continue;del.push(i);}
+    del.forEach(i=>g[i]=0);if(del.length)ch=1;}}
+  const nb=i=>{const o=[];for(const d of[-W-1,-W,-W+1,-1,1,W-1,W,W+1])if(g[i+d])o.push(i+d);return o;};
+  // via i rametti (estremità libere) finché resta l'anello
+  for(let it=0;it<400;it++){let rm=0;for(let i=W;i<W*(H-1);i++)if(g[i]&&nb(i).length<=1){g[i]=0;rm++;}if(!rm)break;}
+  let s0=-1,cnt=0;for(let i=W;i<W*(H-1);i++)if(g[i]){cnt++;if(s0<0)s0=i;}if(s0<0||cnt<60)return null;
+  const seen=new Uint8Array(W*H),path=[s0];seen[s0]=1;let cur=s0;
+  for(let k=0;k<cnt+5;k++){const n=nb(cur).filter(j=>!seen[j]);if(!n.length)break;const pr=path.length>1?path[path.length-2]:cur;
+    n.sort((a,b)=>{const ax=a%W-cur%W,ay=(a/W|0)-(cur/W|0),bx=b%W-cur%W,by=(b/W|0)-(cur/W|0),px=cur%W-pr%W,py=(cur/W|0)-(pr/W|0);return(bx*px+by*py)-(ax*px+ay*py)||(Math.abs(ax)+Math.abs(ay))-(Math.abs(bx)+Math.abs(by));});
+    cur=n[0];seen[cur]=1;path.push(cur);}
+  if(path.length<60)return null;const out=[];for(let k=0;k<path.length;k+=4){const i=path[k],x=x0+(i%W-2)*R,y=y0+((i/W|0)-2)*R;out.push([lat0+y/ky,lon0+x/kx]);}
+  const e=path[path.length-1],closed=Math.hypot(e%W-s0%W,(e/W|0)-(s0/W|0))<4;if(closed)out.push(out[0]);return out;}
 function lineCentroid(ll){let sx=0,sy=0,sw=0;for(let i=1;i<ll.length;i++){const w=hav(ll[i-1][0],ll[i-1][1],ll[i][0],ll[i][1]);sx+=(ll[i-1][0]+ll[i][0])/2*w;sy+=(ll[i-1][1]+ll[i][1])/2*w;sw+=w;}return sw?[sx/sw,sy/sw]:ll[0];}
 async function loadGeometry(t){
   trackLayer.clearLayers();
   const RAD_M=t.approx&&t.posSrc!=='manuale'&&t.posSrc!=='osm'?7000:1500;
-  try{const q=`[out:json][timeout:25];(way["highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});way["sport"="karting"](around:${RAD_M},${t.lat},${t.lon});way["leisure"="track"]["sport"="karting"](around:${RAD_M},${t.lat},${t.lon}););out geom tags;`;
-    const j=await overpass(q);const els=j.elements.filter(e=>e.geometry&&e.geometry.length>1);if(!els.length)throw new Error('nessun tracciato');
+  try{const q=`[out:json][timeout:25];(way["highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});way["area:highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});way["sport"="karting"](around:${RAD_M},${t.lat},${t.lon});way["leisure"="track"]["sport"="karting"](around:${RAD_M},${t.lat},${t.lon});relation["highway"="raceway"](around:${RAD_M},${t.lat},${t.lon});relation["area:highway"="raceway"](around:${RAD_M},${t.lat},${t.lon}););out geom tags;`;
+    const j=await overpass(q);
+    // le relazioni (superficie con buco) portano la geometria nei membri: le trasformo in contorni con i tag della relazione
+    (j.elements||[]).filter(e=>e.type==='relation'&&e.members).forEach(r=>r.members.forEach(m=>{if(m.geometry&&m.geometry.length>2)j.elements.push({type:'way',id:'r'+r.id+'_'+(m.ref||0),tags:Object.assign({area:'yes'},r.tags||{}),geometry:m.geometry});}));
+    const els=j.elements.filter(e=>e.geometry&&e.geometry.length>1);if(!els.length)throw new Error('nessun tracciato');
     // candidate kart track lines: raceways, preferring those tagged/named karting, closest to the searched point
     const lines=els.filter(e=>(e.tags||{}).highway==='raceway'&&(e.tags||{}).area!=='yes').map(e=>{const ll=e.geometry.map(g=>[g.lat,g.lon]);const c=lineCentroid(ll);
       const kart=/kart/i.test(((e.tags||{}).sport||'')+' '+((e.tags||{}).name||''));return{e,ll,c,d:hav(t.lat,t.lon,c[0],c[1]),kart};});
+    // nessuna linea della pista vicina, solo la superficie dell'asfalto: ne ricavo la linea centrale
+    if(!lines.some(l=>l.d<0.6&&(l.kart||l.len<2200))){const ar=els.filter(e=>{const tg=e.tags||{},g=e.geometry,cl=g.length>3&&hav(g[0].lat,g[0].lon,g[g.length-1].lat,g[g.length-1].lon)<0.005;return cl&&(tg.area==='yes'&&tg.highway==='raceway'||tg['area:highway']==='raceway'||tg.leisure==='track'||/^r/.test(String(e.id)));})
+      .map(e=>e.geometry.map(p=>[p.lat,p.lon])).filter(r=>{const c=lineCentroid(r);return hav(t.lat,t.lon,c[0],c[1])<0.8;});
+      let cl=null;try{cl=ar.length?areaCenterline(ar):null;}catch(e){cl=null;}
+      if(cl&&cl.length>10){const c=lineCentroid(cl);lines.push({e:{type:'way',id:'area',tags:{highway:'raceway',name:'Pista (dal contorno dell\'asfalto)',sport:'karting'},geometry:cl.map(p=>({lat:p[0],lon:p[1]}))},ll:cl,c,d:hav(t.lat,t.lon,c[0],c[1]),kart:true});els.push(lines[lines.length-1].e);}}
     lines.forEach(l=>{l.len=0;for(let i=1;i<l.ll.length;i++)l.len+=hav(l.ll[i-1][0],l.ll[i-1][1],l.ll[i][0],l.ll[i][1])*1000;});
     const off=t.aci&&t.aci.m; // official ACI length: tells the kart track apart from car circuits next to it
     const score=l=>(off?Math.min(2,Math.abs(l.len-off)/off)*3:0)+l.d/(RAD_M>2000?3:1)-(l.kart?0.4:0)+(l.len>2200||/autodromo/i.test(((l.e.tags||{}).name||''))&&!l.kart?3:0);
