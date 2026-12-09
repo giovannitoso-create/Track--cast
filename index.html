@@ -474,7 +474,7 @@ body.embed .wrap{padding-top:6px}
 .g3m{animation:g3in .3s ease;transform:translateY(-4px);border:2px solid #fff;background:#ff3b30;color:#fff;width:30px;height:30px;border-radius:50% 50% 50% 4px;rotate:-45deg;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;padding:0;transition:transform .15s}.g3m b{rotate:45deg;font:800 13px Inter,system-ui,sans-serif}.g3m:hover{transform:translateY(-7px) scale(1.12)}
 .g3curves{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:thin}.g3c{flex:none;border:1px solid var(--line2);background:var(--surface);color:var(--ink2);border-radius:999px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.g3c b{color:#fff;background:#ff3b30;border-radius:999px;padding:1px 7px;margin-right:4px}.g3c.on{background:#fff;color:#0a0f17;border-color:#fff}
 .maplibregl-ctrl-group{background:rgba(12,16,26,.6)!important;backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}.maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(1)}
-.g3apl{display:block;margin-top:8px;text-align:center;border-radius:11px;padding:8px;font:700 13px Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);text-decoration:none}.g3aplb{display:inline-flex;align-items:center;text-decoration:none;color:#fff;font:700 12.5px Inter,system-ui,sans-serif}.g3aicmp{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:12.5px;color:#c9d2e0}.g3aiw .g3aicmp img{width:120px;height:120px;border-radius:10px;object-fit:cover;flex:none}.g3ai{margin-top:10px;width:100%;border:0;border-radius:11px;padding:9px;font:700 13px Inter,system-ui,sans-serif;color:#0a0f17;background:linear-gradient(90deg,#ffd60a,#ff9f0a);cursor:pointer}.g3aiov{position:fixed;inset:0;z-index:5000;background:rgba(3,6,12,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px}.g3aibox{position:relative;width:min(1000px,100%);background:#0d1422;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}.g3ait{font:800 17px Inter,system-ui,sans-serif;color:#fff;margin-bottom:10px}.g3aiw img{width:100%;border-radius:12px;display:block}.g3ain{font-size:12.5px;color:#ffcc33;margin-top:8px}.g3aix{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:15px;cursor:pointer}.g3spin{width:40px;height:40px;margin:30px auto 12px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#ffd60a;animation:g3sp 1s linear infinite}@keyframes g3sp{to{transform:rotate(360deg)}}</style>
+.g3vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.28) 100%);transition:background .8s}.g3vig[data-t=gold]{background:radial-gradient(ellipse at 50% 40%,rgba(255,170,90,.10),transparent 60%,rgba(40,10,0,.32) 100%)}.g3vig[data-t=night]{background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,10,.45) 100%)}button.g3apl{width:100%;cursor:pointer}.g3apl{display:block;margin-top:8px;text-align:center;border-radius:11px;padding:8px;font:700 13px Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);text-decoration:none}.g3aplb{display:inline-flex;align-items:center;text-decoration:none;color:#fff;font:700 12.5px Inter,system-ui,sans-serif}.g3aicmp{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:12.5px;color:#c9d2e0}.g3aiw .g3aicmp img{width:120px;height:120px;border-radius:10px;object-fit:cover;flex:none}.g3ai{margin-top:10px;width:100%;border:0;border-radius:11px;padding:9px;font:700 13px Inter,system-ui,sans-serif;color:#0a0f17;background:linear-gradient(90deg,#ffd60a,#ff9f0a);cursor:pointer}.g3aiov{position:fixed;inset:0;z-index:5000;background:rgba(3,6,12,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px}.g3aibox{position:relative;width:min(1000px,100%);background:#0d1422;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}.g3ait{font:800 17px Inter,system-ui,sans-serif;color:#fff;margin-bottom:10px}.g3aiw img{width:100%;border-radius:12px;display:block}.g3ain{font-size:12.5px;color:#ffcc33;margin-top:8px}.g3aix{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:15px;cursor:pointer}.g3spin{width:40px;height:40px;margin:30px auto 12px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#ffd60a;animation:g3sp 1s linear infinite}@keyframes g3sp{to{transform:rotate(360deg)}}</style>
 </head>
 <body>
 <div class="wrap">
@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 09:45';
+const TC_VER='09/12/2026 10:30';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2273,6 +2273,11 @@ const g3LL=(M,p)=>{const kx=111320*Math.cos(M.lat0*Math.PI/180);return[M.lon0+p.
 const g3Hex=c=>'#'+c.map(v=>Math.max(0,Math.min(255,v|0)).toString(16).padStart(2,'0')).join('');
 const angD=(a,b)=>((b-a+540)%360)-180;
 // curve: dove la direzione cambia di più di ~22° in 30 m; numerate nel senso di marcia
+// linea di partenza: quella scelta dall'utente, altrimenti a metà del rettilineo più lungo (indice nel disegno originale)
+function g3Start(M){const sv=store.get('tc_p3start_'+M.id,null);if(sv!=null&&sv>=0&&sv<M.P.length)return{i:sv,user:true};
+  const P=M.P,n=P.length,id=k=>M.closed?((k%n)+n)%n:Math.max(0,Math.min(n-1,k)),c=P.map((_,k)=>Math.abs(angD(P[id(k-3)].hd,P[id(k+3)].hd))/18);
+  let best=[0,0],run=0,st=0;for(let k=0;k<(M.closed?2*n:n);k++){if(c[k%n]<0.35){if(!run)st=k;run++;if(run>best[1])best=[st,run];}else run=0;if(run>=n)break;}
+  return{i:id(best[0]+Math.floor(best[1]/2)),user:false};}
 function g3Curves(M,rev){const P=M.P,n=P.length,ord=[...Array(n).keys()];if(rev)ord.reverse();const hd=i=>rev?(P[i].hd+180)%360:P[i].hd;
   const id=k=>M.closed?((k%n)+n)%n:Math.max(0,Math.min(n-1,k));
   // curvatura (gradi al metro) misurata su 18 m e ammorbidita: i piccoli zig-zag del disegno non contano
@@ -2283,16 +2288,22 @@ function g3Curves(M,rev){const P=M.P,n=P.length,ord=[...Array(n).keys()];if(rev)
   if(M.closed&&g.length>1){const a=g[0],z=g[g.length-1];if(a.sg===z.sg&&a.k0+(n-1-z.k1)<=5){z.k1=a.k1+n;g.shift();}} // curva a cavallo dell'inizio del disegno
   const out=[];g.forEach(r=>{let tot=0,ap=r.k0;for(let q=r.k0;q<=r.k1;q++){const qq=q%n;tot+=c[qq]*3;if(Math.abs(c[qq])>Math.abs(c[ap%n]))ap=qq;}if(Math.abs(tot)<28)return;
     out.push({i0:ord[r.k0],i1:ord[r.k1%n],apex:ord[ap%n],k0:r.k0,k1:r.k1%n,right:tot>0,ang:Math.abs(tot)});});
-  out.sort((a,b)=>a.k0-b.k0);out.forEach((o,j)=>{o.n=j+1;o.tipo=o.ang>130?'tornante':o.ang>65?'curva':'piega';});return out;}
+  const ks=rev?n-1-g3Start(M).i:g3Start(M).i;out.sort((a,b)=>M.closed?((a.k0-ks+n)%n)-((b.k0-ks+n)%n):a.k0-b.k0);out.forEach((o,j)=>{o.n=j+1;o.tipo=o.ang>130?'tornante':o.ang>65?'curva':'piega';});return out;}
 function g3Feat(M,st,rev){const P=M.P,F=[];P3.segInfo=[];
   for(let i=0;i<P.length-1;i++){const o=p3Seg(i,st,rev);P3.segInfo[i]=o;F.push({type:'Feature',properties:{c:g3Hex(p3Col(o)),i},geometry:{type:'LineString',coordinates:[g3LL(M,P[i]),g3LL(M,P[i+1])]}});}
   return{type:'FeatureCollection',features:F};}
-function g3Sky(st){const m=G3.map;if(!m)return;const el=st.sun.el,cc=st.p.cc||0,wet=(st.p.pr||0)>0.05;
-  const day=el>8,dusk=el>-4&&el<=8;const sky=day?(cc>0.7?'#8a97a8':'#3d84d6'):dusk?'#3a3f6e':'#050912',hor=day?(cc>0.7?'#c3cad3':'#cfe3f5'):dusk?'#f29a5c':'#121a2c';
-  try{m.setSky({'sky-color':sky,'horizon-color':hor,'fog-color':day?'#dfe8f2':dusk?'#e3a27a':'#0b1220','sky-horizon-blend':0.6,'horizon-fog-blend':0.7,'fog-ground-blend':0.25,'atmosphere-blend':day?0.8:0.3});}catch(e){}
-  try{m.setPaintProperty('sat','raster-brightness-max',day?(wet?0.8:cc>0.7?0.88:1):dusk?0.75:0.55);m.setPaintProperty('sat','raster-saturation',day?(cc>0.7||wet?-0.35:0.05):dusk?-0.1:-0.45);
-    m.setPaintProperty('sat','raster-hue-rotate',dusk?-8:0);}catch(e){}
-  try{m.setPaintProperty('hill','hillshade-illumination-direction',(st.sun.az+360)%360);m.setPaintProperty('hill','hillshade-exaggeration',el>0?0.35:0.1);}catch(e){}}
+function g3Sky(st){const m=G3.map;if(!m)return;const el=st.sun.el,cc=st.p.cc||0,wet=(st.p.pr||0)>0.05,ov=cc>0.7||wet;
+  // cielo come in una foto vera: azzurro intenso di giorno, arancio-rosa al tramonto, blu notte con un filo di luce all'orizzonte
+  const T=el>25?'day':el>8?'low':el>-1?'gold':el>-7?'dusk':'night';
+  const S={day:ov?['#7d8a9c','#c2c9d2','#d9dee5']:['#2f78d6','#bfdcf7','#e4eef8'],low:ov?['#76839a','#c9c3bd','#d8d2cc']:['#3a7ccc','#f4d7ad','#f2e2cc'],
+    gold:ov?['#5a6278','#c49a80','#cfa38a']:['#3f5f9e','#ffb36b','#f6b98a'],dusk:['#1d2550','#d9786a','#7a5a78'],night:['#03060f','#16213a','#0c1426']}[T];
+  try{m.setSky({'sky-color':S[0],'horizon-color':S[1],'fog-color':S[2],'sky-horizon-blend':T==='day'?0.5:0.8,'horizon-fog-blend':0.6,'fog-ground-blend':T==='night'?0.4:0.15,'atmosphere-blend':['interpolate',['linear'],['zoom'],2,1,12,T==='night'?0.2:0.7,16,T==='night'?0.1:0.35]});}catch(e){}
+  try{m.setPaintProperty('sat','raster-brightness-max',{day:wet?0.82:ov?0.9:1,low:0.95,gold:0.85,dusk:0.62,night:0.5}[T]);m.setPaintProperty('sat','raster-brightness-min',T==='night'?0.02:0);
+    m.setPaintProperty('sat','raster-saturation',{day:ov||wet?-0.3:0.12,low:0.08,gold:0.05,dusk:-0.2,night:-0.5}[T]);m.setPaintProperty('sat','raster-contrast',{day:ov?0.02:0.1,low:0.1,gold:0.08,dusk:0,night:0}[T]);
+    m.setPaintProperty('sat','raster-hue-rotate',T==='gold'?-6:T==='dusk'?-10:T==='night'?8:0);}catch(e){}
+  try{m.setPaintProperty('bld','fill-extrusion-color',T==='night'?'#2a3142':T==='gold'||T==='dusk'?'#d9b79a':['interpolate',['linear'],['coalesce',['get','render_height'],6],3,'#d9cfbf',8,'#e6dfd3',20,'#cfd4da']);}catch(e){}
+  try{m.setPaintProperty('hill','hillshade-illumination-direction',(st.sun.az+360)%360);m.setPaintProperty('hill','hillshade-exaggeration',el>0?0.35:0.1);}catch(e){}
+  const v=document.getElementById('g3vig');if(v)v.dataset.t=T;}
 // modello 3D della pista costruito da noi: asfalto con la larghezza vera, linee bianche ai bordi, cordoli bianchi/rossi
 // nelle curve (corda e uscita), barriere di gomme all'esterno delle curve. Tutto appoggiato sul rilievo vero.
 function g3Model(M,rev,curves){const P=M.P,n=P.length,Q=rev?P.slice().reverse():P,ll=p=>g3LL(M,p),F=(c,props)=>({type:'Feature',properties:props||{},geometry:{type:'Polygon',coordinates:[c.concat([c[0]])]}});
@@ -2302,26 +2313,38 @@ function g3Model(M,rev,curves){const P=M.P,n=P.length,Q=rev?P.slice().reverse():
   // o0/o1 in "mezze larghezze": il valore h fa riferimento al bordo pista di quel punto
   const band=(k0,k1,f0,f1,props)=>F([ll(off(k0,f0(k0))),ll(off(k1,f0(k1))),ll(off(k1,f1(k1))),ll(off(k0,f1(k0)))],props);
   const E=d=>k=>hwA(k)+d,N=d=>k=>-hwA(k)-d;
-  const asph=[],edge=[],kerb=[],tyre=[],grass=[],sand=[];
+  const asph=[],edge=[],kerb=[],tyre=[],grass=[],sand=[],start=[],arrow=[];const photo=g3Photo(M);
   const last=M.closed?n:n-1;
-  for(let k=0;k<last;k++){const k1=(k+1)%n;grass.push(band(k,k1,E(0),E(3.2)),band(k,k1,N(3.2),N(0)));asph.push(band(k,k1,N(0),E(0)));edge.push(band(k,k1,E(-0.45),E(-0.2)),band(k,k1,N(-0.2),N(-0.45)));}
+  for(let k=0;k<last;k++){const k1=(k+1)%n;if(!photo){grass.push(band(k,k1,E(0),E(3.2)),band(k,k1,N(3.2),N(0)));edge.push(band(k,k1,E(-0.45),E(-0.2)),band(k,k1,N(-0.2),N(-0.45)));}asph.push(band(k,k1,N(0),E(0)));}
+  // traguardo a scacchi: 2 file di quadretti da ~1 m, di traverso sulla pista
+  {const ks=toK(g3Start(M).i),k1=Math.min(n-1,ks+1),w=hwA(ks)*2,cols=Math.max(6,Math.round(w/1.1));
+    for(let r=0;r<2;r++)for(let q=0;q<cols;q++){const o0=-hwA(ks)+w*q/cols,o1=-hwA(ks)+w*(q+1)/cols,u0=r*0.36,u1=(r+1)*0.36,pt=(u,o)=>{const a=off(ks,o),b=off(k1,o);return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};};
+      start.push(F([ll(pt(u0,o0)),ll(pt(u1,o0)),ll(pt(u1,o1)),ll(pt(u0,o1))],{c:(q+r)%2?'#111':'#f6f6f6'}));}}
+  // frecce del senso di marcia, ogni ~45 m sui rettilinei
+  {const ks=toK(g3Start(M).i);for(let j=8;j<last-2;j+=15){const k=(ks+j)%n,a=Q[k],b=Q[(k+2)%n];if(!a||!b)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,vx=-uy,vy=ux,L=2.6,Wd=1.4,T=0.55;
+    if(curves.some(c=>{const ap=toK(c.apex);return Math.min(Math.abs(ap-k),n-Math.abs(ap-k))<7;}))continue;
+    const P2=(f,s2)=>ll({x:a.x+ux*f+vx*s2,y:a.y+uy*f+vy*s2});arrow.push(F([P2(L,0),P2(0,Wd),P2(T,Wd),P2(L-T*1.2,0),P2(T,-Wd),P2(0,-Wd)]));}}
   const at=(k,u,f)=>{const a=off(k,f(k)),b=off(Math.min(n-1,k+1),f(Math.min(n-1,k+1)));return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u};};
   const stripe=(k,side,z)=>{for(let u=0;u<3;u++){const f0=side>0?E(-0.05):N(-0.05),f1=side>0?E(1.3):N(1.3);kerb.push(F([ll(at(k,u/3,f0)),ll(at(k,(u+1)/3,f0)),ll(at(k,(u+1)/3,f1)),ll(at(k,u/3,f1))],{c:(z+u)%2?'#f4f4f4':'#d62828'}));}};
-  const al=M.al,photoK=al&&((al.kL||'').includes('1')||(al.kR||'').includes('1'));
+  const al=M.al,photoK=al&&((al.kL||'').includes('1')||(al.kR||'').includes('1'))&&(al.cov||0)>=0.4;
   if(photoK){ // cordoli veri, visti nella foto satellitare
     for(let i=0;i<n-1;i++){const k=toK(i);if(k>=n-1)continue;if(al.kL[i]==='1')stripe(k,rev?-1:1,k*3);if(al.kR[i]==='1')stripe(k,rev?1:-1,k*3);}}
   curves.forEach(c=>{const ap=toK(c.apex),side=c.right?-1:1;
+    if(photo)return;
     if(!photoK){for(let k=Math.max(0,ap-9);k<Math.min(n-1,ap+7);k++)stripe(k,side,k*3);for(let k=Math.max(0,ap+3);k<Math.min(n-1,ap+20);k++)stripe(k,-side,k*3);}
     for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;sand.push(band(k,k+1,side>0?N(1.3):E(1.3),side>0?N(6.9):E(6.9)));}
     for(let k=ap-12;k<ap+16;k++){if(k<0||k>=n-1)continue;tyre.push(band(k,k+1,side>0?N(7):E(7),side>0?N(8.1):E(8.1),{c:k%6===0?'#c81e1e':(k%6===3?'#e8e8e8':'#1c1c1e')}));}});
-  const FC=f=>({type:'FeatureCollection',features:f});return{asph:FC(asph),edge:FC(edge),kerb:FC(kerb),tyre:FC(tyre),grass:FC(grass),sand:FC(sand)};}
+  const FC=f=>({type:'FeatureCollection',features:f});return{asph:FC(asph),edge:FC(edge),kerb:FC(kerb),tyre:FC(tyre),grass:FC(grass),sand:FC(sand),start:FC(start),arrow:FC(arrow)};}
+// vista "foto vera": se la pista è allineata alla foto satellitare si vede la foto, senza prato, sabbia e gomme disegnati da noi
+function g3Photo(M){return store.get('tc_p3view','foto')==='foto'&&!!(M&&M.al&&(M.al.cov||0)>=0.4);}
 function g3Tex(base,spots,n){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,64,64);
   for(let i=0;i<(n||1100);i++){const s=spots[Math.floor(Math.random()*spots.length)];g.fillStyle=s;g.globalAlpha=0.35+Math.random()*0.5;g.fillRect(Math.random()*64,Math.random()*64,1+Math.random()*2,1+Math.random()*2.5);}g.globalAlpha=1;return g.getImageData(0,0,64,64);}
 function g3AsphImg(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#4a4d52';g.fillRect(0,0,64,64);
   for(let i=0;i<900;i++){const v=60+Math.random()*40|0;g.fillStyle=`rgba(${v},${v+2},${v+6},${0.25+Math.random()*0.4})`;g.fillRect(Math.random()*64,Math.random()*64,1+Math.random()*1.5,1+Math.random()*1.5);}
   return g.getImageData(0,0,64,64);}
 function g3SetModel(){const m=G3.map,M=P3.M;if(!m||!M||!G3.loaded)return;const rev=(p3Dir(CUR)==='cw')===M.ccw,mod=g3Model(M,rev,G3.curves||[]);
-  ['asph','edge','kerb','tyre','grass','sand'].forEach(k=>{try{m.getSource('m_'+k).setData(mod[k]);}catch(e){}});}
+  ['asph','edge','kerb','tyre','grass','sand','start','arrow'].forEach(k=>{try{m.getSource('m_'+k).setData(mod[k]);}catch(e){}});
+  try{const ph=g3Photo(M);m.setPaintProperty('m_asph','fill-opacity',ph?0:1);const b=$('g3view');if(b){b.textContent=ph?'🛰️ Foto vera':'🎨 Modello';b.hidden=!(M.al&&(M.al.cov||0)>=0.4);}}catch(e){}}
 // ambiente intorno alla pista da OpenStreetMap: alberi singoli, filari, boschi (riempiti di alberi), recinzioni e muri, in 3D
 function g3Oct(x,y,r,k){const a=[];for(let i=0;i<(k||8);i++){const t=i/(k||8)*Math.PI*2;a.push({x:x+Math.cos(t)*r,y:y+Math.sin(t)*r});}return a;}
 async function g3Env(M){const m=G3.map;if(!m||M.env)return;M.env=1;const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540,pad=180;
@@ -2376,22 +2399,23 @@ function g3Overview(){const m=G3.map,M=P3.M;if(!m||!M)return;g3Tour(false);G3.se
   m.fitBounds(b,{padding:{top:70,bottom:110,left:40,right:40},pitch:55,bearing:m.getBearing()||-20,duration:1800});document.querySelectorAll('#g3curves .g3c').forEach(x=>x.classList.toggle('on',x.hasAttribute('data-all')));}
 function g3Apple(ll,name,z){return `https://maps.apple.com/?ll=${ll[1].toFixed(6)},${ll[0].toFixed(6)}&q=${encodeURIComponent(name||'Pista')}&t=k&z=${z||18}`;}
 function g3Card(i){const el=$('g3card'),M=P3.M,st=p3State();if(!el||!M||!st)return;const o=(P3.segInfo||[])[Math.min(i,M.P.length-2)];if(!o)return;
-  const rev=(p3Dir(CUR)==='cw')===M.ccw,c=g3CurveAt(i),P=M.P,dist=rev?M.lenM-P[i].s:P[i].s,r=Math.PI/180;
+  const rev=(p3Dir(CUR)==='cw')===M.ccw,c=g3CurveAt(i),P=M.P,S0=g3Start(M),d0=rev?M.lenM-P[S0.i].s:P[S0.i].s,dr=rev?M.lenM-P[i].s:P[i].s,dist=M.closed?((dr-d0)%M.lenM+M.lenM)%M.lenM:dr,r=Math.PI/180;
   const avg=(P3.segInfo.reduce((a,x)=>a+x.asph,0)/P3.segInfo.length)||o.asph,dA=o.asph-avg;
   const wetF=st.p.film||0,wet=wetF>0.15?'bagnata':wetF>0.02?'umida':'asciutta';
   let rain='';try{const r=NC&&NC.res;if(r){const age=Math.round((Date.now()-r.ms)/60e3),f=r.leads.find(l=>l.p>=0.5);if(r.here&&r.here.p>=0.5)rain='🌧️ <b class="g3w">piove adesso</b> (radar)';else if(f)rain=`🌧️ <b class="g3w">pioggia in arrivo tra ${Math.max(0,f.L-age)} min</b> (radar)`;else rain='🌤️ radar: niente pioggia nei prossimi 60 min';}}catch(e){}
   if(!rain)rain=(st.p.pr||0)>0.05?`🌧️ pioggia ora: ${fmt(st.p.pr*4,1)} mm/h`:`☁️ ${Math.round((st.p.cc||0)*100)}% di nuvole · probabilità pioggia ${st.p.pp??0}%`;
   const rel=angD(o.hd,st.sun.az),sunTxt=st.sun.el<=0?'sole tramontato':o.glare?'<b class="g3w">sole negli occhi</b>':Math.abs(rel)>135?'sole alle spalle':`sole a ${rel>0?'destra':'sinistra'} (${fmt(st.sun.el,0)}° di altezza)`;
   const wTxt=o.along==null?'—':`${Math.abs(o.along)<1.5?'quasi nullo in direzione di marcia':(o.along<0?'<b class="g3w">contro</b> ':'a favore ')+fmt(Math.abs(o.along),0)+' km/h'} · ${Math.abs(o.cross)<1.5?'niente laterale':'laterale da '+(o.cross>0?'sinistra':'destra')+' '+fmt(Math.abs(o.cross),0)+' km/h'}`;
-  el.hidden=false;el.innerHTML=`<div class="g3h"><div><div class="g3t">${c?`Curva ${c.n}`:'Rettilineo'}</div><div class="g3s">${c?`${c.right?'a destra':'a sinistra'} · ${c.tipo} di ${fmt(c.ang,0)}° · `:''}${fmt(dist,0)} m dall'inizio del disegno</div></div>
+  el.hidden=false;el.innerHTML=`<div class="g3h"><div><div class="g3t">${c?`Curva ${c.n}`:'Rettilineo'}</div><div class="g3s">${c?`${c.right?'a destra':'a sinistra'} · ${c.tipo} di ${fmt(c.ang,0)}° · `:''}${fmt(dist,0)} m dal traguardo${S0.user?'':' (stimato)'}</div></div>
      <div class="g3nav"><button data-nv="-1" title="Curva precedente">‹</button><button data-nv="1" title="Curva successiva">›</button><button data-nv="0" title="Chiudi">✕</button></div></div>
    <div class="g3g"><div><span>Asfalto</span><b>${fmt(o.asph,1)}°</b><em>${Math.abs(dA)<0.15?'come il resto della pista':(dA>0?'+':'−')+fmt(Math.abs(dA),1)+'° sulla media'}</em></div>
      <div><span>Pista</span><b>${wet}</b><em>aria ${fmt(st.p.ta,1)}° · umidità ${Math.round(st.p.rh)}%</em></div>
      <div><span>Pendenza</span><b>${o.gr>0?'+':''}${fmt(o.gr,1)}%</b><em>${Math.abs(o.gr)<0.5?'in piano':o.gr>0?'in salita':'in discesa'}</em></div></div>
    <div class="g3r">💨 ${wTxt}</div><div class="g3r">☀️ ${sunTxt}</div><div class="g3r">${rain}</div>
    <button class="g3ai" id="g3ai">📸 Ricostruzione IA di questo punto</button>
+   <button class="g3apl" id="g3st">🏁 Il traguardo è qui</button>
    <a class="g3apl" href="${g3Apple(g3LL(M,M.P[Math.min(i,M.P.length-1)]),(CUR&&CUR.name||'Pista')+(c?' · curva '+c.n:''),19)}" target="_blank" rel="noopener">🗺️ Guarda questo punto in Apple Maps 3D</a>`;
-  $('g3ai').onclick=()=>g3AI(i);
+  $('g3ai').onclick=()=>g3AI(i);$('g3st').onclick=()=>{store.set('tc_p3start_'+M.id,i);G3.ck=null;g3Update();g3SetModel();if(typeof toast==='function')toast('🏁 Traguardo salvato per questa pista');};
   el.querySelectorAll('[data-nv]').forEach(b=>b.onclick=()=>{const v=+b.dataset.nv;if(!v){el.hidden=true;G3.sel=null;g3Pin(null);return;}if(!G3.curves.length)return;
     const cur=g3CurveAt(G3.sel);let j=cur?cur.n-1+v:(v>0?0:G3.curves.length-1);j=(j+G3.curves.length)%G3.curves.length;g3Fly(G3.curves[j].apex,true);});}
 // ricostruzione IA del punto: la vista 3D di adesso + il meteo vanno al server del sito, che chiede l'immagine al servizio IA
@@ -2413,7 +2437,7 @@ async function g3AI(i){const m=G3.map,M=P3.M,st=p3State();if(!m||!M||!st)return;
   const cA=g3CurveAt(i),rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P,ai=cA?cA.apex:i,hdAt=k=>rev?(P[k].hd+180)%360:P[k].hd,i0=cA?cA.i0:i;
   let aer=null,aerial=null;try{aer=await g3Aerial(g3LL(M,P[ai]),hdAt(i0),cA?Math.min(130,Math.max(70,cA.ang*0.55)):70,512);if(aer)aerial=aer.toDataURL('image/jpeg',0.9);}catch(e){aer=null;}
   // 2) la vista 3D fotografata senza il modello disegnato da noi (solo foto satellitare, rilievo ed edifici veri)
-  const hideL=['m_grass','m_sand','m_shadow','m_asph','m_edge','m_kerb','m_tyre','trk','trk-case','env_trunk','env_crown','env_wall'],was={};
+  const hideL=['m_grass','m_sand','m_shadow','m_asph','m_edge','m_kerb','m_tyre','m_start','m_arrow','trk','trk-case','env_trunk','env_crown','env_wall'],was={};
   try{hideL.forEach(id=>{if(m.getLayer(id)){was[id]=m.getLayoutProperty(id,'visibility')||'visible';m.setLayoutProperty(id,'visibility','none');}});
     var wasB=m.getPaintProperty('sat','raster-brightness-max'),wasS=m.getPaintProperty('sat','raster-saturation');m.setPaintProperty('sat','raster-brightness-max',1);m.setPaintProperty('sat','raster-saturation',0);}catch(e){}
   const restore=()=>{try{Object.keys(was).forEach(id=>m.setLayoutProperty(id,'visibility',was[id]));m.setPaintProperty('sat','raster-brightness-max',wasB==null?1:wasB);m.setPaintProperty('sat','raster-saturation',wasS==null?0:wasS);}catch(e){}};
@@ -2448,9 +2472,9 @@ function g3WindLoop(){cancelAnimationFrame(G3.raf);const cv=$('g3wind'),m=G3.map
       const al=Math.min(1,q.a)*Math.max(0,1-(q.a-2))*0.5;g.strokeStyle=`rgba(255,255,255,${al})`;g.lineWidth=1.3;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-vx*sp*0.9,q.y-vy*sp*0.9);g.stroke();});}
   G3.raf=requestAnimationFrame(g3WindLoop);}
 async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return false;const ok=await g3Load();if(!ok||CUR!==t||!window.maplibregl)return false;
-  const wrap=P.querySelector('.p3wrap');wrap.classList.add('g3');wrap.innerHTML=`<div id="g3map"></div><canvas id="g3wind"></canvas>
+  const wrap=P.querySelector('.p3wrap');wrap.classList.add('g3');wrap.innerHTML=`<div id="g3map"></div><div id="g3vig" class="g3vig"></div><canvas id="g3wind"></canvas>
     <div class="g3top"><div class="g3modes" id="p3modes">${[['real','📷 Reale'],['asph','🌡️ Asfalto'],['wind','💨 Vento'],['glare','☀️ Sole'],['slope','⛰️ Pendenza']].map(([k,n])=>`<button class="${P3.mode===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div></div>
-    <div class="g3side"><button id="g3earth" title="Vista dallo spazio">🌍</button><button id="g3all" title="Vista d'insieme">⤢</button><button id="g3tour">▶︎ Giro virtuale</button><a id="g3apple" class="g3aplb" href="${g3Apple(g3LL(M,{x:M.cx,y:M.cy}),CUR&&CUR.name,17)}" target="_blank" rel="noopener" title="Apri la pista in Apple Maps (vista satellitare 3D)">🗺️ Apple Maps</a></div>
+    <div class="g3side"><button id="g3earth" title="Vista dallo spazio">🌍</button><button id="g3all" title="Vista d'insieme">⤢</button><button id="g3tour">▶︎ Giro virtuale</button><button id="g3view" hidden title="Foto satellitare vera oppure modello disegnato">🛰️ Foto vera</button><a id="g3apple" class="g3aplb" href="${g3Apple(g3LL(M,{x:M.cx,y:M.cy}),CUR&&CUR.name,17)}" target="_blank" rel="noopener" title="Apri la pista in Apple Maps (vista satellitare 3D)">🗺️ Apple Maps</a></div>
     <div class="g3leg" id="g3leg"></div><div class="g3card" id="g3card" hidden></div>
     <div class="g3time"><button id="p3play">▶︎</button><input type="range" id="p3t" min="0" max="48" value="${P3.ti}"><span id="g3tl"></span></div>
     <div class="p3msg" id="p3msg" style="display:none"></div>`;
@@ -2470,7 +2494,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
   window.__g3=G3;map.on('error',e=>{try{console.warn('[3D]',e&&e.error&&e.error.message||e);}catch(_){}});
   map.addControl(new maplibregl.NavigationControl({visualizePitch:true,showZoom:false}),'top-right');
   map.on('load',()=>{if(G3.map!==map)return;
-    const E={type:'FeatureCollection',features:[]};['asph','edge','kerb','tyre','grass','sand','shadow'].forEach(k=>map.addSource('m_'+k,{type:'geojson',data:E}));
+    const E={type:'FeatureCollection',features:[]};['asph','edge','kerb','tyre','grass','sand','shadow','start','arrow'].forEach(k=>map.addSource('m_'+k,{type:'geojson',data:E}));
     try{map.addImage('asphtex',g3AsphImg());map.addImage('asphwet',g3Tex('#2c2f34',['#3a3e45','#24272b','#4b5260','#6d7684'],700));
       map.addImage('grasstex',g3Tex('#4f7a37',['#5d8a40','#3f6a2c','#6b9a48','#476f31','#7aa452']));map.addImage('sandtex',g3Tex('#c9b089',['#d8c19b','#b89c74','#e2cfab','#a98d66']));}catch(e){}
     map.addLayer({id:'m_grass',type:'fill',source:'m_grass',paint:{'fill-pattern':'grasstex','fill-antialias':false,'fill-opacity':0.92}});
@@ -2480,6 +2504,8 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
     ['env_trunk','env_crown','env_wall'].forEach(k=>map.addSource(k,{type:'geojson',data:E}));
     ['env_trunk','env_crown','env_wall'].forEach(k=>map.addLayer({id:k,type:'fill-extrusion',source:k,minzoom:14.5,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}}));
     map.addLayer({id:'m_edge',type:'fill',source:'m_edge',paint:{'fill-color':'#f2f2f2','fill-opacity':0.9}});
+    map.addLayer({id:'m_start',type:'fill',source:'m_start',paint:{'fill-color':['get','c'],'fill-opacity':0.95}});
+    map.addLayer({id:'m_arrow',type:'fill',source:'m_arrow',minzoom:16,paint:{'fill-color':'#ffffff','fill-opacity':0.55}});
     map.addLayer({id:'m_kerb',type:'fill-extrusion',source:'m_kerb',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':0.14,'fill-extrusion-opacity':1}});
     map.addLayer({id:'m_tyre',type:'fill-extrusion',source:'m_tyre',minzoom:16,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':0.9,'fill-extrusion-opacity':1}});
     map.addSource('trk',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
@@ -2504,7 +2530,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
   $('p3modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;P3.mode=b.dataset.m;$('p3modes').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));g3Update();};
   $('p3t').oninput=e=>{P3.ti=+e.target.value;P3.play=false;$('p3play').textContent='▶︎';g3Update();};
   $('p3play').onclick=()=>{P3.play=!P3.play;$('p3play').textContent=P3.play?'⏸':'▶︎';if(P3.play){const tick=()=>{if(!P3.play||$('pt-p3d').hidden)return;const mx=+$('p3t').max;P3.ti=P3.ti>=mx?0:P3.ti+1;$('p3t').value=P3.ti;g3Update();setTimeout(tick,700);};tick();}};
-  $('g3all').onclick=g3Overview;$('g3earth').onclick=()=>{g3Tour(false);G3.sel=null;$('g3card').hidden=true;map.flyTo({center:ctr,zoom:2.2,pitch:0,bearing:0,duration:4000});};$('g3tour').onclick=()=>g3Tour(G3.tour?false:true);
+  $('g3all').onclick=g3Overview;$('g3view').onclick=()=>{store.set('tc_p3view',store.get('tc_p3view','foto')==='foto'?'modello':'foto');g3SetModel();};$('g3earth').onclick=()=>{g3Tour(false);G3.sel=null;$('g3card').hidden=true;map.flyTo({center:ctr,zoom:2.2,pitch:0,bearing:0,duration:4000});};$('g3tour').onclick=()=>g3Tour(G3.tour?false:true);
   $('g3curves').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-all'))return g3Overview();const c=G3.curves.find(x=>x.n===+b.dataset.c);if(c)g3Fly(c.apex,true);};
   const ex=$('p3ex');if(ex)ex.oninput=e=>{P3.ex=+e.target.value;$('p3exl').textContent='×'+P3.ex;try{map.setTerrain({source:'dem',exaggeration:P3.ex*0.5});}catch(_){}};
   const dir=$('p3dir');if(dir){const prev=dir.onclick;dir.onclick=()=>{prev&&prev();G3.ck=null;g3Update();};}
