@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TrackCast · Pista in 3D fotorealistico (prova)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;background:#05070c;color:#eef2f8;font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
+  #v{position:absolute;inset:0}
+  .glass{background:rgba(14,18,28,.62);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.12);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  #top{position:absolute;left:14px;top:calc(14px + env(safe-area-inset-top));right:14px;display:flex;gap:10px;align-items:center;z-index:5;pointer-events:none}
+  #top>*{pointer-events:auto}
+  #title{padding:10px 14px}
+  #title b{font-size:15px;display:block}#title span{font-size:12px;color:#aab4c4}
+  a.back{color:#fff;text-decoration:none;padding:10px 12px;font-weight:700;font-size:13px}
+  #ctl{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:8px;padding:8px;z-index:5;flex-wrap:wrap;justify-content:center;max-width:94vw}
+  #ctl button{border:0;border-radius:12px;padding:10px 13px;background:rgba(255,255,255,.1);color:#fff;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+  #ctl button.on{background:#fff;color:#0b0f18}
+  #wx{position:absolute;right:14px;top:calc(76px + env(safe-area-inset-top));padding:12px 14px;font-size:13px;z-index:5;min-width:150px}
+  #wx .t{font-size:26px;font-weight:800}
+  #key{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;padding:18px;background:radial-gradient(circle at 50% 30%,#18223a,#05070c 70%)}
+  #key .box{max-width:560px;width:100%;padding:22px 22px 18px}
+  #key h1{font-size:21px;margin:0 0 8px}
+  #key p,#key li{font-size:14px;line-height:1.5;color:#c9d2e0}
+  #key ol{padding-left:20px;margin:8px 0}
+  #key input{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;padding:12px;font:500 14px Inter,system-ui,sans-serif;margin:10px 0}
+  #key button{border:0;border-radius:12px;padding:12px 16px;background:#fff;color:#0b0f18;font:800 14px Inter,system-ui,sans-serif;cursor:pointer}
+  #key .note{font-size:12px;color:#8f9bb0}
+  #msg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:14px 18px;z-index:11;font-size:14px;display:none;max-width:86vw;text-align:center}
+  .cesium-viewer-bottom{bottom:calc(74px + env(safe-area-inset-bottom))!important}
+</style>
+</head>
+<body>
+<div id="v"></div>
+<div id="top"><a class="back glass" href="./">← TrackCast</a><div id="title" class="glass"><b id="tn">Pista</b><span>3D fotorealistico Google · prova</span></div></div>
+<div id="wx" class="glass" hidden></div>
+<div id="ctl" class="glass" hidden>
+  <button id="bOrbit">⟳ Gira attorno</button>
+  <button id="bLow">🏎️ Altezza pilota</button>
+  <button id="bTop">⬇︎ Dall'alto</button>
+  <button id="bHome">◎ Vista iniziale</button>
+  <button id="bKey">🔑 Chiave</button>
+</div>
+<div id="msg" class="glass"></div>
+<div id="key" hidden>
+  <div class="box glass">
+    <h1>3D fotorealistico della pista</h1>
+    <p>Questa pagina mostra la pista con il 3D di Google (lo stesso di Google Earth). Per usarlo serve una <b>chiave Google Maps Platform</b> con l'API <b>Map Tiles</b> attiva.</p>
+    <ol>
+      <li>Vai su <b>console.cloud.google.com</b>, crea un progetto e attiva la fatturazione (1.000 aperture al mese sono gratis).</li>
+      <li>In «API e servizi» attiva <b>Map Tiles API</b>.</li>
+      <li>In «Credenziali» crea una <b>chiave API</b> e limitala ai siti web <b>track--cast.giovannitoso.workers.dev/*</b> e alla sola Map Tiles API.</li>
+      <li>In «Quote» metti un tetto, per esempio 30 richieste «root» al giorno, così non paghi mai senza saperlo.</li>
+      <li>Incolla qui sotto la chiave. Resta salvata solo su questo dispositivo.</li>
+    </ol>
+    <input id="kin" type="password" autocomplete="off" placeholder="Chiave API Google (AIza…)">
+    <button id="kgo">Apri il 3D</button>
+    <p class="note">La chiave non viene inviata a TrackCast: la usa solo il tuo browser per chiedere le immagini a Google.</p>
+  </div>
+</div>
+<script>
+window.CESIUM_BASE_URL='https://cdn.jsdelivr.net/npm/cesium@1.124.0/Build/Cesium/';
+(()=>{
+  const q=new URLSearchParams(location.search),lat=+q.get('lat')||45.5067,lon=+q.get('lon')||12.6264,name=q.get('n')||'Pista Azzurra · Jesolo',hd=+(q.get('hd')||0),size=Math.max(250,Math.min(1500,+(q.get('s')||600)));
+  document.getElementById('tn').textContent=name;document.title='TrackCast · '+name+' in 3D fotorealistico';
+  const $=id=>document.getElementById(id),msg=(t,ms)=>{const m=$('msg');m.textContent=t;m.style.display=t?'block':'none';if(ms)setTimeout(()=>{if(m.textContent===t)m.style.display='none';},ms);};
+  const LS={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){}}};
+  const loadCss=u=>new Promise(r=>{const l=document.createElement('link');l.rel='stylesheet';l.href=u;l.onload=l.onerror=r;document.head.appendChild(l);});
+  const loadJs=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+  async function cesium(){if(window.Cesium)return;await loadCss(CESIUM_BASE_URL+'Widgets/widgets.css');try{await loadJs(CESIUM_BASE_URL+'Cesium.js');}catch(e){window.CESIUM_BASE_URL='https://unpkg.com/cesium@1.124.0/Build/Cesium/';await loadCss(CESIUM_BASE_URL+'Widgets/widgets.css');await loadJs(CESIUM_BASE_URL+'Cesium.js');}}
+  // meteo adesso, da Open-Meteo
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m,precipitation,cloud_cover&timezone=auto`).then(r=>r.json()).then(j=>{const c=j.current;if(!c)return;const w=$('wx');
+    const dir=['N','NE','E','SE','S','SO','O','NO'][Math.round(c.wind_direction_10m/45)%8];w.innerHTML=`<div class="t">${Math.round(c.temperature_2m)}°</div><div>💨 ${Math.round(c.wind_speed_10m)} km/h da ${dir}</div><div>☁️ ${c.cloud_cover}% · 🌧️ ${c.precipitation} mm</div>`;w.hidden=false;}).catch(()=>{});
+  let viewer=null,center=null,orbit=null;
+  const view=(heading,pitch,range,dur)=>{if(!viewer||!center)return;const C=Cesium;viewer.camera.flyToBoundingSphere(new C.BoundingSphere(center,size*0.35),{offset:new C.HeadingPitchRange(C.Math.toRadians(heading),C.Math.toRadians(pitch),range),duration:dur==null?2.2:dur});};
+  async function start(key){
+    $('key').hidden=true;msg('Carico il 3D…');
+    try{await cesium();}catch(e){msg('Non riesco a caricare il motore 3D. Controlla la connessione e riprova.');return;}
+    const C=Cesium;
+    viewer=new C.Viewer('v',{globe:false,baseLayerPicker:false,geocoder:false,timeline:false,animation:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,requestRenderMode:false,msaaSamples:4});
+    viewer.scene.skyAtmosphere.show=true;viewer.scene.highDynamicRange=true;
+    try{viewer.scene.postProcessStages.fxaa.enabled=true;}catch(e){}
+    let ts;
+    try{ts=await C.Cesium3DTileset.fromUrl('https://tile.googleapis.com/v1/3dtiles/root.json?key='+encodeURIComponent(key),{showCreditsOnScreen:true,maximumScreenSpaceError:8});}
+    catch(e){msg('Google non ha accettato la chiave. Controlla che la Map Tiles API sia attiva, che la fatturazione sia attiva e che la chiave sia permessa per questo sito.');$('key').hidden=false;$('kin').value='';LS.set('tc_gkey',null);return;}
+    viewer.scene.primitives.add(ts);
+    center=C.Cartesian3.fromDegrees(lon,lat,0);
+    view(hd+180,-32,size*1.25,0);msg('');$('ctl').hidden=false;
+    // quando il 3D vicino alla pista è caricato, appoggio il centro alla quota vera del terreno
+    try{const p=await viewer.scene.clampToHeightMostDetailed([C.Cartesian3.fromDegrees(lon,lat,0)]);if(p&&p[0]){center=p[0];view(hd+180,-32,size*1.25,1.6);}}catch(e){}
+  }
+  $('bOrbit').onclick=()=>{const b=$('bOrbit');if(orbit){viewer.clock.onTick.removeEventListener(orbit);orbit=null;b.classList.remove('on');return;}
+    const C=Cesium;viewer.camera.lookAt(center,new C.HeadingPitchRange(viewer.camera.heading,Math.min(-0.25,viewer.camera.pitch),C.Cartesian3.distance(viewer.camera.positionWC,center)));
+    orbit=()=>viewer.camera.rotateRight(0.0025);viewer.clock.onTick.addEventListener(orbit);b.classList.add('on');};
+  const stopOrbit=()=>{if(orbit){viewer.clock.onTick.removeEventListener(orbit);orbit=null;$('bOrbit').classList.remove('on');}try{viewer.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);}catch(e){}};
+  $('bLow').onclick=()=>{stopOrbit();view(hd,-6,size*0.28);};
+  $('bTop').onclick=()=>{stopOrbit();view(hd,-89,size*1.6);};
+  $('bHome').onclick=()=>{stopOrbit();view(hd+180,-32,size*1.25);};
+  $('bKey').onclick=()=>{if(confirm('Vuoi cambiare la chiave Google salvata su questo dispositivo?')){LS.set('tc_gkey',null);location.reload();}};
+  $('kgo').onclick=()=>{const k=$('kin').value.trim();if(!/^[A-Za-z0-9_\-]{20,}$/.test(k)){msg('La chiave non sembra valida (di solito inizia con AIza).',3000);return;}LS.set('tc_gkey',k);start(k);};
+  const saved=LS.get('tc_gkey');if(saved)start(saved);else $('key').hidden=false;
+})();
+</script>
+</body>

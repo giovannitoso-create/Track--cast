@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='09/12/2026 17:45';
+const TC_VER='09/12/2026 18:00';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2250,6 +2250,7 @@ function p3Info(st,rev){const el=$('p3info');if(!el)return;const now=performance
    <div class="p3k">💨 Vento <b>${fmt(st.ws,0)} km/h</b>${st.wd!=null?' da '+dirTxt(st.wd):''} · contro sul <b>${Math.round(head/n*100)}%</b> del giro, a favore sul ${Math.round(tail/n*100)}%</div>
    <div class="p3k">☀️ Sole ${st.sun.el>0?`alto ${fmt(st.sun.el,0)}° da ${dirTxt(st.sun.az)}`:'sotto l\'orizzonte'}${gl?` · <b style="color:#ffd60a">sole negli occhi per ${Math.round(gl*3)} m</b>`:''}</div>
    ${M.al&&M.al.cov!=null?`<div class="p3k">🛰️ ${M.al.cov>=0.4?`Pista allineata alla foto satellitare sul <b>${Math.round(M.al.cov*100)}%</b> del giro${M.P.some(p=>p.w)?` · larghezza ${fmt(M.P.reduce((a,p)=>a+(p.w||9),0)/M.P.length,1)} m`:''}${(M.al.kL||'').includes('1')||(M.al.kR||'').includes('1')?' · cordoli presi dalla foto':''}`:'Foto satellitare poco chiara qui: tracciato da OpenStreetMap'}</div>`:''}
+   ${(()=>{try{const c=g3LL(M,{x:M.cx,y:M.cy}),h=Math.round(M.P[g3Start(M).i].hd||0);return `<div class="p3k">🧪 <a href="google3d.html?lat=${c[1].toFixed(6)}&lon=${c[0].toFixed(6)}&n=${encodeURIComponent(CUR&&CUR.name||'Pista')}&hd=${h}&s=${Math.round(M.size||600)}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Prova il 3D fotorealistico di Google</a> (pagina di prova, serve una chiave Google)</div>`;}catch(e){return '';}})()}
    <div class="p3k">⛰️ ${M.flat?'Quote non disponibili ora (pista disegnata in piano)':`Dislivello <b>${fmt(M.drop,1)} m</b> · pendenza max ${fmt(mx,1)}%`} · ${M.closed?"giro":"tracciato aperto"} ${fmt(M.lenM,0)} m</div>
    ${hv?`<div class="p3k p3hv">📍 a ${fmt(pm,0)} m dal via: asfalto ${fmt(hv.asph,1)}°C${hv.along!=null?` · vento ${hv.along<-1?'contro':hv.along>1?'a favore':'laterale'} ${fmt(Math.abs(hv.along),0)} km/h (laterale ${fmt(Math.abs(hv.cross),0)})`:''} · pendenza ${fmt(hv.gr,1)}%${hv.glare?' · ☀️ sole negli occhi':''}</div>`:''}`;
   const lg=$('p3leg');if(lg){lg.style.display=P3.mode==='real'?'none':'';}if(lg&&P3.mode!=='real')lg.innerHTML={asph:'<span style="background:linear-gradient(90deg,#4664ff,#3cc8e6,#50d278,#ffd23c,#ff7828,#dc2828)"></span><i>freddo</i><i>caldo</i>',
