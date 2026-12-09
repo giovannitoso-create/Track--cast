@@ -124,7 +124,7 @@ async function rvTile(req, u, ctx) {
   return new Response(buf, { headers: { ...h, 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } });
 }
 
-// /ia-curva: ricostruzione fotorealistica di un punto della pista partendo dalla vista 3D (servizio immagini OpenAI).
+// /ia-curva: ricostruzione fotorealistica di un punto della pista partendo dalla vista 3D e dalla foto satellitare vera del punto.
 // La chiave sta SOLO nei segreti di Cloudflare (GEMINI_API_KEY oppure OPENAI_API_KEY), mai nella pagina. Massimo 15 immagini al giorno per indirizzo.
 async function iaCurva(req, env, ctx) {
   // accetta anche il nome scritto con maiuscole/minuscole diverse o con spazi (GEMINI_API_KEY, gemini_api_key, "GEMINI API KEY"…)
@@ -137,33 +137,40 @@ async function iaCurva(req, env, ctx) {
     altri_nomi_trovati: Object.keys(env || {}).filter(k => /gemini|openai|google|api/i.test(k) && !['GEMINI_API_KEY', 'OPENAI_API_KEY'].includes(k)) }, null, 1), { headers: h });
   if (req.method !== 'POST') return new Response('{"error":"metodo"}', { status: 405, headers: h });
   if (!env || !(env.AI || env.GEMINI_API_KEY || env.OPENAI_API_KEY)) return new Response('{"error":"non configurato"}', { status: 503, headers: h });
-  const len = +(req.headers.get('content-length') || 0); if (len > 4e6) return new Response('{"error":"troppo grande"}', { status: 413, headers: h });
+  const len = +(req.headers.get('content-length') || 0); if (len > 6e6) return new Response('{"error":"troppo grande"}', { status: 413, headers: h });
   const ip = req.headers.get('cf-connecting-ip') || 'x', day = new Date().toISOString().slice(0, 10), key = new Request('https://cache.trackcast/ia/' + day + '/' + ip);
   const hit = await caches.default.match(key); const used = hit ? +(await hit.text()) : 0;
   if (used >= 15) return new Response('{"error":"limite giornaliero"}', { status: 429, headers: h });
   let b; try { b = await req.json(); } catch (e) { return new Response('{"error":"json"}', { status: 400, headers: h }); }
   const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(b.img || ''); if (!m) return new Response('{"error":"immagine"}', { status: 400, headers: h });
   const clean = v => String(v || '').replace(/[^\p{L}\p{N} ,.'°-]/gu, '').slice(0, 120);
-  const prompt = `Turn this 3D map view into an ultra-realistic photograph taken at a go-kart circuit (${clean(b.track)}), camera low at driver eye level looking along the track: ${clean(b.curve)}. ` +
-    `Keep exactly the same track layout, corner shape, red-and-white kerbs, tyre barriers, grass, run-off areas, trees and buildings positions as in the image. ${clean(b.time)}, ${clean(b.sky)}, wind about ${+b.wind || 0} km/h. ` +
-    `Real asphalt texture with rubber marks on the racing line, natural lighting and shadows, 35mm lens, high detail. No text, no logos, no people, no karts.`;
+  const ma = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(b.aerial || ''); // foto satellitare vera della curva (vista dall'alto, senso di marcia verso l'alto)
+  const refs = ma ? 'Image 1 is a 3D view of the real place built from satellite photos and terrain. Image 2 is the real top-down aerial photo of the same corner, with the driving direction pointing up. ' : 'The image is a 3D view of the real place built from satellite photos and terrain. ';
+  const prompt = refs + `Create an ultra-realistic photograph taken at this go-kart circuit (${clean(b.track)}), camera low at driver eye level on the track looking along the driving direction into the ${clean(b.curve)}. ` +
+    `Stay faithful to the reference images: same track width and corner shape, kerbs only where they are visible in the aerial photo (with their real colours), same run-off areas, grass, gravel, fences, tyre walls, trees, buildings and grandstands in the same positions. Do not invent elements that are not in the references. ` +
+    `${clean(b.time)}, ${clean(b.sky)}, wind about ${+b.wind || 0} km/h. Real asphalt texture with rubber marks on the racing line, natural lighting and shadows, 35mm lens, high detail. No text, no logos, no people, no karts.`;
+  const blob = mm => new Blob([Uint8Array.from(atob(mm[2]), c => c.charCodeAt(0))], { type: 'image/' + mm[1] });
   let out = null, err = '';
   // 1) Cloudflare Workers AI (gratis fino a 10.000 "neuroni" al giorno): FLUX.2 klein con la vista 3D come immagine di riferimento
   const m512 = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(b.img512 || '');
   if (env.AI && m512) {
-    try {
-      const fd = new FormData(); fd.append('prompt', prompt); fd.append('width', '1024'); fd.append('height', '688'); fd.append('steps', '4');
-      fd.append('input_image_0', new Blob([Uint8Array.from(atob(m512[2]), c => c.charCodeAt(0))], { type: 'image/' + m512[1] }), 'vista.jpg');
+    const flux = async two => {
+      const fd = new FormData(); fd.append('prompt', two ? prompt : prompt.replace(/Image 2 is[^.]*\. /, '').replace('Image 1 is', 'The image is')); fd.append('width', '1024'); fd.append('height', '688'); fd.append('steps', '4');
+      fd.append('input_image_0', blob(m512), 'vista.jpg');
+      if (two) fd.append('input_image_1', blob(ma), 'foto-aerea.jpg');
       const fr = new Response(fd);
-      const res = await env.AI.run('@cf/black-forest-labs/flux-2-klein-9b', { multipart: { body: fr.body, contentType: fr.headers.get('content-type') } });
-      if (res && res.image) out = res.image; else err = 'Workers AI: risposta vuota';
-    } catch (e) { err = 'Workers AI: ' + String(e && e.message || e); }
+      return env.AI.run('@cf/black-forest-labs/flux-2-klein-9b', { multipart: { body: fr.body, contentType: fr.headers.get('content-type') } });
+    };
+    for (const two of ma ? [true, false] : [false]) { // con la foto aerea; se il modello la rifiuta, solo con la vista 3D
+      try { const res = await flux(two); if (res && res.image) { out = res.image; break; } err = 'Workers AI: risposta vuota'; }
+      catch (e) { err = 'Workers AI: ' + String(e && e.message || e); if (/neuron|quota|4006|limit/i.test(err)) break; }
+    }
   }
   if (!out && env.GEMINI_API_KEY) { // Google Gemini (Nano Banana): immagine + testo in una sola richiesta
     const model = env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image';
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/' + m[1], data: m[2] } }] }], generationConfig: { responseModalities: ['IMAGE', 'TEXT'] } }) });
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: 'image/' + m[1], data: m[2] } }].concat(ma ? [{ inline_data: { mime_type: 'image/' + ma[1], data: ma[2] } }] : []) }], generationConfig: { responseModalities: ['IMAGE', 'TEXT'] } }) });
       const j = await r.json().catch(() => ({}));
       const part = ((((j.candidates || [])[0] || {}).content || {}).parts || []).find(p => (p.inline_data || p.inlineData) && (p.inline_data || p.inlineData).data);
       if (r.ok && part) out = (part.inline_data || part.inlineData).data; else err = ((j.error && j.error.message) || ('Gemini HTTP ' + r.status));
@@ -177,7 +184,8 @@ async function iaCurva(req, env, ctx) {
   }
   const bin = Uint8Array.from(atob(m[2]), c => c.charCodeAt(0));
   const fd = new FormData(); fd.append('model', 'gpt-image-1'); fd.append('prompt', prompt); fd.append('size', '1536x1024'); fd.append('quality', 'medium');
-  fd.append('image', new Blob([bin], { type: 'image/' + m[1] }), 'vista.' + (m[1] === 'png' ? 'png' : 'jpg'));
+  fd.append('image[]', new Blob([bin], { type: 'image/' + m[1] }), 'vista.' + (m[1] === 'png' ? 'png' : 'jpg'));
+  if (ma) fd.append('image[]', blob(ma), 'foto-aerea.jpg');
   let r; try { r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY }, body: fd }); }
   catch (e) { return new Response('{"error":"rete"}', { status: 502, headers: h }); }
   const j = await r.json().catch(() => ({}));
