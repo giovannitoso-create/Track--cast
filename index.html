@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='10/12/2026 18:00';
+const TC_VER='10/12/2026 18:45';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2449,11 +2449,11 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
       this.kerbM=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:0.55,metalness:0});
       // cielo per i riflessi dell'asfalto bagnato
       // i kart del giro virtuale, uno per famiglia di categoria (forme curve: vedi g3KartBuild)
-      try{const F={kz:{body:0xd7192a,body2:0xf4f4f2,plate:0xf2d300,suit:0x1d3f8f,hel:0xf4f4f2,wheel:0xd7192a,kz:true,rad:1.15,eng:1.15,num:7},
-          ok:{body:0x1565c0,body2:0xf4f4f2,plate:0xf4f4f2,suit:0x202326,hel:0xffd60a,wheel:0x1565c0,rad:1,eng:1,num:12},
-          jr:{body:0x1f9d55,body2:0xf4f4f2,plate:0xf4f4f2,suit:0x2a2d6e,hel:0xf4f4f2,wheel:0x1f9d55,rad:1,eng:1,p:0.88,num:23},
-          mini:{s:0.84,body:0xf2b705,body2:0xf4f4f2,plate:0xf4f4f2,suit:0xc8102e,hel:0x30a0ff,wheel:0x222222,rad:0,eng:0.75,p:0.8,rw:0.15,num:5},
-          u10:{s:0.8,body:0xff7a1a,body2:0xf4f4f2,plate:0xf4f4f2,suit:0x1d3f8f,hel:0xf4f4f2,wheel:0x222222,rad:0,eng:0.7,p:0.74,rw:0.15,num:9}};
+      try{const F={kz:{body:0xd7192a,body2:0xf4f4f2,plate:0xf2d300,suit:0x1d3f8f,suit2:0xf2f2f2,hel:0xf4f4f2,wheel:0xd7192a,kz:true,rad:1.15,eng:1.1,num:7},
+          ok:{body:0x1565c0,body2:0xf4f4f2,plate:0xf4f4f2,suit:0x202326,suit2:0xffd60a,hel:0xffd60a,wheel:0x1a1a1c,rad:1,eng:1,num:12},
+          jr:{body:0x1f9d55,body2:0xf4f4f2,plate:0xf4f4f2,suit:0x2a2d6e,suit2:0xf2f2f2,hel:0xf4f4f2,wheel:0x1f9d55,rad:1,eng:0.95,p:0.88,num:23},
+          mini:{s:0.84,body:0xf2b705,body2:0xf4f4f2,plate:0xf4f4f2,suit:0xc8102e,suit2:0xf2f2f2,hel:0x30a0ff,wheel:0x1a1a1c,rad:0.7,eng:0.75,p:0.8,rw:0.15,num:5},
+          u10:{s:0.8,body:0xff7a1a,body2:0xf4f4f2,plate:0xf4f4f2,suit:0x1d3f8f,suit2:0xff7a1a,hel:0xf4f4f2,wheel:0x1a1a1c,rad:0.65,eng:0.7,p:0.74,rw:0.15,num:9}};
         this.karts={};for(const k in F){const r=g3KartBuild(T,F[k]);this.scene.add(r.K);this.karts[k]=r;}
         this.kartG=this.karts.kz.K;this.kW=this.karts.kz.W;}catch(e){console.warn('kart 3D',e);this.kartG=null;this.karts=null;}
       this.mkEnv=()=>{try{const ce=document.createElement('canvas');ce.width=256;ce.height=128;const ge=ce.getContext('2d'),gg=ge.createLinearGradient(0,0,0,128);gg.addColorStop(0,'#5d86c4');gg.addColorStop(0.48,'#dfe8f2');gg.addColorStop(0.52,'#6f7563');gg.addColorStop(1,'#3c4232');
@@ -2487,8 +2487,8 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
       // ombre: la "telecamera" del sole copre tutta la pista
       try{let mx=0;P.forEach(p=>{mx=Math.max(mx,Math.abs(p.x),Math.abs(p.y));});const c=this.sun.shadow.camera,e=mx+40;c.left=-e;c.right=e;c.top=e;c.bottom=-e;c.near=1;c.far=2000;c.updateProjectionMatrix();}catch(e){}
       this.trackOn=true;},
-    kart(on,x,y,hd,steer,spin,roll,cat){if(this.karts){const f=g3KartFam(cat);Object.entries(this.karts).forEach(([k,v])=>{v.K.visible=false;if(k===f){this.kartG=v.K;this.kW=v.W;}});}const K=this.kartG;if(!K)return false;K.visible=!!on;if(!on)return true;let z=0;try{const v=this.raw?this.raw(x,y):null;z=v==null?(this.kz||0):v-this.e0;}catch(e){}this.kz=z;
-      K.position.set(x,y,z+0.04);K.rotation.set(0,(roll||0),-hd*Math.PI/180,'ZXY');if(this.kW){this.kW[0].rotation.z=-steer;this.kW[1].rotation.z=-steer;this.kW.forEach(w=>{w.children.forEach(c=>c.rotation.x=spin);});}return true;},
+    kart(on,x,y,hd,steer,spin,roll,cat){if(this.karts){const f=g3KartFam(cat);Object.entries(this.karts).forEach(([k,v])=>{v.K.visible=false;if(k===f){this.kartG=v.K;this.kW=v.W;this.kSW=v.SW;this.kD=v.D;}});}const K=this.kartG;if(!K)return false;K.visible=!!on;if(!on)return true;let z=0;try{const v=this.raw?this.raw(x,y):null;z=v==null?(this.kz||0):v-this.e0;}catch(e){}this.kz=z;
+      K.position.set(x,y,z+0.04);K.rotation.set(0,(roll||0),-hd*Math.PI/180,'ZXY');if(this.kSW)this.kSW.rotation.z=-steer*3;if(this.kD)this.kD.rotation.y=Math.max(-0.12,Math.min(0.12,-steer*0.35));if(this.kW){this.kW[0].rotation.z=-steer;this.kW[1].rotation.z=-steer;this.kW.forEach(w=>{w.children.forEach(c=>c.rotation.x=spin);});}return true;},
     wet(on){if(!this.asphM)return;this.asphM.roughness=on?0.18:0.92;this.asphM.envMapIntensity=on?1.2:0.35;this.asphM.color.setScalar(on?0.62:1);this.asphM.needsUpdate=true;},
     build(M,trees,tyres){const T2=T,G=this.G;this.meshes.forEach(x=>{this.scene.remove(x);});this.meshes=[];const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540;
       // quota del terreno: se una tessera del rilievo non è ancora arrivata la quota manca (non zero!), e si ricostruisce quando arriva
@@ -2732,117 +2732,160 @@ function g3Profile(M,rev,c){const P=M.P,n=P.length,id=k=>M.closed?((k%n)+n)%n:Ma
   for(let rnd=0;rnd<(M.closed?2:1);rnd++){for(let k=0;k<n;k++){const j=k+1;if(!M.closed&&j>=n)break;const jj=id(j);v[jj]=Math.min(vc[jj],v[jj],Math.sqrt(v[k]*v[k]+2*acc(v[k])*ds[k]));}}
   for(let rnd=0;rnd<(M.closed?2:1);rnd++){for(let k=n-1;k>=0;k--){const j=k+1;if(!M.closed&&j>=n)continue;const jj=id(j);v[k]=Math.min(v[k],Math.sqrt(v[jj]*v[jj]+2*c.brk*ds[k]));}}
   let T=0;for(let k=0;k<(M.closed?n:n-1);k++)T+=ds[k]/((v[k]+v[id(k+1)])/2);return{v,ds,T};}
-// Kart 3D del giro virtuale, costruito con forme curve (misure in metri; x = destra, y = avanti, z = su).
-// o: {s scala, body, body2, plate, plateTxt, suit, hel, kz, rad, eng, p scala pilota, num}
+// Kart 3D del giro virtuale (misure in metri; x = destra, y = avanti, z = su).
+// Passo 1,04 m, carreggiata ~1,25/1,40 m, gomme 10x4.60-5 / 11x7.10-5 come un kart vero.
+// o: {s scala, body, body2, plate, suit, suit2, hel, wheel, kz, rad, eng, p scala pilota, num, rw}
 function g3KartBuild(T,o){
   const K=new T.Group(),G=new T.Group();K.add(G);G.scale.setScalar(o.s||1);
   const std=(c,r,m)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m||0});
-  const paint=c=>new T.MeshPhysicalMaterial({color:c,roughness:0.32,metalness:0.02,clearcoat:0.7,clearcoatRoughness:0.25});
-  const mBody=paint(o.body),mBody2=paint(o.body2||0xf4f4f2),mBlk=std(0x141517,0.55),mTyre=std(0x1b1b1d,0.88),
-    mRim=std(0xb9bec4,0.32,0.75),mTube=std(o.tube||0x2a2d31,0.35,0.6),mAlu=std(0xc6cacf,0.3,0.8),mSeat=std(0xa9adb2,0.45,0.6),
-    mChr=std(0xd5d8dc,0.18,0.9),mRad=std(0x2b2f36,0.6,0.3),mSuit=std(o.suit,0.75),mHel=paint(o.hel),mVis=std(0x0b0c10,0.06,0.3),mWheel=paint(o.wheel||0xc8102e);
-  const add=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;G.add(m);return m;};
-  // profilo laterale (u = avanti, v = su) estruso in larghezza, centrato in x0
+  const paint=c=>new T.MeshPhysicalMaterial({color:c,roughness:0.28,metalness:0.02,clearcoat:0.8,clearcoatRoughness:0.18});
+  const mBody=paint(o.body),mBody2=paint(o.body2||0xf4f4f2),mDark=paint(0x17181b),mBlk=std(0x141517,0.6),mTyre=std(0x1a1a1c,0.92),
+    mRim=std(0xaeb3b9,0.3,0.8),mTube=std(o.tube||0x9a9fa6,0.28,0.85),mAlu=std(0xc3c7cc,0.32,0.85),mCast=std(0x8d9196,0.55,0.6),mSeat=std(0x2b2e33,0.35,0.15),
+    mChr=std(0xdadde1,0.15,0.95),mRad=std(0x30343b,0.65,0.4),mSuit=std(o.suit,0.8),mSuit2=std(o.suit2||0xf2f2f2,0.8),mGlove=std(0x18191c,0.7),
+    mHel=paint(o.hel),mVis=new T.MeshPhysicalMaterial({color:0x0a0b0e,roughness:0.05,metalness:0.5,clearcoat:1}),mTank=std(0xe9e6dc,0.4),mChain=std(0x3a3c40,0.5,0.8),mWheel=paint(o.wheel||0x1a1a1c);
+  const add=(geo,mat,x,y,z,par)=>{const m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;(par||G).add(m);return m;};
+  // curva chiusa morbida attraverso i punti (Catmull-Rom), per profili senza spigoli
+  const smooth=(p,n)=>{const out=[],L=p.length;n=n||6;for(let i=0;i<L;i++){const a=p[(i-1+L)%L],b=p[i],c=p[(i+1)%L],d=p[(i+2)%L];
+    for(let k=0;k<n;k++){const u=k/n,f=(A,B,C,D)=>0.5*(2*B+(-A+C)*u+(2*A-5*B+4*C-D)*u*u+(-A+3*B-3*C+D)*u*u*u);out.push([f(a[0],b[0],c[0],d[0]),f(a[1],b[1],c[1],d[1])]);}}return out;};
+  // deforma i vertici (pance più strette davanti, musetto con le punte all'indietro, ecc.)
+  const deform=(g,f)=>{const a=g.attributes&&g.attributes.position;if(a){for(let i=0;i<a.count;i++){const v=f(a.getX(i),a.getY(i),a.getZ(i));a.setXYZ(i,v[0],v[1],v[2]);}a.needsUpdate=true;g.computeVertexNormals();}
+    else if(g.P)g.P=g.P.map(pl=>pl.map(p=>f(p[0],p[1],p[2])));return g;};
   const SIDE=new T.Matrix4().set(0,0,1,0, 1,0,0,0, 0,1,0,0, 0,0,0,1);
-  const side=(pts,w,bev,mat,x0)=>{const sh=new T.Shape(pts.map(p=>new T.Vector2(p[0],p[1])));
-    const g=new T.ExtrudeGeometry(sh,{depth:w,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:8});
-    g.applyMatrix4(SIDE);g.translate((x0||0)-w/2,0,0);return add(g,mat);};
-  // pianta (x, y) estrusa in altezza da z0
-  const top=(pts,h,bev,mat,z0)=>{const sh=new T.Shape(pts.map(p=>new T.Vector2(p[0],p[1])));
-    const g=new T.ExtrudeGeometry(sh,{depth:h,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:8});
-    g.translate(0,0,z0||0);return add(g,mat);};
-  const tube=(pts,r,mat,closed)=>{const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],p[2])),!!closed);
-    return add(new T.TubeGeometry(c,Math.max(12,pts.length*8),r,8,!!closed),mat);};
-  const limb=(a,b,r,mat)=>{const A=new T.Vector3(a[0],a[1],a[2]),B=new T.Vector3(b[0],b[1],b[2]),d=B.clone().sub(A),L=d.length();
-    const m=add(new T.CapsuleGeometry(r,Math.max(0.001,L-2*r),4,10),mat);m.position.copy(A.clone().add(B).multiplyScalar(0.5));
-    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m;};
-  const cyl=(r,h,mat,x,y,z,axis,seg)=>{const g=new T.CylinderGeometry(r,r,h,seg||16);if(axis==='x')g.rotateZ(Math.PI/2);else if(axis==='z')g.rotateX(Math.PI/2);return add(g,mat,x,y,z);};
-  const plate=(w,h,txt,x,y,z,rx,ry,rz)=>{let mat=std(o.plate||0xf2d300,0.5);
-    try{const cv=document.createElement('canvas');cv.width=128;cv.height=96;const g=cv.getContext('2d');g.fillStyle='#'+(o.plate||0xf2d300).toString(16).padStart(6,'0');g.fillRect(0,0,128,96);
-      g.fillStyle='#111';g.font='bold 76px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(txt),64,52);
-      const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;mat=new T.MeshStandardMaterial({map:t,roughness:0.5});}catch(e){}
-    const m=add(new T.PlaneGeometry(w,h),mat,x,y,z);m.rotation.set(rx||0,ry||0,rz||0);m.castShadow=false;return m;};
-  const num=o.num||7;
+  // profilo laterale (u = avanti, v = su) estruso in larghezza w, centrato in x0
+  const sideG=(pts,w,bev,x0,sm)=>{const P=sm===false?pts:smooth(pts,6),sh=new T.Shape(P.map(p=>new T.Vector2(p[0],p[1])));
+    const g=new T.ExtrudeGeometry(sh,{depth:w,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:4,curveSegments:12,steps:Math.max(1,Math.round(w/0.04))});
+    g.applyMatrix4(SIDE);g.translate((x0||0)-w/2,0,0);return g;};
+  const topG=(pts,h,bev,z0,sm)=>{const P=sm===false?pts:smooth(pts,6),sh=new T.Shape(P.map(p=>new T.Vector2(p[0],p[1])));
+    const g=new T.ExtrudeGeometry(sh,{depth:h,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:4,curveSegments:12});g.translate(0,0,z0||0);return g;};
+  const tube=(pts,r,mat,par)=>{const c=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],p[2])));return add(new T.TubeGeometry(c,Math.max(10,pts.length*10),r,10,false),mat,0,0,0,par);};
+  const limb=(a,b,r,mat,par,sx,sz)=>{const A=new T.Vector3(a[0],a[1],a[2]),B=new T.Vector3(b[0],b[1],b[2]),d=B.clone().sub(A),L=d.length();
+    const m=add(new T.CapsuleGeometry(r,Math.max(0.001,L-2*r),6,14),mat,0,0,0,par);m.position.copy(A.clone().add(B).multiplyScalar(0.5));
+    m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());if(sx||sz)m.scale.set(sx||1,1,sz||1);return m;};
+  const cyl=(r,h,mat,x,y,z,axis,seg,par)=>{const g=new T.CylinderGeometry(r,r,h,seg||20);if(axis==='x')g.rotateZ(Math.PI/2);else if(axis==='z')g.rotateX(Math.PI/2);return add(g,mat,x,y,z,par);};
+  const box=(w,l,h,mat,x,y,z,par)=>add(new T.BoxGeometry(w,l,h),mat,x,y,z,par);
+  const basis=(m,ax,ay,az)=>{m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(ax[0],ax[1],ax[2]),new T.Vector3(ay[0],ay[1],ay[2]),new T.Vector3(az[0],az[1],az[2])));return m;};
+  const hex=c=>'#'+c.toString(16).padStart(6,'0');
+  const plateMat=(txt)=>{let mat=std(o.plate||0xf2d300,0.45);
+    try{const cv=document.createElement('canvas');cv.width=256;cv.height=192;const g=cv.getContext('2d');g.fillStyle=hex(o.plate||0xf2d300);g.fillRect(0,0,256,192);
+      g.fillStyle='#111';g.font='bold 150px Arial Black,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(txt),128,104);
+      const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;mat=new T.MeshStandardMaterial({map:t,roughness:0.45});}catch(e){}return mat;};
+  const num=o.num||7,mPlate=plateMat(num);
+  const plate=(w,h,x,y,z,ax,ay,az)=>{const m=add(new T.PlaneGeometry(w,h),mPlate,x,y,z);m.castShadow=false;return basis(m,ax,ay,az);};
 
-  // ---- telaio: due longheroni curvi, traverse, fuselli davanti, asse dietro
-  for(const s of [1,-1]){tube([[0.15*s,0.56,0.06],[0.24*s,0.38,0.055],[0.3*s,0.05,0.055],[0.32*s,-0.3,0.06],[0.3*s,-0.56,0.08]],0.014,mTube);
-    tube([[0.15*s,0.56,0.06],[0.36*s,0.56,0.1],[0.47*s,0.55,0.13]],0.013,mTube);}               // braccio verso il fusello
-  tube([[-0.15,0.56,0.06],[0.15,0.56,0.06]],0.014,mTube);tube([[-0.3,-0.05,0.055],[0.3,-0.05,0.055]],0.012,mTube);
-  tube([[-0.3,-0.56,0.08],[0.3,-0.56,0.08]],0.013,mTube);
-  top([[-0.17,-0.02],[0.17,-0.02],[0.2,0.5],[-0.2,0.5]],0.006,0,mAlu,0.045);                    // pianale
-  cyl(0.024,1.22,mChr,0,-0.52,0.142,'x',12);                                                     // asse posteriore
-  cyl(0.095,0.012,mAlu,-0.22,-0.52,0.142,'x',20);                                                // disco freno posteriore
-  // ---- ruote: gomme con la spalla arrotondata (tornio), cerchi in lega
-  const wheel=(x,y,r,w,brake)=>{const g=new T.Group(),q=w/2,P=[[0.6*r,-q],[r-0.02,-q],[r-0.005,-q+0.012],[r,-q+0.03],[r,q-0.03],[r-0.005,q-0.012],[r-0.02,q],[0.6*r,q]];
-    const tg=new T.LatheGeometry(P.map(p=>new T.Vector2(p[0],p[1])),28);tg.rotateZ(Math.PI/2);const ty=new T.Mesh(tg,mTyre);
-    const rg=new T.CylinderGeometry(0.6*r,0.6*r,w*0.96,20);rg.rotateZ(Math.PI/2);const rm=new T.Mesh(rg,mRim);
-    const hg=new T.CylinderGeometry(0.2*r,0.2*r,w*1.05,10);hg.rotateZ(Math.PI/2);const hb=new T.Mesh(hg,mAlu);
-    [ty,rm,hb].forEach(m=>{m.castShadow=true;g.add(m);});
-    if(brake){const dg=new T.CylinderGeometry(0.42*r,0.42*r,0.01,18);dg.rotateZ(Math.PI/2);const d=new T.Mesh(dg,mAlu);d.position.x=-Math.sign(x)*(q+0.012);g.add(d);}
+  // ================= TELAIO (tubi Ø 30/32 mm)
+  for(const s of [1,-1]){
+    tube([[0.16*s,0.6,0.07],[0.2*s,0.46,0.06],[0.27*s,0.2,0.055],[0.3*s,-0.1,0.055],[0.3*s,-0.42,0.07],[0.26*s,-0.6,0.09]],0.016,mTube);   // longherone
+    tube([[0.16*s,0.6,0.07],[0.33*s,0.56,0.09],[0.43*s,0.53,0.11]],0.015,mTube);                                    // braccio del fusello
+    tube([[0.25*s,0.3,0.06],[0.42*s,0.28,0.08],[0.47*s,0.05,0.085],[0.44*s,-0.25,0.08],[0.29*s,-0.3,0.065]],0.012,mTube); // paraurti laterale (sotto la pancia)
+    box(0.05,0.07,0.1,mCast,0.455*s,0.52,0.12);                                                                       // supporto del fuso a C
+    cyl(0.01,0.12,mChr,0.465*s,0.52,0.13,null,10);                                                                    // perno del fuso
+    tube([[0.03*s,0.47,0.1],[0.25*s,0.49,0.11],[0.44*s,0.5,0.12]],0.007,mChr);                                        // tirante dello sterzo
+    box(0.07,0.09,0.06,mCast,0.27*s,-0.52,0.13);}                                                                     // supporti cuscinetti asse
+  tube([[-0.16,0.6,0.07],[0.16,0.6,0.07]],0.016,mTube);tube([[-0.3,-0.08,0.055],[0.3,-0.08,0.055]],0.014,mTube);tube([[-0.28,-0.45,0.07],[0.28,-0.45,0.07]],0.014,mTube);
+  // paraurti anteriore (sotto il musetto)
+  tube([[-0.16,0.6,0.07],[-0.22,0.8,0.08],[-0.18,0.93,0.1],[0.18,0.93,0.1],[0.22,0.8,0.08],[0.16,0.6,0.07]],0.012,mTube);
+  tube([[-0.12,0.62,0.13],[0,0.9,0.15],[0.12,0.62,0.13]],0.01,mTube);
+  add(topG([[-0.17,0.0],[0.17,0.0],[0.19,0.55],[-0.19,0.55]],0.004,0,0.048,false),mAlu);                            // pianale
+  for(const x of [-0.09,0.09]){box(0.07,0.1,0.012,mAlu,x,0.56,0.15);tube([[x,0.54,0.06],[x,0.56,0.145]],0.008,mChr);}   // pedali freno/gas
+  // serbatoio fra le gambe
+  add(topG([[-0.08,0.2],[0.08,0.2],[0.09,0.38],[-0.09,0.38]],0.09,0.02,0.07),mTank);cyl(0.025,0.02,mBlk,0,0.3,0.2,'z',14);
+  // asse posteriore, disco e pinza del freno, corona
+  cyl(0.025,1.2,mChr,0,-0.52,0.142,'x',16);
+  cyl(0.1,0.01,mAlu,-0.2,-0.52,0.142,'x',28);box(0.05,0.05,0.07,mDark,-0.2,-0.47,0.21);
+  cyl(0.085,0.008,mChain,0.37,-0.52,0.142,'x',28);cyl(0.06,0.03,mAlu,0.37,-0.52,0.142,'x',16);
+
+  // ================= RUOTE: gomme slick con spalla arrotondata, cerchi a razze
+  const wheel=(x,y,r,w,brake)=>{const g=new T.Group(),q=w/2,side=Math.sign(x);
+    const P=[[0.62*r,-q+0.004]];for(let i=0;i<=6;i++){const a=Math.PI/2*(i/6);P.push([r-0.028+0.028*Math.sin(a),-q+0.028-0.028*Math.cos(a)]);}
+    for(let i=0;i<=6;i++){const a=Math.PI/2*(i/6);P.push([r-0.028+0.028*Math.cos(a),q-0.028+0.028*Math.sin(a)]);}P.push([0.62*r,q-0.004]);
+    const tg=new T.LatheGeometry(P.map(p=>new T.Vector2(p[0],p[1])),40);tg.rotateZ(Math.PI/2);const ty=new T.Mesh(tg,mTyre);ty.castShadow=true;g.add(ty);
+    const rg=new T.CylinderGeometry(0.62*r,0.62*r,w*0.97,28,1,true);rg.rotateZ(Math.PI/2);g.add(new T.Mesh(rg,mRim));
+    const face=new T.CylinderGeometry(0.6*r,0.6*r,0.006,28);face.rotateZ(Math.PI/2);const fc=new T.Mesh(face,mRad);fc.position.x=side*(q-0.012);g.add(fc);
+    for(let k=0;k<6;k++){const a=k/6*Math.PI*2,sp=new T.Mesh(new T.BoxGeometry(0.012,0.022,0.5*r),mRim);sp.position.set(side*(q-0.008),Math.sin(a)*0.32*r,Math.cos(a)*0.32*r);sp.rotation.x=-a;g.add(sp);}
+    const hg=new T.CylinderGeometry(0.18*r,0.18*r,w*1.04,14);hg.rotateZ(Math.PI/2);g.add(new T.Mesh(hg,mAlu));
+    const nut=new T.CylinderGeometry(0.07*r,0.07*r,0.02,6);nut.rotateZ(Math.PI/2);const nt=new T.Mesh(nut,mChr);nt.position.x=side*(q+0.015);g.add(nt);
+    if(brake){const dg=new T.CylinderGeometry(0.45*r,0.45*r,0.008,24);dg.rotateZ(Math.PI/2);const d=new T.Mesh(dg,mAlu);d.position.x=-side*(q+0.012);g.add(d);
+      const cp=new T.Mesh(new T.BoxGeometry(0.03,0.05,0.04),mDark);cp.position.set(-side*(q+0.012),-0.03,0.04);g.add(cp);}
     g.position.set(x,y,r);G.add(g);return g;};
-  const W=[wheel(0.55,0.55,0.139,0.13,!!o.kz),wheel(-0.55,0.55,0.139,0.13,!!o.kz),wheel(0.6,-0.52,0.142,o.rw||0.21,false),wheel(-0.6,-0.52,0.142,o.rw||0.21,false)];
+  const rw=o.rw||0.215;
+  const W=[wheel(0.555,0.52,0.139,0.13,!!o.kz),wheel(-0.555,0.52,0.139,0.13,!!o.kz),wheel(0.6,-0.52,0.142,rw,false),wheel(-0.6,-0.52,0.142,rw,false)];
 
-  // ---- carrozzeria
-  // pance laterali: profilo che sale verso dietro, fascia bianca sotto, tabella del numero dietro
-  for(const s of [1,-1]){const x0=0.465*s;
-    side([[0.2,0.07],[0.22,0.12],[0.15,0.165],[-0.15,0.185],[-0.45,0.205],[-0.6,0.195],[-0.63,0.14],[-0.6,0.07]],0.16,0.015,mBody,x0);
-    side([[0.19,0.074],[0.2,0.1],[-0.2,0.122],[-0.52,0.13],[-0.56,0.1],[-0.2,0.082]],0.196,0,mBody2,x0);
-    const pl=plate(0.2,0.085,num,x0+s*0.0995,-0.45,0.162,0,0,0);
-    pl.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,s,0),new T.Vector3(0,0,1),new T.Vector3(s,0,0)));}
-  // musetto (spoiler anteriore) con fascia bianca e bandelle laterali
-  side([[0.7,0.05],[1.0,0.06],[1.02,0.1],[0.95,0.175],[0.74,0.195],[0.68,0.12]],0.9,0.02,mBody,0);
-  side([[0.73,0.205],[0.93,0.183],[0.955,0.16],[0.74,0.18]],0.905,0,mBody2,0);
-  for(const s of [1,-1])side([[0.68,0.05],[1.0,0.06],[0.98,0.215],[0.72,0.235]],0.05,0.012,mBody2,0.45*s);
-  // carenatura frontale (davanti alle gambe) con la tabella del numero sopra
-  side([[0.62,0.11],[0.66,0.15],[0.5,0.29],[0.3,0.39],[0.26,0.355],[0.38,0.2],[0.5,0.11]],0.3,0.03,mBody,0);
-  side([[0.6,0.14],[0.63,0.165],[0.5,0.27],[0.47,0.25]],0.37,0,mBody2,0);
-  plate(0.2,0.12,num,0,0.415,0.382,-0.46,0,Math.PI);
-  // paraurti posteriore: tubo e guscio di plastica
-  tube([[-0.58,-0.7,0.14],[-0.56,-0.88,0.15],[0,-0.92,0.15],[0.56,-0.88,0.15],[0.58,-0.7,0.14]],0.014,mTube);
-  top([[-0.55,-0.97],[0.55,-0.97],[0.57,-0.85],[-0.57,-0.85]],0.09,0.02,mBody,0.1);
-  top([[-0.5,-0.995],[0.5,-0.995],[0.5,-0.985],[-0.5,-0.985]],0.03,0,mBody2,0.14);
-  // sedile in vetroresina/alluminio
-  side([[0.04,0.06],[-0.28,0.06],[-0.4,0.12],[-0.46,0.43],[-0.4,0.45],[-0.34,0.17],[-0.26,0.11],[0.04,0.11]],0.34,0.018,mSeat,0);
-  for(const s of [1,-1])side([[0.0,0.08],[-0.38,0.08],[-0.44,0.38],[-0.37,0.39],[-0.3,0.19],[0.0,0.17]],0.025,0.006,mSeat,0.185*s);
-  // piantone e volante (corona colorata, impugnature nere)
-  tube([[0,0.56,0.09],[0,0.42,0.2],[0,0.2,0.38]],0.012,mChr);
-  const sw=new T.Group();sw.position.set(0,0.18,0.4);sw.rotation.x=0.64;G.add(sw);
-  const ring=new T.Mesh(new T.TorusGeometry(0.145,0.018,10,32),mWheel);ring.castShadow=true;sw.add(ring);
-  for(const a of [Math.PI*0.1,Math.PI*0.9]){const gp=new T.Mesh(new T.TorusGeometry(0.145,0.023,10,12,Math.PI*0.32),mBlk);gp.rotation.z=a-Math.PI*0.16;sw.add(gp);}
-  const hubg=new T.CylinderGeometry(0.05,0.05,0.02,16);hubg.rotateX(Math.PI/2);sw.add(new T.Mesh(hubg,mBlk));
-  for(const a of [0,2.1,-2.1]){const sp=new T.Mesh(new T.BoxGeometry(0.02,0.13,0.008),mBlk);sp.rotation.z=a;sp.position.set(-Math.sin(a)*0.07,Math.cos(a)*0.07,0);sw.add(sp);}
+  // ================= CARROZZERIA (plastica stampata, verniciata)
+  // pance laterali: più strette e basse davanti, salgono verso le ruote posteriori
+  for(const s of [1,-1]){const x0=0.49*s,w=0.17,taper=(x,y,z)=>{const t=Math.min(1,Math.max(0,(0.36-y)/0.72));return[x0+(x-x0)*(0.72+0.28*t),y,z];};
+    add(deform(sideG([[0.36,0.075],[0.37,0.125],[0.3,0.16],[0.05,0.18],[-0.22,0.205],[-0.355,0.2],[-0.37,0.14],[-0.35,0.075]],w,0.022,x0),taper),mBody);
+    add(deform(sideG([[0.35,0.08],[0.33,0.11],[0.0,0.125],[-0.3,0.15],[-0.34,0.1],[0.0,0.088]],w+0.05,0,x0),taper),mBody2);       // fascia bianca
+    add(deform(sideG([[0.3,0.128],[0.0,0.142],[-0.26,0.168],[-0.27,0.158],[0.0,0.134],[0.3,0.122]],w+0.052,0,x0,false),taper),mDark); // filetto nero
+    const px=x0+s*(w/2+0.023);plate(0.17,0.075,px,-0.24,0.163,[0,s,0],[0,0,1],[s,0,0]);}
+  // musetto: largo davanti alle ruote, punte all'indietro e rialzate, fascia bianca in cima
+  const noseDef=(x,y,z)=>{const u=Math.min(1,Math.abs(x)/0.53);return[x,y-0.075*u*u,z+0.035*Math.pow(u,4)];};
+  add(deform(sideG([[0.68,0.06],[0.97,0.07],[1.0,0.1],[0.95,0.16],[0.82,0.19],[0.71,0.175],[0.67,0.11]],1.04,0.022,0),noseDef),mBody);
+  add(deform(sideG([[0.74,0.2],[0.86,0.198],[0.95,0.172],[0.97,0.155],[0.88,0.178],[0.75,0.188]],1.06,0,0,false),noseDef),mBody2);
+  add(deform(sideG([[0.97,0.068],[1.0,0.1],[0.99,0.11],[0.965,0.08]],1.05,0,0,false),noseDef),mDark);                // labbro inferiore
+  plate(0.2,0.1,0,0.84,0.205,[1,0,0],[0,0.55,0.83],[0,-0.83,0.55]);
+  // carenatura frontale (protegge le gambe), si stringe verso l'alto
+  const panDef=(x,y,z)=>[x*(1-0.4*Math.min(1,Math.max(0,(z-0.12)/0.28))),y,z];
+  add(deform(sideG([[0.65,0.1],[0.68,0.15],[0.56,0.25],[0.38,0.36],[0.3,0.385],[0.3,0.33],[0.44,0.21],[0.55,0.1]],0.34,0.035,0),panDef),mBody);
+  add(deform(sideG([[0.64,0.135],[0.66,0.165],[0.55,0.245],[0.52,0.225],[0.6,0.155]],0.43,0,0,false),panDef),mBody2);
+  plate(0.15,0.1,0,0.43,0.335,[-1,0,0],[0,-0.82,0.57],[0,0.57,0.82]);
+  // paraurti posteriore: tubi e guscio di plastica a tutta larghezza
+  for(const s of [1,-1])tube([[0.26*s,-0.6,0.09],[0.45*s,-0.68,0.12],[0.58*s,-0.78,0.13]],0.013,mTube);
+  tube([[-0.58,-0.78,0.13],[0,-0.8,0.13],[0.58,-0.78,0.13]],0.013,mTube);
+  add(topG([[-0.62,-0.86],[0,-0.875],[0.62,-0.86],[0.64,-0.76],[0,-0.75],[-0.64,-0.76]],0.07,0.025,0.085),mBody);
+  add(topG([[-0.6,-0.892],[0.6,-0.877],[0.6,-0.87],[-0.6,-0.885]],0.025,0,0.12,false),mBody2);
+  // sedile in vetroresina con i fianchi avvolgenti
+  const seatDef=(x,y,z)=>[x*(1+0.25*Math.min(1,Math.max(0,(z-0.12)/0.3))),y,z];
+  add(deform(sideG([[0.02,0.058],[-0.27,0.058],[-0.4,0.11],[-0.47,0.42],[-0.41,0.45],[-0.35,0.17],[-0.26,0.105],[0.02,0.105]],0.34,0.02,0),seatDef),mSeat);
+  for(const s of [1,-1]){add(deform(sideG([[0.0,0.08],[-0.36,0.08],[-0.45,0.38],[-0.38,0.39],[-0.31,0.2],[0.0,0.165]],0.025,0.008,0.19*s),seatDef),mSeat);
+    tube([[0.17*s,-0.3,0.1],[0.28*s,-0.36,0.08]],0.008,mChr);tube([[0.2*s,-0.4,0.35],[0.3*s,-0.45,0.08]],0.008,mChr);}  // staffe del sedile
+  // piantone e volante (gira con lo sterzo)
+  tube([[0,0.56,0.09],[0,0.44,0.19],[0,0.22,0.37]],0.011,mChr);
+  const SW=new T.Group(),swT=new T.Group();swT.position.set(0,0.2,0.39);swT.rotation.x=0.62;swT.add(SW);G.add(swT);
+  add(new T.TorusGeometry(0.15,0.014,12,48),mWheel,0,0,0,SW);
+  for(const a of [0.08,0.92]){const gp=add(new T.TorusGeometry(0.15,0.02,12,16,Math.PI*0.34),mBlk,0,0,0,SW);gp.rotation.z=Math.PI*(a-0.17);}
+  const hb=new T.CylinderGeometry(0.045,0.045,0.025,20);hb.rotateX(Math.PI/2);add(hb,mDark,0,0,0,SW);
+  for(const a of [0,2.15,-2.15]){const sp=add(new T.BoxGeometry(0.024,0.11,0.006),mAlu,-Math.sin(a)*0.095,Math.cos(a)*0.095,0,SW);sp.rotation.z=a;}
+  const disp=add(new T.BoxGeometry(0.1,0.045,0.02),mDark,0,0.035,0.014,SW);disp.castShadow=false;
 
-  // ---- motore sul lato destro dietro al sedile
-  const e=o.eng||1;
-  add(new T.BoxGeometry(0.2*e,0.24*e,0.16*e),mAlu,0.33,-0.42,0.2);                                // carter
-  cyl(0.07*e,0.2*e,mAlu,0.33,-0.4,0.2+0.16*e,'z',16);                                              // cilindro
-  for(let f=0;f<5;f++)cyl(0.095*e,0.01,mAlu,0.33,-0.4,0.27*e+0.06+f*0.03*e,'z',18);                // alette
-  cyl(0.05,0.03,mBlk,0.33,-0.4,0.2+0.27*e,'z',12);                                                 // candela/testa
-  cyl(0.03,0.12,mBlk,0.2,-0.38,0.24,'x',10);                                                       // carburatore
-  cyl(0.045,0.1,mBlk,0.12,-0.38,0.24,'x',12);                                                      // filtro/airbox
-  if(o.kz){cyl(0.11,0.05,mAlu,0.45,-0.44,0.2,'x',22);                                              // coperchio frizione/cambio
-    tube([[0.21,0.04,0.12],[0.22,0.06,0.3],[0.24,0.07,0.42]],0.011,mChr);                           // leva del cambio
-    const kn=new T.Mesh(new T.SphereGeometry(0.026,12,10),mBlk);kn.position.set(0.24,0.07,0.43);G.add(kn);}
-  // scarico: collettore curvo e silenziatore verso dietro
-  tube([[0.33,-0.3,0.36*e],[0.42,-0.38,0.42*e],[0.47,-0.55,0.4*e],[0.47,-0.68,0.36]],0.03*e,mChr);
-  cyl(0.05*e,0.24*e,mAlu,0.47,-0.8,0.35,null,16);
-  // radiatore a sinistra del pilota
-  if(o.rad){const r=o.rad;add(new T.BoxGeometry(0.05,0.3*r,0.3*r),mRad,-0.36,-0.12,0.32);
-    add(new T.BoxGeometry(0.06,0.32*r,0.02),mAlu,-0.36,-0.12,0.32+0.16*r);add(new T.BoxGeometry(0.06,0.32*r,0.02),mAlu,-0.36,-0.12,0.32-0.16*r);
-    tube([[-0.36,-0.25,0.2],[-0.2,-0.4,0.18],[0.25,-0.42,0.28]],0.012,mBlk);}
+  // ================= MOTORE sul lato destro (cilindro alettato, testa, carburatore, scatola filtro, scarico)
+  const e=o.eng||1,EX=0.37,EY=-0.36;
+  add(topG([[EX-0.1*e,EY-0.13*e],[EX+0.09*e,EY-0.13*e],[EX+0.1*e,EY+0.12*e],[EX-0.09*e,EY+0.12*e]],0.14*e,0.02,0.11),mCast);   // carter
+  cyl(0.068*e,0.18*e,mCast,EX,EY,0.27+0.08*e,'z',24);
+  cyl(0.074*e,0.012,mAlu,EX,EY,0.27+0.17*e,'z',24);                                                                            // giunto testa (motore raffreddato ad acqua)
+  add(new T.SphereGeometry(0.07*e,20,12,0,Math.PI*2,0,Math.PI/2),mAlu,EX,EY,0.27+0.18*e).rotation.x=Math.PI/2;                 // testa
+  cyl(0.012,0.04,mBlk,EX,EY,0.29+0.22*e,'z',10);
+  cyl(0.028,0.1,mAlu,EX-0.14,EY+0.02,0.22,'x',16);cyl(0.035,0.04,mBlk,EX-0.21,EY+0.02,0.22,'x',16);                            // carburatore
+  add(topG([[0.02,-0.1],[0.2,-0.1],[0.21,0.02],[0.03,0.02]],0.1,0.025,0.12),mDark);tube([[0.12,-0.05,0.24],[0.2,-0.2,0.24],[EX-0.22,EY+0.02,0.22]],0.022,mBlk); // scatola filtro
+  if(o.kz){cyl(0.1,0.045,mCast,EX+0.12,EY,0.19,'x',28);cyl(0.06,0.05,mAlu,EX+0.15,EY,0.19,'x',20);                            // frizione e cambio
+    tube([[0.2,0.08,0.1],[0.21,0.1,0.28],[0.23,0.12,0.4]],0.01,mChr);add(new T.SphereGeometry(0.024,14,10),mBlk,0.23,0.12,0.41);    // leva del cambio
+    box(0.08,0.12,0.08,mDark,-0.32,-0.38,0.13);}                                                                              // batteria
+  tube([[EX+0.06,EY+0.04,0.3*e],[EX+0.14,EY-0.04,0.31*e],[EX+0.16,EY-0.18,0.3],[EX+0.14,EY-0.32,0.27]],0.03*e,mChr);         // collettore
+  cyl(0.06*e,0.16*e,mChr,EX+0.14,EY-0.4,0.265,null,24);cyl(0.045*e,0.16*e,mAlu,EX+0.13,EY-0.55,0.26,null,24);cyl(0.018,0.05,mChr,EX+0.13,EY-0.65,0.26,null,12);                         // silenziatore
+  // catena dal pignone alla corona
+  tube([[EX-0.02,EY,0.17],[0.37,-0.52,0.23],[0.37,-0.6,0.142],[0.37,-0.52,0.06],[EX-0.02,EY,0.12]],0.006,mChain);
+  // radiatore a sinistra del pilota con i manicotti
+  if(o.rad){const r=o.rad;box(0.04,0.3*r,0.28*r,mRad,-0.37,-0.14,0.33);
+    for(const dz of [0.15,-0.15])box(0.055,0.32*r,0.018,mAlu,-0.37,-0.14,0.33+dz*r);for(const dy of [0.16,-0.16])box(0.055,0.018,0.3*r,mAlu,-0.37,-0.14+dy*r,0.33);
+    tube([[-0.36,-0.29,0.22],[-0.2,-0.46,0.17],[0.2,-0.45,0.2],[EX-0.05,EY-0.05,0.3]],0.013,mBlk);tube([[-0.36,0.01,0.22],[-0.25,0.05,0.12],[0.2,-0.2,0.14],[EX-0.06,EY,0.18]],0.013,mBlk);}
 
-  // ---- pilota seduto (scala p per junior e bambini): busto, gambe verso i pedali, braccia al volante, casco
-  const p=o.p||1,Pp=(x,y,z)=>[x*p,-0.3+(y+0.3)*p,0.08+(z-0.08)*p];
-  limb(Pp(0,-0.32,0.19),Pp(0,-0.39,0.5),0.13,mSuit);                                                // busto
-  for(const s of [1,-1]){limb(Pp(0.1*s,-0.2,0.16),Pp(0.1*s,0.15,0.2),0.065,mSuit);                    // cosce
-    limb(Pp(0.1*s,0.15,0.2),Pp(0.11*s,0.5,0.12),0.055,mSuit);                                       // gambe
-    limb(Pp(0.17*s,-0.38,0.5),Pp(0.17*s,-0.12,0.35),0.045,mSuit);                                   // braccio
-    limb(Pp(0.17*s,-0.12,0.35),[0.13*s,0.14,0.43],0.04,mSuit);}                                     // avambraccio fino al volante
-  const hp=Pp(0,-0.36,0.68),hr=0.135*Math.max(0.86,p);
-  const helm=new T.Mesh(new T.SphereGeometry(hr,24,18),mHel);helm.position.set(hp[0],hp[1],hp[2]);helm.castShadow=true;G.add(helm);
-  const vis=new T.Mesh(new T.SphereGeometry(hr*1.015,24,12,-Math.PI/2-0.95,1.9,1.2,0.55),mVis);vis.position.copy(helm.position);vis.rotation.x=Math.PI/2;G.add(vis);
-  const st=new T.Mesh(new T.TorusGeometry(hr*0.99,0.012,6,24,Math.PI),mBody2);st.position.copy(helm.position);st.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,1),new T.Vector3(1,0,0)));G.add(st);
-  K.visible=false;return{K,W};}
+  // ================= PILOTA (tuta a due colori, guanti, stivaletti, casco con visiera). D si inclina in curva.
+  const p=o.p||1,Pp=(x,y,z)=>[x*p,-0.3+(y+0.3)*p,0.06+(z-0.06)*p];
+  const D=new T.Group();G.add(D);
+  limb(Pp(0,-0.31,0.18),Pp(0,-0.38,0.47),0.135*p,mSuit,D,1.2,0.8);                                          // busto
+  limb(Pp(0,-0.36,0.43),Pp(0,-0.37,0.5),0.115*p,mSuit2,D,1.3,0.85);                                        // spalle (colore 2)
+  const nk=Pp(0,-0.375,0.56);cyl(0.045*p,0.07*p,mSuit2,nk[0],nk[1],nk[2],'z',12,D);                         // collo
+  for(const s of [1,-1]){limb(Pp(0.09*s,-0.2,0.14),Pp(0.1*s,0.14,0.19),0.07*p,mSuit,G);                     // coscia
+    limb(Pp(0.1*s,0.14,0.19),Pp(0.1*s,0.5,0.12),0.055*p,mSuit,G);                                          // gamba
+    limb(Pp(0.1*s,0.5,0.12),Pp(0.1*s,0.58,0.14),0.045*p,mGlove,G);                                          // stivaletto
+    limb(Pp(0.18*s,-0.37,0.47),Pp(0.19*s,-0.14,0.36),0.048*p,mSuit2,D);                                     // braccio
+    const hand=[0.135*s,0.155,0.44];limb(Pp(0.19*s,-0.14,0.36),hand,0.042*p,mSuit,D);                        // avambraccio
+    add(new T.SphereGeometry(0.035,14,10),mGlove,hand[0],hand[1],hand[2],D);}                                // guanto
+  const hp=Pp(0,-0.37,0.66),hr=0.13*Math.max(0.86,p);
+  const helm=add(new T.SphereGeometry(hr,32,24),mHel,hp[0],hp[1],hp[2],D);helm.scale.set(1,1.12,1);
+  const chin=add(new T.SphereGeometry(hr*0.75,24,12,0,Math.PI*2,Math.PI*0.55,Math.PI*0.45),mHel,hp[0],hp[1]+hr*0.35,hp[2]-hr*0.25,D);chin.rotation.x=Math.PI/2;chin.scale.set(1.05,1,0.9);
+  const vis=add(new T.SphereGeometry(hr*1.02,32,12,-Math.PI/2-0.95,1.9,1.25,0.5),mVis,hp[0],hp[1],hp[2],D);vis.rotation.x=Math.PI/2;vis.scale.set(1,1.12,1);
+  const st=add(new T.TorusGeometry(hr*1.0,0.014,6,32,Math.PI),mSuit2,hp[0],hp[1],hp[2],D);basis(st,[0,1,0],[0,0,1],[1,0,0]);st.scale.set(1,1,1.12);
+  K.visible=false;return{K,W,D,SW};}
 function g3KartFam(id){return /^(kz2|kzn|kz)/.test(id||'kz2')?'kz':/^(okj|oknj|x30j)$/.test(id)?'jr':id==='mini'?'mini':id==='u10'?'u10':'ok';}
 function g3LapTarget(M,rev,cat,lvl){const c=LAPCAT.find(x=>x.id===cat)||LAPCAT[0],L=LAPLVL.find(x=>x.id===lvl)||LAPLVL[1],pr=g3Profile(M,rev,c);let base,src;
   const mine=store.get('tc_p3lap_'+M.id+'_'+c.id,null);
