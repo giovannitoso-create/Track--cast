@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='10/12/2026 12:55';
+const TC_VER='10/12/2026 13:30';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2448,25 +2448,62 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
       this.lineM=new T.MeshStandardMaterial({side:T.DoubleSide,color:0xe2dfd8,roughness:0.7,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
       this.kerbM=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:0.55,metalness:0});
       // cielo per i riflessi dell'asfalto bagnato
-      // il kart del giro virtuale: telaio, pance laterali, musetto, paraurti, 4 ruote, motore, pilota con casco
-      try{const K=new T.Group(),M_=(c,r)=>new T.MeshStandardMaterial({color:c,roughness:r==null?0.5:r,metalness:0.1}),bx=(w,l,h,mat,x,y,z,rx)=>{const m=new T.Mesh(new T.BoxGeometry(w,l,h),mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;m.castShadow=true;K.add(m);return m;};
-        const red=M_(0xc8102e,0.35),blk=M_(0x161618,0.8),gry=M_(0x8a8f96,0.4),wht=M_(0xf2f2f2,0.3),suit=M_(0x1d3f8f,0.7),vis=M_(0x111318,0.1);
-        bx(0.9,1.55,0.03,gry,0,0,0.06);                                   // pianale
-        bx(0.22,0.85,0.16,red,0.52,-0.05,0.13);bx(0.22,0.85,0.16,red,-0.52,-0.05,0.13); // pance
-        bx(0.95,0.32,0.18,red,0,0.88,0.13,-0.25);                         // musetto
-        bx(0.55,0.42,0.06,red,0,0.48,0.16,-0.35);                         // carenatura frontale
-        bx(1.25,0.12,0.12,blk,0,-0.98,0.15);                              // paraurti posteriore
-        bx(0.28,0.3,0.3,gry,0.34,-0.55,0.22);                             // motore
-        const wheel=(x,y,rad,w)=>{const g=new T.Group(),t=new T.Mesh(new T.CylinderGeometry(rad,rad,w,18),blk),rim=new T.Mesh(new T.CylinderGeometry(rad*0.62,rad*0.62,w*1.02,12),gry);
-          t.rotation.z=Math.PI/2;rim.rotation.z=Math.PI/2;t.castShadow=true;g.add(t,rim);g.position.set(x,y,rad);K.add(g);return g;};
-        this.kW=[wheel(0.6,0.68,0.135,0.13),wheel(-0.6,0.68,0.135,0.13),wheel(0.66,-0.7,0.14,0.2),wheel(-0.66,-0.7,0.14,0.2)];
-        bx(0.42,0.36,0.08,blk,0,-0.28,0.14);                              // sedile
-        const torso=bx(0.36,0.26,0.42,suit,0,-0.26,0.38,-0.25);           // pilota
-        bx(0.08,0.4,0.08,suit,0.2,0.05,0.3,-0.9);bx(0.08,0.4,0.08,suit,-0.2,0.05,0.3,-0.9); // braccia
-        const helm=new T.Mesh(new T.SphereGeometry(0.135,20,14),wht);helm.position.set(0,-0.2,0.68);helm.castShadow=true;K.add(helm);
-        const v=new T.Mesh(new T.SphereGeometry(0.137,20,10,-0.9,1.8,1.2,0.7),vis);v.position.copy(helm.position);v.rotation.z=Math.PI/2;v.rotation.x=0;K.add(v);
-        const sw=new T.Mesh(new T.TorusGeometry(0.13,0.018,8,20),blk);sw.position.set(0,0.12,0.4);sw.rotation.x=-1.1;K.add(sw);
-        K.visible=false;this.scene.add(K);this.kartG=K;}catch(e){this.kartG=null;}
+      // i kart del giro virtuale, uno per famiglia di categoria (misure in metri, y = avanti):
+      //  KZ (KZ2/KZN): motore col cambio grande, leva del cambio, radiatore, freni anteriori, scarico lungo
+      //  OK/OK-N/X30: monomarcia, radiatore a sinistra, niente freni davanti
+      //  Junior (OKJ/OK-NJ/X30 Jr): come l'OK con pilota più piccolo
+      //  MINI Gr.3 e U10: telaio corto, ruote piccole, motore 60 cc, bambino alla guida
+      try{const M_=(c,r,mt)=>new T.MeshStandardMaterial({color:c,roughness:r==null?0.5:r,metalness:mt||0.1}),
+          blk=M_(0x161618,0.8),gry=M_(0x8a8f96,0.4),alu=M_(0xc9cdd2,0.25,0.7),wht=M_(0xf2f2f2,0.3),vis=M_(0x111318,0.08),
+          chr=M_(0xb5b9be,0.2,0.85),rad=M_(0x2b2f36,0.55,0.3),org=M_(0xe8e6e1,0.4),disc=M_(0x9a9ea4,0.3,0.8),tube=M_(0x3b3f45,0.45,0.4);
+        const mk=o=>{const K=new T.Group(),S=o.s,body=M_(o.col,0.35),suit=M_(o.suit,0.7),hel=M_(o.hel,0.25),
+            bx=(w,l,h,mat,x,y,z,rx,ry)=>{const m=new T.Mesh(new T.BoxGeometry(w*S,l*S,h*S),mat);m.position.set(x*S,y*S,z*S);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;m.castShadow=true;K.add(m);return m;},
+            cyl=(r,h,mat,x,y,z,rz,rx,seg)=>{const m=new T.Mesh(new T.CylinderGeometry(r*S,r*S,h*S,seg||14),mat);m.position.set(x*S,y*S,z*S);if(rz)m.rotation.z=rz;if(rx)m.rotation.x=rx;m.castShadow=true;K.add(m);return m;};
+          // telaio a tubi e pianale
+          cyl(0.016,1.5,tube,0.3,-0.02,0.07,0,0,8);cyl(0.016,1.5,tube,-0.3,-0.02,0.07,0,0,8);cyl(0.016,1.1,tube,0,0.62,0.07,Math.PI/2,0,8);cyl(0.016,1.3,tube,0,-0.62,0.07,Math.PI/2,0,8);
+          bx(0.62,0.9,0.02,alu,0,0.05,0.05);
+          // carrozzeria: pance, musetto, carenatura frontale con numero, paraurti posteriore
+          bx(0.2,0.82,0.15,body,0.53,-0.06,0.13);bx(0.2,0.82,0.15,body,-0.53,-0.06,0.13);
+          bx(0.92,0.3,0.17,body,0,0.9,0.13,-0.22);bx(0.5,0.4,0.05,body,0,0.5,0.17,-0.38);bx(0.26,0.2,0.012,wht,0,0.52,0.215,-0.38);
+          bx(1.2,0.11,0.11,blk,0,-0.97,0.15);bx(0.12,0.3,0.06,blk,0.55,-0.86,0.15);bx(0.12,0.3,0.06,blk,-0.55,-0.86,0.15);
+          // asse posteriore, ruote
+          cyl(0.025,1.28,chr,0,-0.7,0.14,Math.PI/2,0,10);
+          const wheel=(x,y,r,w,brake)=>{const g=new T.Group(),t=new T.Mesh(new T.CylinderGeometry(r*S,r*S,w*S,20),blk),rim=new T.Mesh(new T.CylinderGeometry(r*0.6*S,r*0.6*S,w*1.02*S,12),alu);
+            t.rotation.z=Math.PI/2;rim.rotation.z=Math.PI/2;t.castShadow=true;g.add(t,rim);if(brake){const d=new T.Mesh(new T.CylinderGeometry(r*0.5*S,r*0.5*S,0.012*S,16),disc);d.rotation.z=Math.PI/2;d.position.x=-Math.sign(x)*(w*0.62)*S;g.add(d);}
+            g.position.set(x*S,y*S,r*S);K.add(g);return g;};
+          const W=[wheel(0.6,0.66,o.rf,0.13,o.fb),wheel(-0.6,0.66,o.rf,0.13,o.fb),wheel(0.66,-0.7,o.rr,o.rw,false),wheel(-0.66,-0.7,o.rr,o.rw,false)];
+          // disco freno posteriore
+          cyl(0.1,0.015,disc,-0.25,-0.7,0.14,Math.PI/2,0,18);
+          // motore sul lato destro: cilindro con alette, carter, carburatore
+          const e=o.eng;bx(0.26*e,0.32*e,0.24*e,alu,0.33,-0.56,0.2);cyl(0.075*e,0.22*e,gry,0.33,-0.56,0.38*e+0.06,0,Math.PI/2,12);
+          for(let f=0;f<4;f++)cyl(0.1*e,0.012,gry,0.33,-0.56,0.27+f*0.04*e,0,Math.PI/2,12);
+          cyl(0.035,0.12,blk,0.18,-0.5,0.24,Math.PI/2,0,8);
+          if(o.kz){bx(0.12,0.22,0.12,alu,0.49,-0.6,0.2);                       // scatola del cambio
+            cyl(0.012,0.28,chr,0.28,0.0,0.3,0,1.25,6);const kn=new T.Mesh(new T.SphereGeometry(0.025*S,10,8),blk);kn.position.set(0.28*S,0.04*S,0.43*S);K.add(kn);} // leva del cambio
+          // scarico
+          if(o.exh){const ex=new T.Mesh(new T.TorusGeometry(0.16*S*o.exh,0.035*S,8,16,Math.PI*1.1),chr);ex.position.set(0.47*S,-0.72*S,0.32*S);ex.rotation.set(0,Math.PI/2,0.2);ex.castShadow=true;K.add(ex);
+            cyl(0.05,0.32*o.exh,org,0.5,-0.98,0.3,0,0,12);}
+          // radiatore a sinistra del pilota (non sulla MINI)
+          if(o.rad){bx(0.04,0.32*o.rad,0.3*o.rad,rad,-0.4,-0.2,0.32);bx(0.05,0.34*o.rad,0.02,alu,-0.4,-0.2,0.32+0.15*o.rad);}
+          // sedile e pilota (scala a parte per bambini e junior)
+          const P=o.p,pz=0.02;bx(0.4*P,0.34*P,0.08,blk,0,-0.3,0.14);
+          bx(0.34*P,0.24*P,0.4*P,suit,0,-0.28,0.16+0.2*P+pz,-0.25);
+          bx(0.08,0.38*P,0.08,suit,0.19*P,0.02,0.16+0.15*P,-0.9);bx(0.08,0.38*P,0.08,suit,-0.19*P,0.02,0.16+0.15*P,-0.9);
+          bx(0.09,0.5*P,0.08,suit,0.13*P,0.25,0.12,-0.12);bx(0.09,0.5*P,0.08,suit,-0.13*P,0.25,0.12,-0.12);   // gambe verso i pedali
+          const hz=(0.16+0.5*P)*S,helm=new T.Mesh(new T.SphereGeometry(0.135*S*Math.max(0.85,P),20,14),hel);helm.position.set(0,-0.22*S,hz);helm.castShadow=true;K.add(helm);
+          const v=new T.Mesh(new T.SphereGeometry(0.137*S*Math.max(0.85,P),20,10,-0.9,1.8,1.2,0.7),vis);v.position.copy(helm.position);v.rotation.z=Math.PI/2;K.add(v);
+          bx(0.03,0.2,0.02,wht,0,-0.22,hz/S+0.13*Math.max(0.85,P));                                       // striscia sul casco
+          cyl(0.012,0.3,chr,0,0.22,0.22,0,-0.55,6);                                                       // piantone
+          const sw=new T.Mesh(new T.TorusGeometry(0.13*S*(o.sw||1),0.018*S,8,20),blk);sw.position.set(0,0.12*S,(0.3+0.12*P)*S);sw.rotation.x=-1.1;K.add(sw);
+          K.visible=false;this.scene.add(K);return{K,W};};
+        const D=(o)=>Object.assign({s:1,rf:0.135,rr:0.14,rw:0.2,fb:false,kz:false,eng:1,exh:1,rad:1,p:1,sw:1},o);
+        this.karts={
+          kz:mk(D({col:0xc8102e,suit:0x1d3f8f,hel:0xf2f2f2,fb:true,kz:true,eng:1.2,exh:1.15,rad:1.15})),
+          ok:mk(D({col:0x1565c0,suit:0x202326,hel:0xffd60a})),
+          jr:mk(D({col:0x1f9d55,suit:0x2a2d6e,hel:0xf2f2f2,p:0.88})),
+          mini:mk(D({s:0.84,col:0xf2b705,suit:0xc8102e,hel:0x30a0ff,rf:0.13,rr:0.135,rw:0.15,eng:0.75,exh:0.8,rad:0,p:0.8,sw:0.85})),
+          u10:mk(D({s:0.8,col:0xff7a1a,suit:0x1d3f8f,hel:0xf2f2f2,rf:0.13,rr:0.135,rw:0.15,eng:0.7,exh:0.75,rad:0,p:0.74,sw:0.82}))};
+        this.kartG=this.karts.kz.K;this.kW=this.karts.kz.W;}catch(e){this.kartG=null;this.karts=null;}
       this.mkEnv=()=>{try{const ce=document.createElement('canvas');ce.width=256;ce.height=128;const ge=ce.getContext('2d'),gg=ge.createLinearGradient(0,0,0,128);gg.addColorStop(0,'#5d86c4');gg.addColorStop(0.48,'#dfe8f2');gg.addColorStop(0.52,'#6f7563');gg.addColorStop(1,'#3c4232');
         ge.fillStyle=gg;ge.fillRect(0,0,256,128);const et=new T.CanvasTexture(ce);et.mapping=T.EquirectangularReflectionMapping;et.colorSpace=T.SRGBColorSpace;const pm=new T.PMREMGenerator(this.r);this.scene.environment=pm.fromEquirectangular(et).texture;pm.dispose();}catch(e){}};
     },
@@ -2498,7 +2535,7 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
       // ombre: la "telecamera" del sole copre tutta la pista
       try{let mx=0;P.forEach(p=>{mx=Math.max(mx,Math.abs(p.x),Math.abs(p.y));});const c=this.sun.shadow.camera,e=mx+40;c.left=-e;c.right=e;c.top=e;c.bottom=-e;c.near=1;c.far=2000;c.updateProjectionMatrix();}catch(e){}
       this.trackOn=true;},
-    kart(on,x,y,hd,steer,spin,roll){const K=this.kartG;if(!K)return false;K.visible=!!on;if(!on)return true;let z=0;try{const v=this.raw?this.raw(x,y):null;z=v==null?(this.kz||0):v-this.e0;}catch(e){}this.kz=z;
+    kart(on,x,y,hd,steer,spin,roll,cat){if(this.karts){const f=g3KartFam(cat);Object.entries(this.karts).forEach(([k,v])=>{v.K.visible=false;if(k===f){this.kartG=v.K;this.kW=v.W;}});}const K=this.kartG;if(!K)return false;K.visible=!!on;if(!on)return true;let z=0;try{const v=this.raw?this.raw(x,y):null;z=v==null?(this.kz||0):v-this.e0;}catch(e){}this.kz=z;
       K.position.set(x,y,z+0.04);K.rotation.set(0,(roll||0),-hd*Math.PI/180,'ZXY');if(this.kW){this.kW[0].rotation.z=-steer;this.kW[1].rotation.z=-steer;this.kW.forEach(w=>{w.children.forEach(c=>c.rotation.x=spin);});}return true;},
     wet(on){if(!this.asphM)return;this.asphM.roughness=on?0.18:0.92;this.asphM.envMapIntensity=on?1.2:0.35;this.asphM.color.setScalar(on?0.62:1);this.asphM.needsUpdate=true;},
     build(M,trees,tyres){const T2=T,G=this.G;this.meshes.forEach(x=>{this.scene.remove(x);});this.meshes=[];const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540;
@@ -2681,7 +2718,7 @@ function g3Tour(on){const m=G3.map,M=P3.M;const b=$('g3tour');if(on===false||(on
     if(crossed&&T.lt>T.LT.tgt*0.5){T.lap++;T.last1=T.lt;T.best=T.best==null?T.lt:Math.min(T.best,T.lt);T.lt=0;}
     const a=posK(T.d),b=posK(T.d+2.5),hd=(Math.atan2(b.x-a.x,b.y-a.y)*180/Math.PI+360)%360;T.kh=T.kh==null?hd:(T.kh+angD(T.kh,hd)*Math.min(1,dt*9)+360)%360;
     const steer=Math.max(-0.45,Math.min(0.45,angD(T.kh,(Math.atan2(posK(T.d+6).x-a.x,posK(T.d+6).y-a.y)*180/Math.PI+360)%360)*Math.PI/180*1.6));T.spin=(T.spin+T.v*dt/0.14)%(Math.PI*2);
-    const L=G3.three,shown=!!(L&&!L.dead&&L.kart(true,a.x,a.y,T.kh,steer,T.spin,-steer*0.05));T.kart=shown;if(!shown)g3KartFallback(M,a,T.kh);
+    const L=G3.three,shown=!!(L&&!L.dead&&L.kart(true,a.x,a.y,T.kh,steer,T.spin,-steer*0.05,T.LT&&T.LT.c&&T.LT.c.id));T.kart=shown;if(!shown)g3KartFallback(M,a,T.kh);
     T.bh=T.bh==null?T.kh:(T.bh+angD(T.bh,T.kh)*Math.min(1,dt*2.6)+360)%360;const br=T.bh*Math.PI/180,c={x:a.x+Math.sin(br)*4.5,y:a.y+Math.cos(br)*4.5};
     m.jumpTo({center:g3LL(M,c),bearing:T.bh,pitch:72,zoom:21});if(Math.round(T.d/3)%4===0){const i=rev?n-1-k:k;if(G3.sel!==i){G3.sel=i;g3Card(i);}}
     g3LapBarTick(T);T.raf=requestAnimationFrame(step);};
@@ -2743,6 +2780,7 @@ function g3Profile(M,rev,c){const P=M.P,n=P.length,id=k=>M.closed?((k%n)+n)%n:Ma
   for(let rnd=0;rnd<(M.closed?2:1);rnd++){for(let k=0;k<n;k++){const j=k+1;if(!M.closed&&j>=n)break;const jj=id(j);v[jj]=Math.min(vc[jj],v[jj],Math.sqrt(v[k]*v[k]+2*acc(v[k])*ds[k]));}}
   for(let rnd=0;rnd<(M.closed?2:1);rnd++){for(let k=n-1;k>=0;k--){const j=k+1;if(!M.closed&&j>=n)continue;const jj=id(j);v[k]=Math.min(v[k],Math.sqrt(v[jj]*v[jj]+2*c.brk*ds[k]));}}
   let T=0;for(let k=0;k<(M.closed?n:n-1);k++)T+=ds[k]/((v[k]+v[id(k+1)])/2);return{v,ds,T};}
+function g3KartFam(id){return /^(kz2|kzn|kz)/.test(id||'kz2')?'kz':/^(okj|oknj|x30j)$/.test(id)?'jr':id==='mini'?'mini':id==='u10'?'u10':'ok';}
 function g3LapTarget(M,rev,cat,lvl){const c=LAPCAT.find(x=>x.id===cat)||LAPCAT[0],L=LAPLVL.find(x=>x.id===lvl)||LAPLVL[1],pr=g3Profile(M,rev,c);let base,src;
   const mine=store.get('tc_p3lap_'+M.id+'_'+c.id,null);
   const TM=timingFor(CUR),ref=LAPCAT[0].lon;
