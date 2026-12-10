@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='10/12/2026 10:00';
+const TC_VER='10/12/2026 10:45';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2696,18 +2696,28 @@ const LAPCAT=[
   {id:'okj',n:'OKJ',lon:47.513,alat:21,brk:11,acap:6.5,pm:66,vmax:33.5},
   {id:'oknj',n:'OK-NJ',lon:47.032,alat:21,brk:11,acap:6.5,pm:68,vmax:33.5},
   {id:'mini',n:'MINI Gr.3',lon:52.806,alat:17,brk:9,acap:4.5,pm:42,vmax:27.5},
-  {id:'u10',n:'MINI U10',lon:53.135,alat:16.8,brk:9,acap:4.4,pm:41,vmax:27.3}];
+  {id:'u10',n:'MINI U10',lon:53.135,alat:16.8,brk:9,acap:4.4,pm:41,vmax:27.3},
+  {id:'kzn',n:'KZN',lon:47.3,alat:22,brk:15,acap:8,pm:85,vmax:35.5},
+  {id:'x30s',n:'X30 Senior',lon:48.14,alat:20.5,brk:10.5,acap:6.4,pm:66,vmax:33.5},
+  {id:'x30j',n:'X30 Junior',lon:50.43,alat:19.5,brk:10,acap:5.6,pm:56,vmax:31.5}];
 const LAPLVL=[{id:'pole',n:'Tempo da pole',add:0,mul:1},{id:'fast',n:'Pilota veloce',add:0.8,mul:1},{id:'club',n:'Amatore',add:0,mul:1.06}];
 // Tempi dei cronometristi: migliori giri ufficiali in qualifica (asciutto) dalle classifiche WSK e ACI Karting.
 // [secondi, gara, data]. Se una categoria manca su una pista, si ricava dal tempo KZ2 di quella pista con i rapporti di Lonato.
 const TIMING=[
-  {re:/lonato|south ?garda/i,n:'South Garda Karting (Lonato)',t:{kz2:[44.832,'WSK Super Master Series','06/03/2026'],ok:[45.722,'WSK Super Master Series','06/03/2026'],okj:[46.889,'WSK Super Master Series','06/03/2026'],
-     okn:[47.233,'WSK Euro Series','16/04/2026'],oknj:[47.032,'WSK Super Master Series','06/03/2026'],mini:[52.806,'WSK Euro Series','16/04/2026'],u10:[53.135,'WSK Euro Series','16/04/2026']}},
-  {re:/franciacorta|castrezzato/i,n:'Franciacorta Karting Track',t:{kz2:[44.916,'WSK Super Master Series','20/03/2026'],ok:[45.884,'WSK Super Master Series','20/03/2026'],okj:[47.221,'WSK Super Master Series','20/03/2026'],
+  {re:/lonato|south ?garda/i,t:{kz2:[44.832,'WSK Super Master Series','06/03/2026'],ok:[45.722,'WSK Super Master Series','06/03/2026'],okj:[46.889,'WSK Super Master Series','06/03/2026'],
+     okn:[47.233,'WSK Euro Series','16/04/2026'],oknj:[47.032,'WSK Super Master Series','06/03/2026'],mini:[52.806,'WSK Euro Series','16/04/2026'],u10:[53.135,'WSK Euro Series','16/04/2026'],
+     x30s:[48.140,'WSK Final Cup',''],x30j:[50.430,'WSK Final Cup','']}},
+  {re:/franciacorta|castrezzato/i,t:{kz2:[44.916,'WSK Super Master Series','20/03/2026'],ok:[45.884,'WSK Super Master Series','20/03/2026'],okj:[47.221,'WSK Super Master Series','20/03/2026'],
      mini:[53.788,'WSK Super Master Series','20/03/2026'],u10:[55.331,'WSK Final Cup','24/10/2025']}},
-  {re:/cremona|san martino del lago/i,n:'Cremona Circuit',t:{kz2:[46.451,'WSK Final Cup','07/11/2025'],ok:[46.907,'WSK Euro Series','03/07/2025'],okj:[47.279,'WSK Euro Series','03/07/2025'],
+  {re:/cremona|san martino del lago/i,t:{kz2:[46.451,'WSK Final Cup','07/11/2025'],ok:[46.907,'WSK Euro Series','03/07/2025'],okj:[47.279,'WSK Euro Series','03/07/2025'],
      mini:[52.314,'WSK Euro Series','03/07/2025'],u10:[53.133,'WSK Euro Series','03/07/2025']}},
-  {re:/la conca|muro leccese/i,n:'La Conca',t:{kz2:[46.783,'Campionato Italiano ACI Karting','29/05/2026']}}];
+  {re:/la conca|muro leccese/i,t:{kz2:[46.783,'Campionato Italiano ACI Karting','29/05/2026'],okn:[47.681,'Campionato Italiano ACI Karting','29/05/2026']}},
+  {re:/viterbo|leopard/i,t:{kz2:[51.118,'WSK Super Master Series','20/02/2026'],ok:[51.883,'WSK Super Master Series','20/02/2026'],okj:[53.640,'WSK Super Master Series','14/03/2025']}},
+  {re:/sarno|internazionale napoli/i,t:{ok:[56.776,'WSK Super Master Series','07/02/2025'],okj:[58.613,'WSK Super Master Series','07/02/2025'],mini:[65.688,'WSK Super Master Series','07/02/2025'],u10:[66.951,'WSK Super Master Series','07/02/2025']}},
+  {re:/triscina|castelvetrano/i,t:{kz2:[45.186,'Campionato Italiano ACI Karting','19/04/2024'],u10:[53.006,'Campionato Italiano ACI Karting','19/04/2024']}},
+  {re:/salentina|ugento/i,t:{x30s:[56.222,'Campionato Italiano ACI Karting','24/06/2022'],x30j:[57.770,'Campionato Italiano ACI Karting','24/06/2022'],kzn:[55.205,'Campionato Italiano ACI Karting','24/06/2022']}},
+  {re:/jesolo/i,t:{x30s:[46.743,'IAME Series Italy','07/05/2023']}},
+  {re:/valle del liri|\barce\b/i,t:{kz2:[44.838,'Coppa Italia ACI Karting','']}}];
 const timingFor=t=>{const k=((t&&t.name)||'')+' '+((t&&t.town)||'')+' '+((t&&t.id)||'');return TIMING.find(x=>x.re.test(k))||null;};
 // profilo di velocità quasi-statico: velocità massima in ogni curva (aderenza laterale), poi accelerazioni e frenate tra una curva e l'altra
 function g3Profile(M,rev,c){const P=M.P,n=P.length,id=k=>M.closed?((k%n)+n)%n:Math.max(0,Math.min(n-1,k)),hd=k=>{const i=rev?n-1-id(k):id(k);return rev?(P[i].hd+180)%360:P[i].hd;};
@@ -2722,8 +2732,8 @@ function g3LapTarget(M,rev,cat,lvl){const c=LAPCAT.find(x=>x.id===cat)||LAPCAT[0
   const mine=store.get('tc_p3lap_'+M.id+'_'+c.id,null);
   const TM=timingFor(CUR),ref=LAPCAT[0].lon;
   if(mine>0){base=mine;src='il tuo tempo';}
-  else if(TM&&TM.t[c.id]){const x=TM.t[c.id];base=x[0];src=`cronometraggio ufficiale · ${x[1]} ${x[2]} (${fmt(x[0],3)} s)`;}
-  else if(TM&&TM.t.kz2){const x=TM.t.kz2;base=x[0]*c.lon/ref;src=`dal tempo ufficiale KZ2 (${x[1]} ${x[2]})`;}
+  else if(TM&&TM.t[c.id]){const x=TM.t[c.id];base=x[0];src=`cronometraggio ufficiale · ${x[1]}${x[2]?' '+x[2]:''} (${fmt(x[0],3)} s)`;}
+  else if(TM){const ord=['kz2','ok','okn','x30s','kzn','okj','oknj','x30j','mini','u10'],k=ord.find(q=>TM.t[q]),x=TM.t[k],a=LAPCAT.find(q=>q.id===k);base=x[0]*c.lon/a.lon;src=`ricavato dal tempo ufficiale ${a.n} (${x[1]}${x[2]?' '+x[2]:''})`;}
   else{const kz=g3Profile(M,rev,LAPCAT[0]).T*1.06;base=kz*c.lon/ref;src='stimato sul tracciato (nessun tempo ufficiale)';}
   const tgt=mine>0?base:(base+L.add)*L.mul;return{c,L,pr,tgt,src,scale:pr.T/tgt};}
 // barra del giro: categoria, livello, cronometro, velocità
