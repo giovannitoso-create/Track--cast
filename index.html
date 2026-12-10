@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='10/12/2026 11:40';
+const TC_VER='10/12/2026 12:05';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2723,6 +2723,9 @@ const TIMING=[
   {re:/circuito del sele|\bsele\b|battipaglia/i,t:{kz2:[47.557,'Coppa dei Campioni ACI Sport','11/2024'],mini:[55.302,'Coppa dei Campioni ACI Sport','11/2024'],kzn:[48.207,'Coppa dei Campioni ACI Sport','11/2024']}},
   {re:/cogis|corridonia/i,t:{kz2:[39.235,'Coppa Italia di Zona','28/04/2024'],okn:[40.822,'Coppa Italia di Zona','28/04/2024'],oknj:[41.264,'Coppa Italia di Zona','28/04/2024'],
      u10:[45.506,'Coppa Italia di Zona','28/04/2024'],mini:[44.592,'Trofeo Nazionale MINI ACI','06/09/2025'],kzn:[39.664,'Campionato Italiano KZN','06/09/2025']}},
+  {re:/val vibrata|sant'?egidio/i,t:{kz2:[48.278,'Campionato Italiano ACI Karting','24/07/2026'],okn:[49.829,'Campionato Italiano ACI Karting','24/07/2026'],oknj:[50.626,'Campionato Italiano ACI Karting','24/07/2026'],
+     mini:[57.012,'Campionato Italiano ACI Karting','24/07/2026'],u10:[57.367,'Campionato Italiano ACI Karting','24/07/2026']}},
+  {re:/\badria\b/i,t:{kz2:[47.005,'WSK Euro Series','2022'],ok:[47.026,'WSK Euro Series','2022'],okj:[48.821,'WSK Euro Series','2022'],mini:[53.846,'WSK Euro Series','2022']}},
   {re:/happy valley|cervia/i,t:{kz2:[40.197,'Coppa Italia di Zona','07/04/2024'],okn:[41.741,'Coppa Italia di Zona','07/04/2024'],oknj:[42.362,'Coppa Italia di Zona','07/04/2024'],
      kzn:[40.855,'Coppa Italia di Zona','07/04/2024'],mini:[45.835,'Coppa Italia di Zona','07/04/2024'],u10:[46.203,'Coppa Italia di Zona','07/04/2024']}}];
 const timingFor=t=>{const k=((t&&t.name)||'')+' '+((t&&t.town)||'')+' '+((t&&t.id)||'');return TIMING.find(x=>x.re.test(k))||null;};
