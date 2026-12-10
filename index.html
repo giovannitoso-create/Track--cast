@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='10/12/2026 12:20';
+const TC_VER='10/12/2026 12:35';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2715,7 +2715,7 @@ const TIMING=[
   {re:/viterbo|leopard/i,t:{kz2:[51.118,'WSK Super Master Series','20/02/2026'],ok:[51.883,'WSK Super Master Series','20/02/2026'],okj:[53.640,'WSK Super Master Series','14/03/2025']}},
   {re:/sarno|internazionale napoli/i,t:{ok:[56.776,'WSK Super Master Series','07/02/2025'],okj:[58.613,'WSK Super Master Series','07/02/2025'],mini:[65.688,'WSK Super Master Series','07/02/2025'],u10:[66.951,'WSK Super Master Series','07/02/2025']}},
   {re:/triscina|castelvetrano/i,t:{kz2:[45.186,'Campionato Italiano ACI Karting','19/04/2024'],u10:[53.006,'Campionato Italiano ACI Karting','19/04/2024'],
-     okn:[46.781,'Coppa Italia di Zona (Sicilia)','19/07/2026'],oknj:[47.174,'Coppa Italia di Zona (Sicilia)','19/07/2026'],kzn:[46.209,'Coppa Italia di Zona (Sicilia)','19/07/2026'],mini:[52.948,'Coppa Italia di Zona (Sicilia)','19/07/2026']}},
+     okn:[46.781,'Coppa Italia di Zona (Sicilia)','19/07/2026'],oknj:[47.174,'Coppa Italia di Zona (Sicilia)','19/07/2026'],kzn:[45.709,'Coppa Italia di Zona (Sicilia)','01/03/2026'],mini:[52.948,'Coppa Italia di Zona (Sicilia)','19/07/2026']}},
   {re:/pista del sole|melilli/i,t:{kz2:[43.120,'Coppa Italia di Zona (Sicilia)','28/01/2024'],okn:[43.660,'Coppa Italia di Zona (Sicilia)','28/01/2024'],oknj:[44.480,'Coppa Italia di Zona (Sicilia)','28/01/2024'],
      kzn:[43.893,'Coppa Italia di Zona (Sicilia)','28/01/2024'],mini:[48.208,'Coppa Italia di Zona (Sicilia)','28/01/2024'],u10:[48.278,'Coppa Italia di Zona (Sicilia)','28/01/2024']}},
   {re:/ispica|vincenza/i,t:{kz2:[41.166,'Coppa Italia di Zona (Sicilia)','16/06/2024'],okn:[42.933,'Coppa Italia di Zona (Sicilia)','16/06/2024'],oknj:[43.522,'Coppa Italia di Zona (Sicilia)','16/06/2024'],
