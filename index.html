@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='10/12/2026 10:45';
+const TC_VER='10/12/2026 11:40';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2717,7 +2717,14 @@ const TIMING=[
   {re:/triscina|castelvetrano/i,t:{kz2:[45.186,'Campionato Italiano ACI Karting','19/04/2024'],u10:[53.006,'Campionato Italiano ACI Karting','19/04/2024']}},
   {re:/salentina|ugento/i,t:{x30s:[56.222,'Campionato Italiano ACI Karting','24/06/2022'],x30j:[57.770,'Campionato Italiano ACI Karting','24/06/2022'],kzn:[55.205,'Campionato Italiano ACI Karting','24/06/2022']}},
   {re:/jesolo/i,t:{x30s:[46.743,'IAME Series Italy','07/05/2023']}},
-  {re:/valle del liri|\barce\b/i,t:{kz2:[44.838,'Coppa Italia ACI Karting','']}}];
+  {re:/valle del liri|\barce\b/i,t:{kz2:[44.838,'Coppa Italia ACI Karting','']}},
+  {re:/7 laghi|sette laghi|castelletto/i,t:{kz2:[46.612,'Campionato Italiano ACI Karting','09/2018']}},
+  {re:/val di biena|castelnuovo berardenga/i,t:{x30s:[42.090,'Campionato Italiano ACI Karting','06/2019']}},
+  {re:/circuito del sele|\bsele\b|battipaglia/i,t:{kz2:[47.557,'Coppa dei Campioni ACI Sport','11/2024'],mini:[55.302,'Coppa dei Campioni ACI Sport','11/2024'],kzn:[48.207,'Coppa dei Campioni ACI Sport','11/2024']}},
+  {re:/cogis|corridonia/i,t:{kz2:[39.235,'Coppa Italia di Zona','28/04/2024'],okn:[40.822,'Coppa Italia di Zona','28/04/2024'],oknj:[41.264,'Coppa Italia di Zona','28/04/2024'],
+     u10:[45.506,'Coppa Italia di Zona','28/04/2024'],mini:[44.592,'Trofeo Nazionale MINI ACI','06/09/2025'],kzn:[39.664,'Campionato Italiano KZN','06/09/2025']}},
+  {re:/happy valley|cervia/i,t:{kz2:[40.197,'Coppa Italia di Zona','07/04/2024'],okn:[41.741,'Coppa Italia di Zona','07/04/2024'],oknj:[42.362,'Coppa Italia di Zona','07/04/2024'],
+     kzn:[40.855,'Coppa Italia di Zona','07/04/2024'],mini:[45.835,'Coppa Italia di Zona','07/04/2024'],u10:[46.203,'Coppa Italia di Zona','07/04/2024']}}];
 const timingFor=t=>{const k=((t&&t.name)||'')+' '+((t&&t.town)||'')+' '+((t&&t.id)||'');return TIMING.find(x=>x.re.test(k))||null;};
 // profilo di velocità quasi-statico: velocità massima in ogni curva (aderenza laterale), poi accelerazioni e frenate tra una curva e l'altra
 function g3Profile(M,rev,c){const P=M.P,n=P.length,id=k=>M.closed?((k%n)+n)%n:Math.max(0,Math.min(n-1,k)),hd=k=>{const i=rev?n-1-id(k):id(k);return rev?(P[i].hd+180)%360:P[i].hd;};
