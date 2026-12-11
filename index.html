@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='11/12/2026 10:20';
+const TC_VER='11/12/2026 10:40';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2647,7 +2647,9 @@ async function g3AI(i){const m=G3.map,M=P3.M,st=p3State();if(!m||!M||!st)return;
   try{(G3.three&&G3.three.trackG||[]).forEach(x=>x.visible=false);}catch(e){}
   const restore=()=>{try{g3ThreeTrackVis();}catch(e){}try{Object.keys(was).forEach(id=>m.setLayoutProperty(id,'visibility',was[id]));m.setPaintProperty('sat','raster-brightness-max',wasB==null?1:wasB);m.setPaintProperty('sat','raster-saturation',wasS==null?0:wasS);}catch(e){}};
   let shot;try{await new Promise(r=>{m.once('idle',r);m.triggerRepaint();setTimeout(r,2500);});const cv=m.getCanvas(),W=1024,H=Math.round(1024*cv.height/cv.width),c2=document.createElement('canvas');c2.width=W;c2.height=H;
-    c2.getContext('2d').drawImage(cv,0,0,W,H);shot=c2.toDataURL('image/jpeg',0.86);const c3=document.createElement('canvas');c3.width=508;c3.height=Math.min(508,Math.round(508*H/W));c3.getContext('2d').drawImage(cv,0,0,c3.width,c3.height);var shot512=c3.toDataURL('image/jpeg',0.88);}catch(e){restore();if(!aerial)return fail('Non riesco a fotografare la vista 3D su questo dispositivo.');}
+    const c3=document.createElement('canvas');c3.width=508;c3.height=Math.min(508,Math.round(508*H/W));
+    await new Promise(r=>{m.once('render',()=>{try{c2.getContext('2d').drawImage(cv,0,0,W,H);c3.getContext('2d').drawImage(cv,0,0,c3.width,c3.height);}catch(e){}r();});m.triggerRepaint();setTimeout(r,1500);});
+    shot=c2.toDataURL('image/jpeg',0.86);var shot512=c3.toDataURL('image/jpeg',0.88);}catch(e){restore();if(!aerial)return fail('Non riesco a fotografare la vista 3D su questo dispositivo.');}
   restore();if(!shot&&aerial){shot=aerial;shot512=aerial;}
   const c=g3CurveAt(i),o=(P3.segInfo||[])[Math.min(i,M.P.length-2)]||{},el=st.sun.el,
     time=el>12?'daytime, sun '+Math.round(el)+' degrees high':el>0?'low sun, golden hour':el>-6?'dusk twilight':'night',sky=(st.p.pr||0)>0.05?'raining, wet shiny asphalt, puddles':(st.p.film||0)>0.02?'damp asphalt drying':(st.p.cc||0)>0.7?'overcast sky, dry asphalt':(st.p.cc||0)>0.3?'partly cloudy, dry asphalt':'clear sky, dry asphalt';
@@ -2676,7 +2678,7 @@ function g3Tour(on){const m=G3.map,M=P3.M;const b=$('g3tour');if(on===false||(on
     const steer=Math.max(-0.45,Math.min(0.45,angD(T.kh,(Math.atan2(posK(T.d+6).x-a.x,posK(T.d+6).y-a.y)*180/Math.PI+360)%360)*Math.PI/180*1.6));T.spin=(T.spin+T.v*dt/0.14)%(Math.PI*2);
     const L=G3.three,shown=!!(L&&!L.dead&&L.kart(true,a.x,a.y,T.kh,steer,T.spin,-steer*0.05,T.LT&&T.LT.c&&T.LT.c.id));T.kart=shown;if(!shown)g3KartFallback(M,a,T.kh);
     T.bh=T.bh==null?T.kh:(T.bh+angD(T.bh,T.kh)*Math.min(1,dt*2.6)+360)%360;const br=T.bh*Math.PI/180,c={x:a.x+Math.sin(br)*4.5,y:a.y+Math.cos(br)*4.5};
-    m.jumpTo({center:g3LL(M,c),bearing:T.bh,pitch:72,zoom:21});if(Math.round(T.d/3)%4===0){const i=rev?n-1-k:k;if(G3.sel!==i){G3.sel=i;g3Card(i);}}
+    m.jumpTo({center:g3LL(M,c),bearing:T.bh,pitch:72,zoom:21});if(Math.round(T.d/3)%5===0&&!(T.narrow??(T.narrow=matchMedia('(max-width:560px)').matches))){const i=rev?n-1-k:k;if(G3.sel!==i){G3.sel=i;g3Card(i);}}
     g3LapBarTick(T);T.raf=requestAnimationFrame(step);};
   m.easeTo({center:g3LL(M,P[S0.i]),zoom:20.5,pitch:72,bearing:rev?(P[S0.i].hd+180)%360:P[S0.i].hd,duration:1200});setTimeout(()=>{if(G3.tour===T)T.raf=requestAnimationFrame(t0=>{T.last=t0;step(t0);});},1250);}
 // ===== giro virtuale "a tempo": categoria scelta → il kart fa il giro nel tempo vero di quella categoria =====
@@ -2983,7 +2985,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
   P.querySelectorAll('.pt-row').forEach(r=>{if(r.querySelector('#p3play')||r.id==='p3modes')r.remove();});const old=P.querySelector('.p3modes');if(old&&!old.closest('.p3wrap'))old.remove();
   if(!$('g3curves')){const row=document.createElement('div');row.className='g3curves';row.id='g3curves';wrap.after(row);}
   const c0=M.P.map(p=>g3LL(M,p));const ctr=g3LL(M,{x:M.cx,y:M.cy});
-  const intro=!G3.introDone;const map=new maplibregl.Map({container:'g3map',preserveDrawingBuffer:true,canvasContextAttributes:{preserveDrawingBuffer:true},center:intro?[ctr[0]-25,ctr[1]-8]:ctr,zoom:intro?1.6:16,pitch:intro?0:60,bearing:intro?0:-25,maxPitch:80,attributionControl:{compact:true},
+  const intro=!G3.introDone;const map=new maplibregl.Map({container:'g3map',pixelRatio:Math.min(2,window.devicePixelRatio||1),center:intro?[ctr[0]-25,ctr[1]-8]:ctr,zoom:intro?1.6:16,pitch:intro?0:60,bearing:intro?0:-25,maxPitch:80,attributionControl:{compact:true},
     style:{version:8,sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Foto © Esri, Maxar, Earthstar Geographics'},
       dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15,attribution:'Quote © Mapzen, AWS Terrain Tiles'},
       ofm:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},
@@ -3026,10 +3028,11 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
     else g3Overview();});
   map.on('style.load',()=>{try{if(map.setProjection)map.setProjection({type:'globe'});}catch(e){}});
   // Controllo: a volte (globo + rilievo) la mappa disegna un quadro vuoto e resta nera. Se succede, si riapplica il rilievo.
-  let heal=0;const chk=()=>{if(G3.map!==map||heal>6)return;try{const gl=map.painter&&map.painter.context&&map.painter.context.gl;if(!gl)return;const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,q=new Uint8Array(4);let empty=true;
-      for(const[x,y]of[[.5,.6],[.3,.8],[.7,.75]]){gl.readPixels(W*x|0,H*(1-y)|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,q);if(q[3]>0){empty=false;break;}}
+  let heal=0,okN=0,lastChk=0,want=false;const chk=()=>{if(G3.map!==map||heal>6||okN>=3||G3.tour)return;const t=performance.now();if(t-lastChk<2000||want)return;lastChk=t;want=true;map.once('render',read);map.triggerRepaint();};
+  const read=()=>{want=false;if(G3.map!==map)return;try{const gl=map.painter&&map.painter.context&&map.painter.context.gl;if(!gl)return;const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,q=new Uint8Array(4);let empty=true;
+      for(const[x,y]of[[.5,.6],[.3,.8],[.7,.75]]){gl.readPixels(W*x|0,H*(1-y)|0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,q);if(q[3]>0){empty=false;break;}}if(!empty)okN++;else okN=0;
       if(empty){heal++;if(heal>=2&&G3.three&&!G3.three.dead){G3.three.dead=true;try{map.removeLayer('g3three');}catch(_){}g3ThreeFallback(true);g3ThreeTrackVis();console.warn('[3D] three spento: schermo vuoto');}const t=map.getTerrain&&map.getTerrain();map.setTerrain(null);setTimeout(()=>{if(G3.map===map){try{map.setTerrain(t||{source:'dem',exaggeration:P3.ex*0.5});}catch(_){}map.triggerRepaint();}},250);}}catch(e){}};
-  map.on('idle',()=>setTimeout(chk,60));map.on('moveend',()=>setTimeout(chk,300));
+  map.on('idle',()=>setTimeout(chk,60));
   map.on('click',e=>{const pt=e.point;let bi=null,bd=40*40;M.P.forEach((p,i)=>{const q=map.project(g3LL(M,p));const d=(q.x-pt.x)**2+(q.y-pt.y)**2;if(d<bd){bd=d;bi=i;}});if(bi!=null)g3Fly(bi,!!g3CurveAt(bi));});
   map.on('mouseenter','trk-hit',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','trk-hit',()=>map.getCanvas().style.cursor='');
   map.on('dragstart',()=>g3Tour(false));
