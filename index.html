@@ -1047,7 +1047,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='11/12/2026 10:40';
+const TC_VER='11/12/2026 11:05';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2486,6 +2486,10 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
         const m=new T.Mesh(G,this.kerbM);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;this.scene.add(m);this.trackG.push(m);}
       // ombre: la "telecamera" del sole copre tutta la pista
       try{let mx=0;P.forEach(p=>{mx=Math.max(mx,Math.abs(p.x),Math.abs(p.y));});const c=this.sun.shadow.camera,e=mx+40;c.left=-e;c.right=e;c.top=e;c.bottom=-e;c.near=1;c.far=2000;c.updateProjectionMatrix();}catch(e){}
+      // la pista si disegna sempre sopra il terreno: il rilievo della mappa cambia dettaglio con lo zoom (anche a tutto schermo)
+      // e coprirebbe a tratti l'asfalto. Prima l'asfalto, poi linee e cordoli (che vi poggiano sopra); gommatura, kart e alberi col loro ordine normale
+      [this.asphM,this.kerbM].forEach(mt=>{if(mt&&mt.depthFunc!==T.AlwaysDepth){mt.depthFunc=T.AlwaysDepth;mt.needsUpdate=true;}});
+      this.trackG.forEach(m=>{m.renderOrder=m.material===this.asphM?-4:m.material===this.kerbM?-2:-3;});
       this.trackOn=true;},
     kart(on,x,y,hd,steer,spin,roll,cat){if(this.karts){const f=g3KartFam(cat);
         if(on&&!this.karts[f]&&this.kartCfg){try{const r=g3KartBuild(window.__THREE,this.kartCfg[f]);this.scene.add(r.K);this.karts[f]=r;}catch(e){console.warn('kart 3D',e);this.karts[f]=null;}}
