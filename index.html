@@ -1066,7 +1066,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='15/12/2026 10:05';
+const TC_VER='15/12/2026 10:40';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -3854,7 +3854,7 @@ async function loadGeometry(t){
     if(bounds)map.fitBounds(bounds.pad(0.15));
     if(group.length&&t.posSrc!=='manuale'){let sx=0,sy=0,sw=0;group.forEach(g=>{let w=0;for(let i=1;i<g.ll.length;i++)w+=hav(g.ll[i-1][0],g.ll[i-1][1],g.ll[i][0],g.ll[i][1]);sx+=g.c[0]*w;sy+=g.c[1]*w;sw+=w;});
       const c=[sx/sw,sy/sw],moved=hav(t.lat,t.lon,c[0],c[1]);if(moved>0.02||t.posSrc!=='osm')moveTrack(t,c[0],c[1],'osm',moved>1);}
-    t.lenKm=(t.aci&&t.aci.m)?t.aci.m/1000:(len>0.3&&len<4?len:null);if(SIM){renderSetup();try{DAY.key='';renderDay();}catch(e){}}setTimeout(()=>refineAsphalt(t),0);
+    t.lenKm=(t.aci&&t.aci.m)?t.aci.m/1000:(len>0.3&&len<4?len:null);if(SIM){renderSetup();try{DAY.key='';renderDay();}catch(e){}}setTimeout(()=>refineAsphalt(t),0);setTimeout(()=>asfHistRun(t),1500);
     $('tlen').innerHTML=(t.aci&&t.aci.m)?`Tracciato: <b>${t.aci.m} m</b> (ufficiale ACI)`:t.lenKm?`Tracciato OpenStreetMap: <b>${fmt(t.lenKm*1000,0)} m</b>`:(group.length?'Tracciato da OpenStreetMap':'Area della pista da OpenStreetMap (tracciato non mappato)');
   }catch(e){
     if(!t.geo){try{const r=await nomi('q='+encodeURIComponent(t.name)+`&viewbox=${t.lon-0.05},${t.lat+0.05},${t.lon+0.05},${t.lat-0.05}&bounded=1`);const g=r.find(x=>x.geo);if(g)t.geo=g.geo;}catch(_){}}
@@ -3995,6 +3995,11 @@ const ASFNEW=[{re:/\bala\b|chiesurone/i,y:2025,m:6,src:'circuito rifatto da nove
 // tipo di asfalto stimato dal sito, senza chiedere niente: 1) rifacimento noto e recente, 2) colore dell'asfalto nella foto satellitare, 3) medio
 function dayAsf(t){const k=((t&&t.name)||'')+' '+((t&&t.town)||'');const n=ASFNEW.find(x=>x.re.test(k));
   if(n){const age=(Date.now()-Date.UTC(n.y,n.m-1,1))/(365.25*864e5);if(age<2)return{a:DAYASF[0],why:`asfalto nuovo: ${n.src}`};}
+  const H=t&&t.asfH,yr=365.25*864e5;
+  if(H&&H.n>=3){const y0=new Date(H.oldest).getFullYear();
+    if(H.resurf){const age=(Date.now()-(H.resurf.from+H.resurf.to)/2)/yr;return{a:age<2?DAYASF[0]:age<7?DAYASF[1]:DAYASF[2],H,why:`riasfaltata tra ${mY(H.resurf.from)} e ${mY(H.resurf.to)} (${age<1?'meno di un anno':'circa '+Math.round(age)+(Math.round(age)===1?' anno':' anni')} fa): visto confrontando ${H.n} foto satellitari dal ${y0}`};}
+    const ageMin=(Date.now()-H.oldest)/yr;if(ageMin>=7)return{a:DAYASF[2],H,why:`nessuna riasfaltatura nelle ${H.n} foto satellitari dal ${y0}: asfalto con più di ${Math.floor(ageMin)} anni`};}
+  if(t&&t.asfHbusy)return{a:(t.alb==null?DAYASF[1]:t.alb<0.09?DAYASF[0]:t.alb<0.14?DAYASF[1]:DAYASF[2]),why:'sto confrontando le foto satellitari d\'archivio per trovare quando è stata asfaltata…'};
   const al=t&&t.alb;if(al==null)return{a:DAYASF[1],why:'foto satellitare non disponibile: considerato medio'};
   return{a:al<0.09?DAYASF[0]:al<0.14?DAYASF[1]:DAYASF[2],why:`stimato dal colore nella foto satellitare (${albWord(al)})`};}
 function dayTrk(use){const v=store.get('tc_daytrk','auto');if(v!=='auto')return{t:DAYTRK.find(x=>x.id===v)||DAYTRK[1],auto:false};return{t:use==='gara'?DAYTRK[0]:use==='poca'?DAYTRK[2]:DAYTRK[1],auto:true};}
@@ -4029,7 +4034,7 @@ function dayCompute(){if(!SIM||!CUR)return null;const S=SIM.S,a=tbMin(),b=S.leng
   const cat=store.get('tc_p3cat','kz2'),lvl=store.get('tc_p3lvl','fast'),use=store.get('tc_dayuse','prove'),ty=g3Tyre(cat),M=dayModel(CUR),rev=M?(p3Dir(CUR)==='cw')===M.ccw:false;
   const mineK=M?'tc_p3lap_'+M.id+'_'+cat:'',mine=M?store.get(mineK,null):null;
   const AF=dayAsf(CUR),TK=dayTrk(use),sMine=Math.max(0,Math.min(1,0.8-ty.pct*0.4)),comp=1-0.4*Math.abs(TK.t.s-sMine),Q=TK.t.q*comp,E=AF.a.e;
-  const key=[CUR.id,SIM.nowTs,S.length,S[a].asph,S[b].asph,cat,lvl,use,AF.a.id,TK.t.id,ty.t[0],ty.w[0],M?M.P.length:0,rev,mine,(SIM.calib||{}).off].join('|');if(DAY.key===key&&DAY.res)return DAY.res;
+  const key=[CUR.id,SIM.nowTs,S.length,S[a].asph,S[b].asph,cat,lvl,use,AF.a.id,AF.why,TK.t.id,ty.t[0],ty.w[0],M?M.P.length:0,rev,mine,(SIM.calib||{}).off].join('|');if(DAY.key===key&&DAY.res)return DAY.res;
   const c=LAPCAT.find(x=>x.id===cat)||LAPCAT[0],fam=g3KartFam(cat);let LT;
   if(M)LT=g3LapTarget(M,rev,cat,lvl);
   else{const TM=timingFor(CUR),x=TM&&TM.t[cat];LT={c,tgt:x?x[0]:dryRef(),src:x?`cronometraggio ufficiale · ${x[1]}${x[2]?' '+x[2]:''}`:'stima dalla lunghezza della pista',scale:1,est:!x,pr:null};}
@@ -4053,6 +4058,12 @@ function dayCompute(){if(!SIM||!CUR)return null;const S=SIM.S,a=tbMin(),b=S.leng
     if(M.closed&&str.length>1&&str[0].k0===0&&str[str.length-1].k1===n-1){const l=str.pop();str[0]={k0:l.k0,k1:str[0].k1+n,L:l.L+str[0].L};}
     str.forEach(s=>{let sx=0,sy=0;for(let j=s.k0;j<=s.k1;j++){const h=hdK[j%n]*r;sx+=Math.sin(h);sy+=Math.cos(h);}s.hd=(Math.atan2(sx,sy)/r+360)%360;});str.sort((x,y)=>y.L-x.L);}
   DAY.key=key;DAY.res={rows,LT,M,rev,c,fam,best,str:str.slice(0,4),mine,mineK,hdK,use,AF,TK,comp,Q,sMine};return DAY.res;}
+function asfSpark(H){const S=H.ser;if(!S||S.length<3)return'';const W=150,Hh=26,t0=S[0].d,t1=Math.max(Date.now(),S[S.length-1].d),lo=Math.min(...S.map(s=>s.v)),hi=Math.max(...S.map(s=>s.v)),X=d=>4+(W-8)*(d-t0)/((t1-t0)||1),Y=v=>3+(Hh-6)*(1-(v-lo)/((hi-lo)||1));
+  return ` <svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" style="vertical-align:middle;margin-left:4px" role="img" aria-label="chiarezza dell'asfalto nelle foto dal ${new Date(t0).getFullYear()}"><title>Quanto è chiaro l'asfalto in ogni foto (in basso = più scuro)</title>`+
+    (H.resurf?`<rect x="${X(H.resurf.from)}" y="0" width="${Math.max(2,X(H.resurf.to)-X(H.resurf.from))}" height="${Hh}" style="fill:var(--asph);opacity:.25"/>`:'')+
+    `<path d="${S.map((s,i)=>(i?'L':'M')+X(s.d).toFixed(1)+' '+Y(s.v).toFixed(1)).join('')}" style="fill:none;stroke:var(--ink2);stroke-width:1.5"/>`+S.map(s=>`<circle cx="${X(s.d).toFixed(1)}" cy="${Y(s.v).toFixed(1)}" r="2" style="fill:var(--ink)"/>`).join('')+'</svg>';}
+async function asfHistRun(t){if(!t||t.asfHbusy||t.asfH)return;t.asfHbusy=true;try{DAY.key='';renderDay();}catch(e){}
+  try{await asphaltHistory(t);}catch(e){console.warn('[asfalto storico]',e);}t.asfHbusy=false;if(CUR===t){try{DAY.key='';renderDay();}catch(e){}}}
 const fmtSd=x=>(Math.abs(x)<0.005?'±':x>0?'+':'−')+fmt(Math.abs(x),2)+' s';
 function renderDay(i){const card=$('daycard');if(!card)return;if(!SIM||!CUR){card.style.display='none';return;}
   let D;try{D=dayCompute();}catch(e){console.warn('[giornata]',e);D=null;}if(!D){card.style.display='none';return;}card.style.display='';
@@ -4067,7 +4078,7 @@ function renderDay(i){const card=$('daycard');if(!card)return;if(!SIM||!CUR){car
   cs.value=D.c.id;$('dy-lvl').value=store.get('tc_p3lvl','fast');$('dy-use').value=D.use;
   $('dy-trk').innerHTML=`<option value="auto">Gomme in pista: automatico (${D.TK.auto?D.TK.t.n.replace('In pista gomme ',''):'dal tipo di giornata'})</option>`+DAYTRK.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-trk').value=D.TK.auto?'auto':D.TK.t.id;
   const ty=g3Tyre(D.c.id);$('dy-tyre').innerHTML=ty.L.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');$('dy-tyre').value=ty.t[0];
-  $('dy-asfinfo').innerHTML=`<b>${D.AF.a.n}</b> · ${D.AF.why}`;
+  $('dy-asfinfo').innerHTML=`<b>${D.AF.a.n}</b> · ${D.AF.why}`+(D.AF.H?asfSpark(D.AF.H):'');
   $('dy-src').innerHTML=`Riferimento <b>${fmt(D.LT.tgt,3)} s</b> · ${D.mine>0?'il tuo tempo':D.LT.src}`+(D.LT.est&&!(D.mine>0)?' · <span style="color:var(--warn)">nessun tempo ufficiale: stima approssimativa, inserisci il tuo con ✏️</span>':'');
   // numeri dell'ora scelta
   const ref=D.LT.tgt,dl=sel.lap-ref,hh=hhmm(p),when=sel.i===SIM.ni?'adesso':(sel.i<SIM.ni?'alle ':'previsto alle ')+(sel.i===SIM.ni?'':hh),day=new Date(p.label.slice(0,10)+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric'});
@@ -4423,6 +4434,47 @@ async function asphaltFromImagery(t){if(!t||!t.shape||!t.shape.length)return nul
     const lin=((Yb/255+0.055)/1.055)**2.4;out.push({lat:+p[0].toFixed(6),lon:+p[1].toFixed(6),alb:Math.max(0.05,Math.min(0.25,0.05+0.45*lin))});}
   if(out.length<5)return null;const sorted=out.map(o=>o.alb).sort((a,b)=>a-b),alb=sorted[Math.floor(sorted.length/2)];
   t.alb=alb;t.albPts=out;const r={alb,pts:out,ts:Date.now()};try{store.set('tc_alb_'+t.id,r);}catch(e){}return r;}
+// ---- Storia dell'asfalto dalle foto satellitari d'archivio (Esri World Imagery Wayback, dal 2014) ----
+// Un asfalto rifatto diventa quasi nero di colpo e poi schiarisce piano negli anni. Confrontando le foto (con la data vera dello scatto)
+// si trova quando la pista è stata riasfaltata. Il colore della pista è misurato rispetto alle cose chiare della stessa foto
+// (tetti, cemento del paddock), così foto più chiare o più scure non falsano il confronto.
+let WBK=null;
+async function wbLib(){if(WBK)return WBK;try{WBK=await import('https://cdn.jsdelivr.net/npm/@esri/wayback-core@1.1.0/+esm');}catch(e){WBK=null;}return WBK;}
+function asfHistPts(t){const L=t.mainLine||(t.shape||[]).slice().sort((a,b)=>b.length-a.length)[0];if(!L||L.length<2)return[];const pts=[];
+  for(let i=1;i<L.length;i++){const d=hav(L[i-1][0],L[i-1][1],L[i][0],L[i][1])*1000,n=Math.max(1,Math.round(d/20));for(let j=0;j<n;j++){const u=j/n;pts.push([L[i-1][0]+(L[i][0]-L[i-1][0])*u,L[i-1][1]+(L[i][1]-L[i-1][1])*u]);}}
+  const step=Math.max(1,Math.ceil(pts.length/60));return pts.filter((_,i)=>i%step===0);}
+function asfTile(url){return new Promise(res=>{const img=new Image();img.crossOrigin='anonymous';let done=false;const end=v=>{if(!done){done=true;res(v);}};
+  img.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(img,0,0);end(g.getImageData(0,0,256,256).data);}catch(e){end(null);}};img.onerror=()=>end(null);img.src=url;setTimeout(()=>end(null),15000);});}
+async function asfMeasure(item,pts,z){const k=2**z,M=(la,lo)=>{const s=Math.sin(la*Math.PI/180);return[(lo+180)/360*256*k,(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*k];};
+  const P=pts.map(p=>M(p[0],p[1])),keys=[...new Set(P.map(([x,y])=>Math.floor(x/256)+'/'+Math.floor(y/256)))];if(keys.length>16)return null;const tiles=new Map();
+  await Promise.all(keys.map(async key=>{const[x,y]=key.split('/');const u=item.itemURL.replace('{level}',z).replace('{row}',y).replace('{col}',x);const d=await asfTile(u);if(d)tiles.set(key,d);}));if(!tiles.size)return null;
+  const Y=(d,i)=>0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2],tr=[];
+  P.forEach(([x,y])=>{const d=tiles.get(Math.floor(x/256)+'/'+Math.floor(y/256));if(!d)return;const px=Math.floor(x%256),py=Math.floor(y%256);let s=0,n=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=px+dx,Yy=py+dy;if(X<0||Yy<0||X>255||Yy>255)continue;s+=Y(d,(Yy*256+X)*4);n++;}if(n&&s/n>=20)tr.push(s/n);});
+  if(tr.length<Math.max(5,pts.length*0.4))return null; // pista coperta da nuvole o ombre in questa foto
+  const all=[];tiles.forEach(d=>{for(let i=0;i<d.length;i+=4*37)all.push(Y(d,i));});all.sort((a,b)=>a-b);tr.sort((a,b)=>a-b);
+  const ref=all[Math.floor(all.length*0.95)],med=tr[Math.floor(tr.length/2)];if(!(ref>40)||!(med<ref))return null;
+  const sp=tr.slice(Math.floor(tr.length*0.2),Math.ceil(tr.length*0.8));const spread=(sp[sp.length-1]-sp[0])/ref;
+  return{v:med/ref,y:med,spread};}
+async function asphaltHistory(t){if(!t)return null;const ck=store.get('tc_asfh_'+t.id,null);if(ck&&Date.now()-ck.ts<60*864e5){t.asfH=ck;return ck;}
+  const lib=await wbLib();if(!lib||!lib.getWaybackItemsWithLocalChanges)return null;const pts=asfHistPts(t);if(pts.length<6)return null;
+  const mid=pts[Math.floor(pts.length/2)],pt={latitude:mid[0],longitude:mid[1]};let items=[];
+  try{items=await lib.getWaybackItemsWithLocalChanges(pt,17);}catch(e){return null;}if(!items||!items.length)return null;
+  items=items.slice(0,24);const S=[];
+  for(const it of items){if(CUR!==t)return null;let date=null;
+    try{const m=await lib.getMetadata(pt,17,it.releaseNum);if(m&&m.date){const d=new Date(m.date);if(!isNaN(d))date=d.getTime();}}catch(e){}
+    if(!date)date=it.releaseDatetime; // senza data dello scatto uso la data di pubblicazione (lo scatto è un po' prima)
+    const r=await asfMeasure(it,pts,18);if(r)S.push({d:date,v:r.v,y:r.y,sp:r.spread,rel:it.releaseNum,exact:date!==it.releaseDatetime});}
+  // stessa foto pubblicata più volte: tengo una misura per data di scatto
+  const by=new Map();S.forEach(s=>{const k=new Date(s.d).toISOString().slice(0,10);if(!by.has(k))by.set(k,s);});const ser=[...by.values()].sort((a,b)=>a.d-b.d);
+  if(ser.length<2){const r={ts:Date.now(),n:ser.length,ser,resurf:null,oldest:ser[0]?ser[0].d:null};store.set('tc_asfh_'+t.id,r);t.asfH=r;return r;}
+  // rifacimento: la pista diventa molto più scura di colpo (almeno -25% rispetto alla foto prima) e resta scura nella foto dopo
+  let resurf=null;
+  for(let i=1;i<ser.length;i++){const a=ser[i-1],b=ser[i],drop=(a.v-b.v)/a.v;if(drop<0.25)continue;const c=ser[i+1];if(c&&(c.v-b.v)/b.v>0.6)continue;
+    resurf={from:a.d,to:b.d,drop,vBefore:a.v,vAfter:b.v};}
+  const r={ts:Date.now(),n:ser.length,ser:ser.map(s=>({d:s.d,v:+s.v.toFixed(3),exact:s.exact})),resurf,oldest:ser[0].d,newest:ser[ser.length-1].d};
+  try{store.set('tc_asfh_'+t.id,r);}catch(e){}t.asfH=r;return r;}
+const mY=ms=>new Date(ms).toLocaleDateString('it-IT',{month:'short',year:'numeric'});
 function albWord(a){return a<0.08?'molto scuro (nuovo)':a<0.11?'scuro':a<0.15?'grigio (usato)':'chiaro (vecchio o cemento)';}
 async function refineAsphalt(t){const r=await asphaltFromImagery(t);if(!r||CUR!==t)return;
   $('tlen').insertAdjacentHTML('beforeend',`<br><span style="color:var(--ink2)">Asfalto dalla foto satellite: <b>${albWord(r.alb)}</b> · assorbe il ${Math.round((1-r.alb)*100)}% del sole</span>`);
