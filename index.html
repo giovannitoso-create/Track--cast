@@ -1066,7 +1066,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='15/12/2026 10:40';
+const TC_VER='15/12/2026 11:05';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -3991,7 +3991,8 @@ const DAYASF=[{id:'liscio',n:'Asfalto liscio / nuovo',e:1.4,k:1.2},{id:'medio',n
 // gomme che girano in pista: s = morbidezza, q = qualità della gomma che lasciano a terra, k = quanta ne lasciano
 const DAYTRK=[{id:'morbide',n:'In pista gomme morbide da gara',s:1,q:1,k:1.25},{id:'medie',n:'In pista gomme medie',s:0.7,q:0.85,k:1},{id:'miste',n:'In pista gomme miste',s:0.6,q:0.75,k:0.9},{id:'dure',n:'In pista gomme dure / noleggio',s:0.1,q:0.55,k:0.7}];
 // rifacimenti dell'asfalto verificati (notizie): un asfalto rifatto da meno di 2 anni è liscio, poi si usa la foto
-const ASFNEW=[{re:/\bala\b|chiesurone/i,y:2025,m:6,src:'circuito rifatto da novembre 2024 a giugno 2025 (Provincia di Trento, ottobre 2025)'}];
+const ASFNEW=[{re:/\bala\b|chiesurone/i,y:2025,m:6,src:'circuito rifatto da novembre 2024 a giugno 2025 (Provincia di Trento, ottobre 2025)'},
+  {re:/lonato|south garda/i,y:2026,m:12,src:'pista riasfaltata a dicembre 2026 (segnalazione)'}];
 // tipo di asfalto stimato dal sito, senza chiedere niente: 1) rifacimento noto e recente, 2) colore dell'asfalto nella foto satellitare, 3) medio
 function dayAsf(t){const k=((t&&t.name)||'')+' '+((t&&t.town)||'');const n=ASFNEW.find(x=>x.re.test(k));
   if(n){const age=(Date.now()-Date.UTC(n.y,n.m-1,1))/(365.25*864e5);if(age<2)return{a:DAYASF[0],why:`asfalto nuovo: ${n.src}`};}
