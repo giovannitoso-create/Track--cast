@@ -634,13 +634,13 @@ body.embed .wrap{padding-top:6px}
   <div class="seg" id="ac-tabs"><button data-g="h48" class="on">48 ore</button><button data-g="sun">Sole sull'asfalto</button><button data-g="dew">Umidità e condensa</button><button data-g="rho">Densità aria</button><button data-g="week">Giorni</button></div></div>
   <div class="sub" id="ac-sub" style="margin:8px 0 6px"></div><div class="acw" id="ac-w"><div id="ac-svg"></div><div class="actip" id="ac-tip" hidden></div></div><div class="ac-leg" id="ac-leg"></div></div>
 <div class="card" id="daycard" style="display:none"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">🏁 La pista nella giornata</h2><span class="sub" style="margin:0">tempo sul giro, grip e vento ora per ora</span></div>
-  <div class="dy-ctl"><select id="dy-cat" aria-label="Categoria"></select><select id="dy-lvl" aria-label="Livello"></select><select id="dy-tyre" aria-label="Gomme"></select><select id="dy-use" aria-label="Uso della pista"></select><select id="dy-trk" aria-label="Gomme che girano in pista"></select><button class="btn" id="dy-my" type="button">✏️ Il mio tempo</button></div>
+  <div class="dy-ctl"><select id="dy-cat" aria-label="Categoria"></select><select id="dy-lvl" aria-label="Livello"></select><select id="dy-tyre" aria-label="Gomme"></select><select id="dy-use" aria-label="Uso della pista"></select><select id="dy-trk" aria-label="Gomme che girano in pista"></select><button class="btn" id="dy-my" type="button">✏️ Il mio tempo</button><button class="btn primary" id="dy-log" type="button">⏱️ Registra un giro</button></div>
   <div class="sub" id="dy-src" style="margin:6px 0 0"></div><div class="sub" id="dy-asfinfo" style="margin:2px 0 0"></div>
   <div class="kpi3" id="dy-kpi"></div>
   <div class="acw" id="dy-chart" style="position:relative"></div>
-  <div class="sub" style="margin:4px 0 10px">Tocca il grafico per scegliere l'ora. Zone grigie: notte · zone blu: pista bagnata. La riga rossa è adesso.</div>
+  <div class="sub" style="margin:4px 0 10px">Tocca il grafico per scegliere l'ora. Zone grigie: notte · zone blu: pista bagnata. La riga rossa è adesso · cerchi vuoti: i tuoi giri registrati.</div>
   <div class="dy-two"><div id="dy-parts"></div><div><h3 class="dy-h">💨 Vento sui rettilinei</h3><div id="dy-wind"></div></div></div>
-  <div class="sub" style="margin-top:10px">Stima indicativa. Il riferimento è un giro con pista gommata, asfalto nella finestra giusta e aria normale. La gommatura sale nelle ore in cui la pista gira (8:30–18:30) e la pioggia la lava via. Su asfalto liscio o nuovo la pista verde è più scivolosa e la gomma a terra fa più differenza; su asfalto abrasivo il grip è già alto e si gomma più piano. Le gomme morbide lasciano più gomma e migliore; quelle dure o da noleggio meno, e se sono molto diverse dalle tue aiutano poco. Il vento è calcolato sul disegno della pista con il modello del giro virtuale, ridotto all'altezza del kart.</div>
+  <div class="sub" style="margin-top:10px">Stima indicativa. Il riferimento è un giro con pista gommata, asfalto nella finestra giusta e aria normale. La gommatura sale nelle ore in cui la pista gira (8:30–18:30) e la pioggia la lava via. Su asfalto liscio o nuovo la pista verde è più scivolosa e la gomma a terra fa più differenza; su asfalto abrasivo il grip è già alto e si gomma più piano. Le gomme morbide lasciano più gomma e migliore; quelle dure o da noleggio meno, e se sono molto diverse dalle tue aiutano poco. Il vento è calcolato sul disegno della pista, ridotto all'altezza del kart e dove alberi, boschi o edifici (OpenStreetMap) riparano la pista.</div>
 </div>
 <div class="row3">
   <div class="card" id="procard"><div id="pt-lock" style="display:none"><h3 style="margin:0 0 6px">🔒 Strumenti Pro</h3><div class="sub" style="margin:0 0 10px">Strategia slick/rain, dossier del weekend, storico e calendario, assetto e carburazione, analisi giri, schermo box, avvisi al team e report di gara.</div><button class="btn primary" id="pt-gopro">⭐ Passa a Pro</button></div>
@@ -1066,7 +1066,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='15/12/2026 11:05';
+const TC_VER='15/12/2026 11:40';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -3985,7 +3985,7 @@ const dirTxt=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round(((d%360)+360)%3
 // Modello indicativo. Riferimento = tempo ufficiale (o il tuo) fatto con pista gommata, asfalto nella finestra giusta e aria normale.
 // Gommatura R (0 = pista verde, 1 = gommata al massimo): sale nelle ore in cui la pista gira, la pioggia la lava via.
 // Vento: lo stesso modello del giro virtuale rifatto con il vento contro/a favore di ogni tratto (all'altezza del kart ~65% di quello a 10 m).
-const DAYUSE=[{id:'gara',n:'Giorno di gara · pista molto usata',k:0.07},{id:'prove',n:'Giorno di prove · uso medio',k:0.04},{id:'poca',n:'Pochi kart in pista',k:0.015}];
+const DAYUSE=[{id:'auto',n:'Giornata: automatica',k:null},{id:'gara',n:'Giorno di gara · pista molto usata',k:0.07},{id:'prove',n:'Giorno di prove · uso medio',k:0.04},{id:'poca',n:'Pochi kart in pista',k:0.015}];
 // tipo di asfalto: e = quanto conta la gommatura sul grip (liscio: pista verde scivolosa, la gomma fa tanto; abrasivo: grip "meccanico" già alto, la gomma conta meno), k = velocità con cui si gommma
 const DAYASF=[{id:'liscio',n:'Asfalto liscio / nuovo',e:1.4,k:1.2},{id:'medio',n:'Asfalto medio',e:1,k:1},{id:'abrasivo',n:'Asfalto abrasivo / vecchio',e:0.6,k:0.75}];
 // gomme che girano in pista: s = morbidezza, q = qualità della gomma che lasciano a terra, k = quanta ne lasciano
@@ -3998,12 +3998,21 @@ function dayAsf(t){const k=((t&&t.name)||'')+' '+((t&&t.town)||'');const n=ASFNE
   if(n){const age=(Date.now()-Date.UTC(n.y,n.m-1,1))/(365.25*864e5);if(age<2)return{a:DAYASF[0],why:`asfalto nuovo: ${n.src}`};}
   const H=t&&t.asfH,yr=365.25*864e5;
   if(H&&H.n>=3){const y0=new Date(H.oldest).getFullYear();
-    if(H.resurf){const age=(Date.now()-(H.resurf.from+H.resurf.to)/2)/yr;return{a:age<2?DAYASF[0]:age<7?DAYASF[1]:DAYASF[2],H,why:`riasfaltata tra ${mY(H.resurf.from)} e ${mY(H.resurf.to)} (${age<1?'meno di un anno':'circa '+Math.round(age)+(Math.round(age)===1?' anno':' anni')} fa): visto confrontando ${H.n} foto satellitari dal ${y0}`};}
-    const ageMin=(Date.now()-H.oldest)/yr;if(ageMin>=7)return{a:DAYASF[2],H,why:`nessuna riasfaltatura nelle ${H.n} foto satellitari dal ${y0}: asfalto con più di ${Math.floor(ageMin)} anni`};}
+    const pm=x=>{const m=Math.max(1,Math.round((x.to-x.from)/(30.44*864e5)/2));return m>=12?`date precise a ±${fmt(m/12,1).replace(',0','')} ${m>=24?'anni':'anno'}`:`date precise a ±${m} ${m===1?'mese':'mesi'}`;};
+    const rs=H.resurf&&(H.resurf.frac||1)>=0.5?H.resurf:H.partial&&H.partial.frac>=0.5?H.partial:null;
+    if(rs){const age=(Date.now()-(rs.from+rs.to)/2)/yr,part=(rs.frac||1)<1?` (rifatta circa il ${Math.round(rs.frac*100)}% della pista)`:'';return{a:age<2?DAYASF[0]:age<7?DAYASF[1]:DAYASF[2],H,why:`riasfaltata tra ${mY(rs.from)} e ${mY(rs.to)}${part}, ${age<1?'meno di un anno':'circa '+Math.round(age)+(Math.round(age)===1?' anno':' anni')} fa · ${pm(rs)} · confronto di ${H.n} foto satellitari dal ${y0}`};}
+    const pp=H.partial?` · rifatto solo un tratto (circa il ${Math.round(H.partial.frac*100)}%) tra ${mY(H.partial.from)} e ${mY(H.partial.to)}`:'';
+    const ageMin=(Date.now()-H.oldest)/yr;if(ageMin>=7)return{a:DAYASF[2],H,why:`nessuna riasfaltatura completa nelle ${H.n} foto satellitari dal ${y0}: asfalto con più di ${Math.floor(ageMin)} anni${pp}`};
+    if(pp){const al=t.alb;return{a:al==null?DAYASF[1]:al<0.09?DAYASF[0]:al<0.14?DAYASF[1]:DAYASF[2],H,why:`stimato dal colore nella foto satellitare${pp}`};}}
   if(t&&t.asfHbusy)return{a:(t.alb==null?DAYASF[1]:t.alb<0.09?DAYASF[0]:t.alb<0.14?DAYASF[1]:DAYASF[2]),why:'sto confrontando le foto satellitari d\'archivio per trovare quando è stata asfaltata…'};
   const al=t&&t.alb;if(al==null)return{a:DAYASF[1],why:'foto satellitare non disponibile: considerato medio'};
   return{a:al<0.09?DAYASF[0]:al<0.14?DAYASF[1]:DAYASF[2],why:`stimato dal colore nella foto satellitare (${albWord(al)})`};}
-function dayTrk(use){const v=store.get('tc_daytrk','auto');if(v!=='auto')return{t:DAYTRK.find(x=>x.id===v)||DAYTRK[1],auto:false};return{t:use==='gara'?DAYTRK[0]:use==='poca'?DAYTRK[2]:DAYTRK[1],auto:true};}
+function dayTrk(use){const v=store.get('tc_daytrk','auto');if(v!=='auto')return{t:DAYTRK.find(x=>x.id===v)||DAYTRK[1],auto:false};if(use==='auto')use=dayType(new Date().toISOString().slice(0,10)).id;return{t:use==='gara'?DAYTRK[0]:use==='poca'?DAYTRK[2]:DAYTRK[1],auto:true};}
+// giornata automatica: turni di gara nel Programma del weekend → gara; altri turni → prove; sabato e domenica → prove; feriali → pochi kart
+const WK_RACE=/qualific|prefinal|finale|gara/i;
+function dayType(d){let L=[];try{L=wkList();}catch(e){}const ss=L.filter(x=>x.day===d);
+  if(ss.some(x=>WK_RACE.test(x.type)))return{id:'gara',k:0.07,why:'gara nel tuo programma'};if(ss.length)return{id:'prove',k:0.05,why:'turni nel tuo programma'};
+  const w=new Date(d+'T12:00:00').getDay();return w===0||w===6?{id:'prove',k:0.045,why:'fine settimana'}:{id:'poca',k:0.022,why:'giorno feriale'};}
 const DAY={sel:null,key:'',res:null,rz:0};window.__tcDay=()=>({DAY,g3Profile,wp:dayWindProf});
 function dayModel(t){if(!t)return null;
   if(P3.M&&P3.M.id===t.id&&P3.M.P&&P3.M.P.length>20)return P3.M;
@@ -4029,36 +4038,71 @@ function dayWindProf(pr,hw,c,closed){const v=pr.v,vc=pr.vc,ds=pr.ds,n=v.length,v
     vw[k]=x;}
   for(let k=0;k<(closed?n:n-1);k++){const j=closed?(k+1)%n:k+1;T0+=ds[k]/((v[k]+v[j])/2);T1+=ds[k]/((vw[k]+vw[j])/2);}
   return{v:vw,dt:T1-T0};}
+// ---- Riparo dal vento: alberi, boschi ed edifici vicino alla pista (OpenStreetMap) ----
+// Griglia di 4 m attorno alla pista con gli ostacoli; per ogni punto della pista si guarda controvento fino a 50 m:
+// un ostacolo vicino taglia molto il vento all'altezza del kart, uno lontano meno.
+async function dayShelterLoad(t,M){if(!t||!M||t._shTried)return;t._shTried=true;
+  const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;M.P.forEach(q=>{x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);});
+  const pad=70;x0-=pad;x1+=pad;y0-=pad;y1+=pad;const bb=[M.lat0+y0/ky,M.lon0+x0/kx,M.lat0+y1/ky,M.lon0+x1/kx].map(v=>v.toFixed(6)).join(',');
+  const q=`[out:json][timeout:25];(way["natural"~"^(wood|tree_row|scrub)$"](${bb});way["landuse"~"^(forest|orchard)$"](${bb});way["building"](${bb});node["natural"="tree"](${bb}););out geom;`;
+  let j=null;try{j=await overpass(q,25000);}catch(e){j=null;}if(!j||!j.elements){t._sh=null;return;}
+  const C=4,nx=Math.ceil((x1-x0)/C)+1,ny=Math.ceil((y1-y0)/C)+1,G=new Uint8Array(nx*ny),XY=g=>[(g.lon-M.lon0)*kx,(g.lat-M.lat0)*ky];
+  const set=(x,y)=>{const i=Math.floor((x-x0)/C),k=Math.floor((y-y0)/C);if(i>=0&&k>=0&&i<nx&&k<ny)G[k*nx+i]=1;};
+  const stamp=(x,y,r)=>{for(let dy=-r;dy<=r;dy+=C)for(let dx=-r;dx<=r;dx+=C)if(dx*dx+dy*dy<=r*r)set(x+dx,y+dy);};
+  let nObs=0;
+  j.elements.forEach(e=>{const tg=e.tags||{};if(tg.highway||tg.sport||tg.leisure==='track')return;
+    if(e.type==='node'&&e.lat!=null){const[x,y]=XY(e);stamp(x,y,5);nObs++;return;}
+    const g=e.geometry;if(!g||g.length<2)return;const pts=g.map(XY),closed=g.length>3&&Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1])<1;
+    if(closed&&tg.natural!=='tree_row'){let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;pts.forEach(([x,y])=>{a0=Math.min(a0,x);a1=Math.max(a1,x);b0=Math.min(b0,y);b1=Math.max(b1,y);});
+      for(let y=Math.max(y0,b0);y<=Math.min(y1,b1);y+=C)for(let x=Math.max(x0,a0);x<=Math.min(x1,a1);x+=C){let ins=false;for(let i=0,k=pts.length-1;i<pts.length;k=i++){const[xi,yi]=pts[i],[xk,yk]=pts[k];if((yi>y)!==(yk>y)&&x<(xk-xi)*(y-yi)/(yk-yi)+xi)ins=!ins;}if(ins)set(x,y);}nObs++;}
+    else{for(let i=1;i<pts.length;i++){const[ax,ay]=pts[i-1],[bx,by]=pts[i],d=Math.hypot(bx-ax,by-ay);for(let u=0;u<=d;u+=2)stamp(ax+(bx-ax)*u/d,ay+(by-ay)*u/d,4);}nObs++;}});
+  // la pista stessa e un margine di 6 m non riparano
+  M.P.forEach(q=>{for(let dy=-6;dy<=6;dy+=C)for(let dx=-6;dx<=6;dx+=C){const i=Math.floor((q.x+dx-x0)/C),k=Math.floor((q.y+dy-y0)/C);if(i>=0&&k>=0&&i<nx&&k<ny)G[k*nx+i]=0;}});
+  t._sh={G,nx,ny,x0,y0,C,nObs,cache:{}};}
+function dayShelter(t,M,hdK,rev,wd){const S=t&&t._sh;if(!S||!S.nObs||wd==null)return null;const key=Math.round(wd/10)%36;if(S.cache[key])return S.cache[key];
+  const n=M.P.length,a=key*10*Math.PI/180,ux=Math.sin(a),uy=Math.cos(a),D=[8,14,20,28,38,50],f=new Float32Array(n);
+  for(let q=0;q<n;q++){const P=M.P[rev?n-1-q:q];let v=1;for(const d of D){const i=Math.floor((P.x+ux*d-S.x0)/S.C),k=Math.floor((P.y+uy*d-S.y0)/S.C);if(i>=0&&k>=0&&i<S.nx&&k<S.ny&&S.G[k*S.nx+i]){v=d<=20?0.5:d<=38?0.62:0.75;break;}}f[q]=v;}
+  S.cache[key]=f;return f;}
 function dayTempPct(T,fam){const lo=fam==='mini'?24:27,hi=fam==='mini'?40:43;return T<lo?0.09*(lo-T):T>hi?0.05*(T-hi):0;}
 function dayTempF(T,fam){const lo=fam==='mini'?24:27,hi=fam==='mini'?40:43;return Math.max(0.6,1-(T<lo?0.011*(lo-T):T>hi?0.006*(T-hi):0));}
 function dayCompute(){if(!SIM||!CUR)return null;const S=SIM.S,a=tbMin(),b=S.length-1;if(b-a<8)return null;
-  const cat=store.get('tc_p3cat','kz2'),lvl=store.get('tc_p3lvl','fast'),use=store.get('tc_dayuse','prove'),ty=g3Tyre(cat),M=dayModel(CUR),rev=M?(p3Dir(CUR)==='cw')===M.ccw:false;
+  const cat=store.get('tc_p3cat','kz2'),lvl=store.get('tc_p3lvl','fast'),use=store.get('tc_dayuse','auto'),ty=g3Tyre(cat),M=dayModel(CUR),rev=M?(p3Dir(CUR)==='cw')===M.ccw:false;
   const mineK=M?'tc_p3lap_'+M.id+'_'+cat:'',mine=M?store.get(mineK,null):null;
-  const AF=dayAsf(CUR),TK=dayTrk(use),sMine=Math.max(0,Math.min(1,0.8-ty.pct*0.4)),comp=1-0.4*Math.abs(TK.t.s-sMine),Q=TK.t.q*comp,E=AF.a.e;
-  const key=[CUR.id,SIM.nowTs,S.length,S[a].asph,S[b].asph,cat,lvl,use,AF.a.id,AF.why,TK.t.id,ty.t[0],ty.w[0],M?M.P.length:0,rev,mine,(SIM.calib||{}).off].join('|');if(DAY.key===key&&DAY.res)return DAY.res;
+  const AF=dayAsf(CUR),TK=dayTrk(use),sMine=Math.max(0,Math.min(1,0.8-ty.pct*0.4)),comp=1-0.4*Math.abs(TK.t.s-sMine),Q=TK.t.q*comp;let E=AF.a.e;
+  const lapK='tc_daylaps_'+CUR.id+'_'+cat,LG=store.get(lapK,[]).filter(x=>x&&x.lap>15&&x.Reff!=null).slice(-30);
+  const key=[CUR._sh?CUR._sh.nObs:-1,LG.length,LG.length?LG[LG.length-1].ts+'/'+LG[LG.length-1].lap:0,CUR.id,SIM.nowTs,S.length,S[a].asph,S[b].asph,cat,lvl,use,AF.a.id,AF.why,TK.t.id,ty.t[0],ty.w[0],M?M.P.length:0,rev,mine,(SIM.calib||{}).off].join('|');if(DAY.key===key&&DAY.res)return DAY.res;
   const c=LAPCAT.find(x=>x.id===cat)||LAPCAT[0],fam=g3KartFam(cat);let LT;
   if(M)LT=g3LapTarget(M,rev,cat,lvl);
   else{const TM=timingFor(CUR),x=TM&&TM.t[cat];LT={c,tgt:x?x[0]:dryRef(),src:x?`cronometraggio ufficiale · ${x[1]}${x[2]?' '+x[2]:''}`:'stima dalla lunghezza della pista',scale:1,est:!x,pr:null};}
+  // giri registrati: tarano il riferimento e insegnano come si comporta l'asfalto, cioè quanto la gomma a terra cambia il tempo
+  // modello: (giro − vento)/(gomme) = A·(1+altro%) + B·(0,85 − gommatura), con A = riferimento e B = A·0,9%·E  (E: 1,4 liscio · 1 medio · 0,6 abrasivo)
+  let learn=null;
+  if(LG.length>=4){const rr=LG.map(l=>l.Reff),span=Math.max(...rr)-Math.min(...rr);
+    if(span>=0.2){let a11=0,a12=0,a22=0,b1=0,b2=0;LG.forEach(l=>{const y=(l.lap-l.wind)/(1+(l.ty||0)/100),u=1+l.o/100,v=0.85-l.Reff;a11+=u*u;a12+=u*v;a22+=v*v;b1+=u*y;b2+=v*y;});const det=a11*a22-a12*a12;
+      if(Math.abs(det)>1e-9){const A=(b1*a22-b2*a12)/det,B=(a11*b2-a12*b1)/det,Ef=B/(A*0.009);if(isFinite(Ef)&&A>0){const w0=4,Ec=Math.max(0.3,Math.min(2.2,Ef));E=(AF.a.e*w0+Ec*LG.length)/(w0+LG.length);learn={n:LG.length,E,Ef:Ec,span};}}}}
+  const kAsf=0.75+(E-0.6)*0.5625;
+  if(LG.length){const refs=LG.map(l=>((l.lap-l.wind)/(1+(l.ty||0)/100))/(1+(0.9*E*(0.85-l.Reff)+l.o)/100)).sort((x,y)=>x-y),med=refs[Math.floor(refs.length/2)],dev=refs.map(x=>Math.abs(x-med)).sort((x,y)=>x-y)[Math.floor(refs.length/2)];
+    const tgt=med*(1+ty.pct/100);LT=Object.assign({},LT,{tgt,scale:LT.pr?LT.pr.T/tgt:1,est:false,cal:{n:LG.length,err:dev},src:`tarato su ${LG.length} ${LG.length===1?'tuo giro registrato':'tuoi giri registrati'}${LG.length>=3?` · scarto tipico ±${fmt(dev,2)} s`:''}`});}
   // gommatura
-  const k=(DAYUSE.find(x=>x.id===use)||DAYUSE[1]).k*AF.a.k*TK.t.k;let R=0.45;const Rs=[];
+  const kU=use==='auto'?null:(DAYUSE.find(x=>x.id===use)||DAYUSE[2]).k,kD={},kOf=d=>kU!=null?kU:(kD[d]??=(dayType(d).k));let R=0.45;const Rs=[];
   for(let i=0;i<S.length;i++){const p=S[i],h=+p.label.slice(11,13)+(+p.label.slice(14,16))/60,open=h>=8.5&&h<18.5;
-    if(p.pr>0.05||p.film>0.15)R*=Math.exp(-(p.pr*1.2+Math.max(0,p.film-0.15)*0.25));else if(open&&p.film<0.05)R+=k*(1-R);else if(!open)R+=(0.35-R)*0.004;Rs.push(R);}
+    if(p.pr>0.05||p.film>0.15)R*=Math.exp(-(p.pr*1.2+Math.max(0,p.film-0.15)*0.25));else if(open&&p.film<0.05)R+=kOf(p.label.slice(0,10))*kAsf*TK.t.k*(1-R);else if(!open)R+=(0.35-R)*0.004;Rs.push(R);}
   const pr0=M?LT.pr:null,n=M?M.P.length:0,r=Math.PI/180,hdK=M?Array.from({length:n},(_,q)=>{const i=rev?n-1-q:q;return rev?(M.P[i].hd+180)%360:M.P[i].hd;}):null;
   const rows=[];
   for(let i=a;i<=b;i++){const p=S[i],T=p.asph,w=p.film,Reff=Rs[i]*Q,rub=0.9*E*(0.85-Reff);
     const ls=loss.slick(w,T)-loss.slick(0,T),lr=loss.rain(w,T)-loss.slick(0,T),tyre=ls<=lr?'slick':'rain',wet=Math.max(0,Math.min(ls,lr))*100;
     const temp=tyre==='slick'?dayTempPct(T,fam):0,air=Math.max(-1,Math.min(2,0.12*(97-(p.air?p.air.pct:100))));
-    let wind=0,hw=null,wd=null;if(M&&p.ws>0.5){wd=p3Wind(p.ts);if(wd!=null){const ws=p.ws/3.6*0.65;hw=hdK.map(h=>ws*Math.cos((h-wd)*r));const prW=dayWindProf(pr0,hw,c,M.closed);wind=prW.dt/LT.scale;hw.prW=prW;}}
+    let wind=0,hw=null,wd=null;if(M&&p.ws>0.5){wd=p3Wind(p.ts);if(wd!=null){const ws=p.ws/3.6*0.65,sf=dayShelter(CUR,M,hdK,rev,wd);hw=hdK.map((h,q)=>ws*(sf?sf[q]:1)*Math.cos((h-wd)*r));hw.sf=sf;const prW=dayWindProf(pr0,hw,c,M.closed);wind=prW.dt/LT.scale;hw.prW=prW;}}
     const lap=LT.tgt*(1+(rub+temp+air+wet)/100)+wind;
     const grip=100*Math.min(1,1-0.18*E+0.18*E*Reff/0.92)*(tyre==='slick'?dayTempF(T,fam):1)*(1-0.42*(1-Math.exp(-w/0.3)));
-    rows.push({i,p,lap,R:Rs[i],Reff,grip,tyre,wd,hw,parts:{rub:LT.tgt*rub/100,temp:LT.tgt*temp/100,air:LT.tgt*air/100,wet:LT.tgt*wet/100,wind}});}
+    rows.push({i,p,lap,R:Rs[i],Reff,o:temp+air+wet,grip,tyre,wd,hw,parts:{rub:LT.tgt*rub/100,temp:LT.tgt*temp/100,air:LT.tgt*air/100,wet:LT.tgt*wet/100,wind}});}
   // ora migliore: da adesso, solo con la luce e nelle ore in cui la pista gira
   const fut=rows.filter(x=>x.i>=SIM.ni&&x.p.day&&(()=>{const h=+x.p.label.slice(11,13);return h>=8&&h<19;})());const best=fut.length?fut.reduce((m,x)=>x.lap<m.lap?x:m,fut[0]):null;
   // rettilinei: tratti in cui la curva non limita la velocità
   const str=[];if(M){const vc=pr0.vc,ds=pr0.ds;let s0=-1;for(let q=0;q<=n;q++){const on=q<n&&vc[q]>=c.vmax*0.97;if(on&&s0<0)s0=q;if(!on&&s0>=0){let L=0;for(let j=s0;j<q;j++)L+=ds[j];if(L>=40)str.push({k0:s0,k1:q-1,L});s0=-1;}}
     if(M.closed&&str.length>1&&str[0].k0===0&&str[str.length-1].k1===n-1){const l=str.pop();str[0]={k0:l.k0,k1:str[0].k1+n,L:l.L+str[0].L};}
     str.forEach(s=>{let sx=0,sy=0;for(let j=s.k0;j<=s.k1;j++){const h=hdK[j%n]*r;sx+=Math.sin(h);sy+=Math.cos(h);}s.hd=(Math.atan2(sx,sy)/r+360)%360;});str.sort((x,y)=>y.L-x.L);}
-  DAY.key=key;DAY.res={rows,LT,M,rev,c,fam,best,str:str.slice(0,4),mine,mineK,hdK,use,AF,TK,comp,Q,sMine};return DAY.res;}
+  DAY.key=key;DAY.res={rows,LT,M,rev,c,fam,best,str:str.slice(0,4),mine,mineK,hdK,use,AF,TK,comp,Q,sMine,LG,lapK,learn,E,ty};return DAY.res;}
 function asfSpark(H){const S=H.ser;if(!S||S.length<3)return'';const W=150,Hh=26,t0=S[0].d,t1=Math.max(Date.now(),S[S.length-1].d),lo=Math.min(...S.map(s=>s.v)),hi=Math.max(...S.map(s=>s.v)),X=d=>4+(W-8)*(d-t0)/((t1-t0)||1),Y=v=>3+(Hh-6)*(1-(v-lo)/((hi-lo)||1));
   return ` <svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" style="vertical-align:middle;margin-left:4px" role="img" aria-label="chiarezza dell'asfalto nelle foto dal ${new Date(t0).getFullYear()}"><title>Quanto è chiaro l'asfalto in ogni foto (in basso = più scuro)</title>`+
     (H.resurf?`<rect x="${X(H.resurf.from)}" y="0" width="${Math.max(2,X(H.resurf.to)-X(H.resurf.from))}" height="${Hh}" style="fill:var(--asph);opacity:.25"/>`:'')+
@@ -4068,19 +4112,25 @@ async function asfHistRun(t){if(!t||t.asfHbusy||t.asfH)return;t.asfHbusy=true;tr
 const fmtSd=x=>(Math.abs(x)<0.005?'±':x>0?'+':'−')+fmt(Math.abs(x),2)+' s';
 function renderDay(i){const card=$('daycard');if(!card)return;if(!SIM||!CUR){card.style.display='none';return;}
   let D;try{D=dayCompute();}catch(e){console.warn('[giornata]',e);D=null;}if(!D){card.style.display='none';return;}card.style.display='';
+  if(D.M&&!CUR._shTried){const t=CUR;dayShelterLoad(t,D.M).then(()=>{if(CUR===t&&t._sh&&t._sh.nObs){DAY.key='';renderDay();}});}
   if(i!=null)DAY.sel=i;if(DAY.sel==null||DAY.sel<D.rows[0].i||DAY.sel>D.rows[D.rows.length-1].i)DAY.sel=SIM.ni;
   const sel=D.rows.find(x=>x.i===DAY.sel)||D.rows[0],p=sel.p;
   // controlli
   const cs=$('dy-cat');if(!cs.options.length){cs.innerHTML=LAPCAT.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-lvl').innerHTML=LAPLVL.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-use').innerHTML=DAYUSE.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
     const re=()=>{DAY.key='';renderDay();};cs.onchange=e=>{store.set('tc_p3cat',e.target.value);re();};$('dy-lvl').onchange=e=>{store.set('tc_p3lvl',e.target.value);re();};$('dy-use').onchange=e=>{store.set('tc_dayuse',e.target.value);re();};$('dy-trk').onchange=e=>{store.set('tc_daytrk',e.target.value);re();};
     $('dy-tyre').onchange=e=>{const fam=g3TyreFam(store.get('tc_p3cat','kz2'));store.set('tc_p3tyre_'+fam,e.target.value);re();};
+    $('dy-log').onclick=()=>{const R=DAY.res;if(!R)return;const i=Math.min(DAY.sel??SIM.ni,SIM.ni),x=R.rows.find(r=>r.i===i)||R.rows.find(r=>r.i===SIM.ni);if(!x)return;
+      const v=prompt(`Il tuo miglior giro in ${R.c.n} alle ${hhmm(x.p)} (secondi, es. 46,25).\nPer un giro fatto prima, tocca prima quell'ora nel grafico.`,'');if(v===null)return;const t=parseFloat(String(v).replace(',','.'));if(!(t>15&&t<200)){alert('Tempo non valido.');return;}
+      const L=store.get(R.lapK,[]);L.push({ts:x.p.ts,lap:t,o:+x.o.toFixed(3),Reff:+x.Reff.toFixed(3),wind:+x.parts.wind.toFixed(3),ty:R.ty.pct,at:Date.now()});store.set(R.lapK,L.slice(-60));re();};
+    $('dy-src').onclick=e=>{const a=e.target.closest('[data-clr]');if(!a)return;e.preventDefault();if(confirm('Cancellare i giri registrati su questa pista per questa categoria?')){localStorage.removeItem(DAY.res.lapK);re();}};
     $('dy-my').onclick=()=>{const R=DAY.res;if(!R||!R.M){alert('Per salvare il tuo tempo serve il disegno della pista: su questa pista non è disponibile.');return;}const cur=store.get(R.mineK,null),v=prompt(`Il tuo tempo sul giro in ${R.c.n} su questa pista (secondi, es. 46,2), fatto con pista gommata e asfalto tra 27 e 43 °C. Lascia vuoto per tornare al tempo stimato.`,cur?String(cur).replace('.',','):'');if(v===null)return;const x=parseFloat(String(v).replace(',','.'));if(x>15&&x<200)store.set(R.mineK,x);else localStorage.removeItem(R.mineK);re();};
     addEventListener('resize',()=>{clearTimeout(DAY.rz);DAY.rz=setTimeout(()=>{if(card.style.display!=='none')renderDay();},200);});}
   cs.value=D.c.id;$('dy-lvl').value=store.get('tc_p3lvl','fast');$('dy-use').value=D.use;
   $('dy-trk').innerHTML=`<option value="auto">Gomme in pista: automatico (${D.TK.auto?D.TK.t.n.replace('In pista gomme ',''):'dal tipo di giornata'})</option>`+DAYTRK.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-trk').value=D.TK.auto?'auto':D.TK.t.id;
   const ty=g3Tyre(D.c.id);$('dy-tyre').innerHTML=ty.L.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');$('dy-tyre').value=ty.t[0];
-  $('dy-asfinfo').innerHTML=`<b>${D.AF.a.n}</b> · ${D.AF.why}`+(D.AF.H?asfSpark(D.AF.H):'');
-  $('dy-src').innerHTML=`Riferimento <b>${fmt(D.LT.tgt,3)} s</b> · ${D.mine>0?'il tuo tempo':D.LT.src}`+(D.LT.est&&!(D.mine>0)?' · <span style="color:var(--warn)">nessun tempo ufficiale: stima approssimativa, inserisci il tuo con ✏️</span>':'');
+  const LE=D.learn;$('dy-asfinfo').innerHTML=LE?`<b>${LE.E>=1.2?'Asfalto liscio':LE.E<=0.8?'Asfalto abrasivo':'Asfalto medio'} (dal comportamento)</b> · imparato da ${LE.n} tuoi giri: con la pista gommata si guadagnano circa ${fmt(D.LT.tgt*0.009*LE.E*0.6,2)} s rispetto a pista verde · prima stima: ${D.AF.a.n.toLowerCase()}, ${D.AF.why}`
+    :`<b>${D.AF.a.n}</b> · ${D.AF.why}`+(D.AF.H?asfSpark(D.AF.H):'')+(D.LG.length<4?` · <span style="color:var(--ink3)">registra ${4-D.LG.length} ${4-D.LG.length===1?'giro':'giri'} in più, a ore diverse, e il sito imparerà come si comporta davvero questo asfalto</span>`:` · <span style="color:var(--ink3)">per imparare l'asfalto servono giri con la pista più verde e più gommata (es. mattina e pomeriggio)</span>`);
+  $('dy-src').innerHTML=`Riferimento <b>${fmt(D.LT.tgt,3)} s</b> · ${D.LT.cal?D.LT.src+' · <a href="#" data-clr style="color:var(--ink3)">cancella</a>':D.mine>0?'il tuo tempo':D.LT.src}`+(D.LT.est&&!(D.mine>0)?' · <span style="color:var(--warn)">nessun tempo ufficiale: stima approssimativa, inserisci il tuo con ✏️</span>':'');
   // numeri dell'ora scelta
   const ref=D.LT.tgt,dl=sel.lap-ref,hh=hhmm(p),when=sel.i===SIM.ni?'adesso':(sel.i<SIM.ni?'alle ':'previsto alle ')+(sel.i===SIM.ni?'':hh),day=new Date(p.label.slice(0,10)+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric'});
   const main=D.str[0],wdT=sel.wd!=null?dirTxt(sel.wd):'—';let wtxt='poco vento';
@@ -4115,6 +4165,7 @@ function dayChart(D){const box=$('dy-chart'),W=Math.max(300,box.clientWidth||640
   s+=`<path d="${path(x=>x.R*100,Y2)}" style="fill:none;stroke:var(--ink3);stroke-width:1.5;stroke-dasharray:4 4"/><path d="${path(x=>x.grip,Y2)}" style="fill:none;stroke:#2bb3a3;stroke-width:2;stroke-linejoin:round"/>`;
   const nx=X(SIM.ni);s+=`<line x1="${nx}" x2="${nx}" y1="0" y2="${H-22}" style="stroke:var(--accent);stroke-width:1.5"/>`;
   if(D.best){const bx=X(D.best.i),by=Y1(D.best.lap);s+=`<circle cx="${bx}" cy="${by}" r="5" style="fill:var(--asph);stroke:var(--surface);stroke-width:2"/><text x="${Math.min(W-pr-4,Math.max(pl+4,bx))}" y="${Math.min(H1-4,by+18)}" text-anchor="${bx>W-80?'end':bx<pl+60?'start':'middle'}" style="fill:var(--ink);font-weight:700">migliore ${hhmm(D.best.p)}</text>`;}
+  (D.LG||[]).forEach(l=>{const x=rows.find(r=>Math.abs(r.p.ts-l.ts)<8*60e3);if(!x)return;const yy=Math.max(8,Math.min(H1-8,Y1(l.lap)));s+=`<circle cx="${X(x.i)}" cy="${yy}" r="4.5" style="fill:var(--surface);stroke:var(--ink);stroke-width:2"><title>tuo giro ${fmt(l.lap,2)} s alle ${hhmm(x.p)}</title></circle>`;});
   const sx=X(DAY.sel),sr=rows.find(x=>x.i===DAY.sel);if(sr){s+=`<line x1="${sx}" x2="${sx}" y1="0" y2="${H-22}" style="stroke:var(--ink);stroke-width:1.2;opacity:.8"/><circle cx="${sx}" cy="${Y1(sr.lap)}" r="4" style="fill:var(--asph);stroke:var(--surface);stroke-width:2"/><circle cx="${sx}" cy="${Y2(sr.grip)}" r="4" style="fill:#2bb3a3;stroke:var(--surface);stroke-width:2"/>`;}
   s+=`<rect id="dy-hit" x="${pl}" y="0" width="${W-pl-pr}" height="${H-22}" style="fill:transparent;cursor:crosshair"/></svg>`;
   box.innerHTML=s+'<div class="actip" id="dy-tip" hidden></div>';
@@ -4126,7 +4177,7 @@ function dayChart(D){const box=$('dy-chart'),W=Math.max(300,box.clientWidth||640
 function dayWind(D,sel){const el=$('dy-wind');if(!D.M){el.innerHTML='<div class="sub">Il vento sul giro si calcola sul disegno della pista, che qui non è disponibile (manca in OpenStreetMap).</div>';return;}
   const M=D.M,P=M.P,n=P.length,p=sel.p,wd=sel.wd,W=300,Hh=220,pd=22;let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;P.forEach(q=>{mnx=Math.min(mnx,q.x);mxx=Math.max(mxx,q.x);mny=Math.min(mny,q.y);mxy=Math.max(mxy,q.y);});
   const sc=Math.min((W-2*pd)/Math.max(1,mxx-mnx),(Hh-2*pd)/Math.max(1,mxy-mny)),X=q=>W/2+(q.x-(mnx+mxx)/2)*sc,Y=q=>Hh/2-(q.y-(mny+mxy)/2)*sc,r=Math.PI/180;
-  const hwKmh=q=>{if(wd==null)return 0;const h=D.hdK[q];return p.ws*Math.cos((h-wd)*r);};
+  const sf=sel.hw&&sel.hw.sf,hwKmh=q=>{if(wd==null)return 0;const h=D.hdK[q];return p.ws*(sf?sf[q]:1)*Math.cos((h-wd)*r);};const shel=sf?Math.round(Array.from(sf).filter(v=>v<0.9).length/sf.length*100):null;
   const col=v=>Math.abs(v)<1.5?'var(--ink3)':v>0?`rgba(224,128,58,${Math.min(1,0.45+Math.abs(v)/20)})`:`rgba(43,179,163,${Math.min(1,0.45+Math.abs(v)/20)})`;
   let s=`<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:340px;display:block;margin:0 auto">`;
   for(let q=0;q<(M.closed?n:n-1);q++){const i=D.rev?n-1-q:q,j=D.rev?n-1-((q+1)%n):(q+1)%n,a=P[i],b=P[j];if(Math.hypot(a.x-b.x,a.y-b.y)>12)continue;s+=`<line x1="${X(a).toFixed(1)}" y1="${Y(a).toFixed(1)}" x2="${X(b).toFixed(1)}" y2="${Y(b).toFixed(1)}" style="stroke:${col(hwKmh(q))};stroke-width:6;stroke-linecap:round"/>`;}
@@ -4140,7 +4191,7 @@ function dayWind(D,sel){const el=$('dy-wind');if(!D.M){el.innerHTML='<div class=
     const what=Math.abs(comp)<1.5?(cross>=6?`vento laterale ${Math.round(cross)} km/h`:'quasi senza vento'):comp>0?`vento contro ${Math.round(comp)} km/h`:`vento a favore ${Math.round(-comp)} km/h`;
     return `<li><b>${j?'Rettilineo '+(j+1):'Rettilineo principale'}</b> · ${Math.round(t.L)} m<br><span>${what}${Math.abs(dv)>=0.3?` · in fondo ${dv>0?'+':'−'}${fmt(Math.abs(dv),1)} km/h`:''}</span></li>`;}).join('');
   el.innerHTML=`<div class="dy-wgrid"><div>${s}<div class="dy-wleg"><span><i style="background:#e0803a"></i>vento contro</span><span><i style="background:#2bb3a3"></i>a favore</span><span><i style="background:var(--ink3)"></i>laterale o debole</span></div></div>
-    <div><div class="sub" style="margin:0 0 6px">Alle ${hhmm(p)}: vento ${wd!=null?'da '+dirTxt(wd)+' ':''}${Math.round(p.ws)} km/h, raffiche ${Math.round(p.wg)} km/h. Effetto sul giro <b>${fmtSd(sel.parts.wind)}</b>.</div><ul class="dy-str">${li||'<li>Nessun rettilineo lungo su questa pista.</li>'}</ul>
+    <div><div class="sub" style="margin:0 0 6px">Alle ${hhmm(p)}: vento ${wd!=null?'da '+dirTxt(wd)+' ':''}${Math.round(p.ws)} km/h, raffiche ${Math.round(p.wg)} km/h. Effetto sul giro <b>${fmtSd(sel.parts.wind)}</b>.${shel!=null?` Riparato da alberi o edifici: <b>${shel}%</b> del giro.`:CUR._sh===undefined&&CUR._shTried?' Sto cercando alberi ed edifici attorno alla pista…':''}</div><ul class="dy-str">${li||'<li>Nessun rettilineo lungo su questa pista.</li>'}</ul>
     <div class="sub" style="margin-top:6px">Senso di marcia come nel giro 3D (cambialo lì). Il vento contro frena più di quanto aiuta quello a favore, per questo anche il vento costante di solito rallenta un po' il giro.</div></div></div>`;}
 function renderNow(){
   if(!WX||!SIM)return;const c=WX.current,S=SIM.S,ni=SIM.ni,n=S[ni];
@@ -4450,31 +4501,36 @@ async function asfMeasure(item,pts,z){const k=2**z,M=(la,lo)=>{const s=Math.sin(
   const P=pts.map(p=>M(p[0],p[1])),keys=[...new Set(P.map(([x,y])=>Math.floor(x/256)+'/'+Math.floor(y/256)))];if(keys.length>16)return null;const tiles=new Map();
   await Promise.all(keys.map(async key=>{const[x,y]=key.split('/');const u=item.itemURL.replace('{level}',z).replace('{row}',y).replace('{col}',x);const d=await asfTile(u);if(d)tiles.set(key,d);}));if(!tiles.size)return null;
   const Y=(d,i)=>0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2],tr=[];
-  P.forEach(([x,y])=>{const d=tiles.get(Math.floor(x/256)+'/'+Math.floor(y/256));if(!d)return;const px=Math.floor(x%256),py=Math.floor(y%256);let s=0,n=0;
-    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=px+dx,Yy=py+dy;if(X<0||Yy<0||X>255||Yy>255)continue;s+=Y(d,(Yy*256+X)*4);n++;}if(n&&s/n>=20)tr.push(s/n);});
+  const pv=P.map(([x,y])=>{const d=tiles.get(Math.floor(x/256)+'/'+Math.floor(y/256));if(!d)return null;const px=Math.floor(x%256),py=Math.floor(y%256);let s=0,n=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=px+dx,Yy=py+dy;if(X<0||Yy<0||X>255||Yy>255)continue;s+=Y(d,(Yy*256+X)*4);n++;}if(n&&s/n>=20){tr.push(s/n);return s/n;}return null;});
   if(tr.length<Math.max(5,pts.length*0.4))return null; // pista coperta da nuvole o ombre in questa foto
   const all=[];tiles.forEach(d=>{for(let i=0;i<d.length;i+=4*37)all.push(Y(d,i));});all.sort((a,b)=>a-b);tr.sort((a,b)=>a-b);
   const ref=all[Math.floor(all.length*0.95)],med=tr[Math.floor(tr.length/2)];if(!(ref>40)||!(med<ref))return null;
   const sp=tr.slice(Math.floor(tr.length*0.2),Math.ceil(tr.length*0.8));const spread=(sp[sp.length-1]-sp[0])/ref;
-  return{v:med/ref,y:med,spread};}
-async function asphaltHistory(t){if(!t)return null;const ck=store.get('tc_asfh_'+t.id,null);if(ck&&Date.now()-ck.ts<60*864e5){t.asfH=ck;return ck;}
-  const lib=await wbLib();if(!lib||!lib.getWaybackItemsWithLocalChanges)return null;const pts=asfHistPts(t);if(pts.length<6)return null;
-  const mid=pts[Math.floor(pts.length/2)],pt={latitude:mid[0],longitude:mid[1]};let items=[];
-  try{items=await lib.getWaybackItemsWithLocalChanges(pt,17);}catch(e){return null;}if(!items||!items.length)return null;
-  items=items.slice(0,24);const S=[];
+  return{v:med/ref,y:med,spread,pv:pv.map(x=>x==null?null:x/ref),cover:tr.length/pts.length};}
+async function asphaltHistory(t){if(!t)return null;const ck=store.get('tc_asfh2_'+t.id,null);if(ck&&Date.now()-ck.ts<60*864e5){t.asfH=ck;return ck;}
+  const lib=await wbLib();if(!lib||!lib.getWaybackItemsWithLocalChanges)return null;const pts=asfHistPts(t);if(pts.length<8)return null;
+  // tre punti sonda lungo la pista: una foto nuova che copre solo una parte del tracciato non sfugge
+  const probes=[0.2,0.5,0.8].map(f=>{const p=pts[Math.floor(pts.length*f)];return{latitude:p[0],longitude:p[1]};}),pt=probes[1];const byRel=new Map();
+  for(const pr of probes){try{const L=await lib.getWaybackItemsWithLocalChanges(pr,17);(L||[]).forEach(it=>{if(!byRel.has(it.releaseNum))byRel.set(it.releaseNum,it);});}catch(e){}}
+  let items=[...byRel.values()].sort((a,b)=>b.releaseDatetime-a.releaseDatetime).slice(0,30);if(!items.length)return null;
+  const S=[],nS=4,secOf=j=>Math.min(nS-1,Math.floor(j/pts.length*nS));
   for(const it of items){if(CUR!==t)return null;let date=null;
-    try{const m=await lib.getMetadata(pt,17,it.releaseNum);if(m&&m.date){const d=new Date(m.date);if(!isNaN(d))date=d.getTime();}}catch(e){}
-    if(!date)date=it.releaseDatetime; // senza data dello scatto uso la data di pubblicazione (lo scatto è un po' prima)
-    const r=await asfMeasure(it,pts,18);if(r)S.push({d:date,v:r.v,y:r.y,sp:r.spread,rel:it.releaseNum,exact:date!==it.releaseDatetime});}
-  // stessa foto pubblicata più volte: tengo una misura per data di scatto
-  const by=new Map();S.forEach(s=>{const k=new Date(s.d).toISOString().slice(0,10);if(!by.has(k))by.set(k,s);});const ser=[...by.values()].sort((a,b)=>a.d-b.d);
-  if(ser.length<2){const r={ts:Date.now(),n:ser.length,ser,resurf:null,oldest:ser[0]?ser[0].d:null};store.set('tc_asfh_'+t.id,r);t.asfH=r;return r;}
-  // rifacimento: la pista diventa molto più scura di colpo (almeno -25% rispetto alla foto prima) e resta scura nella foto dopo
-  let resurf=null;
-  for(let i=1;i<ser.length;i++){const a=ser[i-1],b=ser[i],drop=(a.v-b.v)/a.v;if(drop<0.25)continue;const c=ser[i+1];if(c&&(c.v-b.v)/b.v>0.6)continue;
-    resurf={from:a.d,to:b.d,drop,vBefore:a.v,vAfter:b.v};}
-  const r={ts:Date.now(),n:ser.length,ser:ser.map(s=>({d:s.d,v:+s.v.toFixed(3),exact:s.exact})),resurf,oldest:ser[0].d,newest:ser[ser.length-1].d};
-  try{store.set('tc_asfh_'+t.id,r);}catch(e){}t.asfH=r;return r;}
+    for(const pr of[pt,probes[0],probes[2]]){try{const m=await lib.getMetadata(pr,17,it.releaseNum);if(m&&m.date){const d=new Date(m.date);if(!isNaN(d)){date=d.getTime();break;}}}catch(e){}}
+    const exact=!!date;if(!date)date=it.releaseDatetime-45*864e5; // senza data dello scatto: la foto è di solito di qualche mese prima della pubblicazione
+    const r=await asfMeasure(it,pts,18);if(!r)continue;
+    const sec=Array.from({length:nS},(_,k)=>{const v=r.pv.filter((x,j)=>x!=null&&secOf(j)===k).sort((a,b)=>a-b);return v.length>=3?v[Math.floor(v.length/2)]:null;});
+    S.push({d:date,v:r.v,sec,exact,cover:r.cover});}
+  const by=new Map();S.forEach(s=>{const k=new Date(s.d).toISOString().slice(0,10);const o=by.get(k);if(!o||s.cover>o.cover)by.set(k,s);});let ser=[...by.values()].sort((a,b)=>a.d-b.d);
+  // foto anomala (bagnato, ombra, esposizione strana): molto diversa da entrambe le vicine che invece si somigliano → scartata
+  ser=ser.filter((s,i)=>{const a=ser[i-1],b=ser[i+1];if(!a||!b)return true;const near=Math.abs(a.v-b.v)/Math.max(a.v,b.v)<0.15,off=Math.abs(s.v-a.v)/a.v>0.3&&Math.abs(s.v-b.v)/b.v>0.3;return!(near&&off);});
+  const findDrop=get=>{let res=null;for(let i=1;i<ser.length;i++){const a=get(ser[i-1]),b=get(ser[i]);if(a==null||b==null)continue;const drop=(a-b)/a;if(drop<0.25)continue;const c=ser[i+1]&&get(ser[i+1]);if(c!=null&&(c-b)/b>0.6)continue;res={from:ser[i-1].d,to:ser[i].d,drop};}return res;};
+  let resurf=ser.length>=2?findDrop(s=>s.v):null,partial=null;
+  if(ser.length>=2){const secDrops=Array.from({length:nS},(_,k)=>findDrop(s=>s.sec[k]));
+    if(resurf){const same=secDrops.filter(d=>d&&d.to===resurf.to).length;resurf.frac=same?same/nS:1;}
+    else{const ds=secDrops.filter(Boolean);if(ds.length){const last=ds.reduce((m,d)=>d.to>m.to?d:m,ds[0]);const n=ds.filter(d=>d.to===last.to).length;partial={from:last.from,to:last.to,frac:n/nS};}}}
+  const r={ts:Date.now(),n:ser.length,ser:ser.map(s=>({d:s.d,v:+s.v.toFixed(3),exact:s.exact})),resurf,partial,oldest:ser.length?ser[0].d:null,newest:ser.length?ser[ser.length-1].d:null};
+  try{store.set('tc_asfh2_'+t.id,r);}catch(e){}t.asfH=r;return r;}
 const mY=ms=>new Date(ms).toLocaleDateString('it-IT',{month:'short',year:'numeric'});
 function albWord(a){return a<0.08?'molto scuro (nuovo)':a<0.11?'scuro':a<0.15?'grigio (usato)':'chiaro (vecchio o cemento)';}
 async function refineAsphalt(t){const r=await asphaltFromImagery(t);if(!r||CUR!==t)return;
