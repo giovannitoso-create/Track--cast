@@ -225,6 +225,16 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:12
 .pt-pane td{padding:6px 5px;border-bottom:1px solid #1a2535;vertical-align:top}.pt-pane .big{font-size:20px;font-weight:800}.pt-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .pt-row input,.pt-row select,.pt-pane input,.pt-pane select{background:#0f1622;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 9px;font:inherit}
 .pill-s{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}.pill-s.slick{background:rgba(201,122,28,.2);color:#ffc781}.pill-s.rain{background:rgba(74,143,240,.2);color:#9cc4ff}
+#daycard{margin-top:16px}.dy-ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.dy-ctl select{max-width:230px}
+#dy-chart .actip{position:absolute;pointer-events:none}
+.dy-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.dy-two{grid-template-columns:1fr}}
+.dy-ph{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:6px}.dy-ph span{font-weight:400;color:var(--ink3)}
+.dy-pr{display:grid;grid-template-columns:minmax(120px,1.3fr) 1fr 64px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.dy-pr .n{color:var(--ink)}.dy-pr .n i{display:block;font-style:normal;font-size:11px;color:var(--ink3)}.dy-pr .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.dy-pr .bar{position:relative;height:10px;background:linear-gradient(var(--line),var(--line)) 50% 0/1px 100% no-repeat}.dy-pr .bar b{position:absolute;top:1px;height:8px;border-radius:2px}
+.dy-h{margin:0 0 6px;font-size:13px;color:var(--ink)}.dy-wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}@media(max-width:480px){.dy-wgrid{grid-template-columns:1fr}}
+.dy-wleg{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-size:11px;color:var(--ink3);margin-top:4px}.dy-wleg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.dy-str{list-style:none;margin:0;padding:0;font-size:13px;color:var(--ink)}.dy-str li{padding:5px 0;border-bottom:1px solid var(--line)}.dy-str li span{color:var(--ink3);font-size:12px}
 .kpi3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}.kpi3>div{background:#0f1622;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.kpi3 .l{font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em}
 #pdfstage{position:fixed;left:-30000px;top:0;width:1123px;background:#fff;color:#111;font:13px system-ui,sans-serif;padding:24px;box-sizing:border-box}
 #pdfstage h1{font-size:24px;margin:0}#pdfstage h2{font-size:16px;margin:16px 0 6px}#pdfstage table{width:100%;border-collapse:collapse;font-size:12px}#pdfstage th{background:#f1f3f6;text-align:left;padding:6px;border-bottom:1px solid #ccc}#pdfstage td{padding:6px;border-bottom:1px solid #e3e6ea}
@@ -623,6 +633,15 @@ body.embed .wrap{padding-top:6px}
 <div class="card" id="aircard"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">📈 Asfalto e aria · grafici</h2>
   <div class="seg" id="ac-tabs"><button data-g="h48" class="on">48 ore</button><button data-g="sun">Sole sull'asfalto</button><button data-g="dew">Umidità e condensa</button><button data-g="rho">Densità aria</button><button data-g="week">Giorni</button></div></div>
   <div class="sub" id="ac-sub" style="margin:8px 0 6px"></div><div class="acw" id="ac-w"><div id="ac-svg"></div><div class="actip" id="ac-tip" hidden></div></div><div class="ac-leg" id="ac-leg"></div></div>
+<div class="card" id="daycard" style="display:none"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">🏁 La pista nella giornata</h2><span class="sub" style="margin:0">tempo sul giro, grip e vento ora per ora</span></div>
+  <div class="dy-ctl"><select id="dy-cat" aria-label="Categoria"></select><select id="dy-lvl" aria-label="Livello"></select><select id="dy-tyre" aria-label="Gomme"></select><select id="dy-use" aria-label="Uso della pista"></select><button class="btn" id="dy-my" type="button">✏️ Il mio tempo</button></div>
+  <div class="sub" id="dy-src" style="margin:6px 0 0"></div>
+  <div class="kpi3" id="dy-kpi"></div>
+  <div class="acw" id="dy-chart" style="position:relative"></div>
+  <div class="sub" style="margin:4px 0 10px">Tocca il grafico per scegliere l'ora. Zone grigie: notte · zone blu: pista bagnata. La riga rossa è adesso.</div>
+  <div class="dy-two"><div id="dy-parts"></div><div><h3 class="dy-h">💨 Vento sui rettilinei</h3><div id="dy-wind"></div></div></div>
+  <div class="sub" style="margin-top:10px">Stima indicativa. Il riferimento è un giro con pista gommata, asfalto nella finestra giusta e aria normale. La gommatura sale nelle ore in cui la pista gira (8:30–18:30) e la pioggia la lava via. Il vento è calcolato sul disegno della pista con il modello del giro virtuale, ridotto all'altezza del kart.</div>
+</div>
 <div class="row3">
   <div class="card" id="procard"><div id="pt-lock" style="display:none"><h3 style="margin:0 0 6px">🔒 Strumenti Pro</h3><div class="sub" style="margin:0 0 10px">Strategia slick/rain, dossier del weekend, storico e calendario, assetto e carburazione, analisi giri, schermo box, avvisi al team e report di gara.</div><button class="btn primary" id="pt-gopro">⭐ Passa a Pro</button></div>
     <div id="pt-body"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">⭐ Strumenti Pro</h3></div>
@@ -1047,7 +1066,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='11/12/2026 11:05';
+const TC_VER='15/12/2026 09:10';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2750,7 +2769,7 @@ function g3Profile(M,rev,c){const P=M.P,n=P.length,id=k=>M.closed?((k%n)+n)%n:Ma
   const vc=kap.map(q=>Math.min(c.vmax,Math.sqrt(c.alat/Math.max(1e-4,q*0.72)))),v=vc.slice(),acc=u=>Math.max(0.3,Math.min(c.acap,c.pm/Math.max(3,u))-0.0042*u*u);
   for(let rnd=0;rnd<(M.closed?2:1);rnd++){for(let k=0;k<n;k++){const j=k+1;if(!M.closed&&j>=n)break;const jj=id(j);v[jj]=Math.min(vc[jj],v[jj],Math.sqrt(v[k]*v[k]+2*acc(v[k])*ds[k]));}}
   for(let rnd=0;rnd<(M.closed?2:1);rnd++){for(let k=n-1;k>=0;k--){const j=k+1;if(!M.closed&&j>=n)continue;const jj=id(j);v[k]=Math.min(v[k],Math.sqrt(v[jj]*v[jj]+2*c.brk*ds[k]));}}
-  let T=0;for(let k=0;k<(M.closed?n:n-1);k++)T+=ds[k]/((v[k]+v[id(k+1)])/2);return{v,ds,T};}
+  let T=0;for(let k=0;k<(M.closed?n:n-1);k++)T+=ds[k]/((v[k]+v[id(k+1)])/2);return{v,ds,T,vc};}
 // Kart 3D del giro virtuale (misure in metri; x = destra, y = avanti, z = su).
 // Passo 1,04 m, carreggiata ~1,25/1,40 m, gomme 10x4.60-5 / 11x7.10-5 come un kart vero.
 // o: {s scala, body, body2, plate, suit, suit2, hel, wheel, kz, rad, eng, p scala pilota, num, rw}
@@ -3835,7 +3854,7 @@ async function loadGeometry(t){
     if(bounds)map.fitBounds(bounds.pad(0.15));
     if(group.length&&t.posSrc!=='manuale'){let sx=0,sy=0,sw=0;group.forEach(g=>{let w=0;for(let i=1;i<g.ll.length;i++)w+=hav(g.ll[i-1][0],g.ll[i-1][1],g.ll[i][0],g.ll[i][1]);sx+=g.c[0]*w;sy+=g.c[1]*w;sw+=w;});
       const c=[sx/sw,sy/sw],moved=hav(t.lat,t.lon,c[0],c[1]);if(moved>0.02||t.posSrc!=='osm')moveTrack(t,c[0],c[1],'osm',moved>1);}
-    t.lenKm=(t.aci&&t.aci.m)?t.aci.m/1000:(len>0.3&&len<4?len:null);if(SIM)renderSetup();setTimeout(()=>refineAsphalt(t),0);
+    t.lenKm=(t.aci&&t.aci.m)?t.aci.m/1000:(len>0.3&&len<4?len:null);if(SIM){renderSetup();try{DAY.key='';renderDay();}catch(e){}}setTimeout(()=>refineAsphalt(t),0);
     $('tlen').innerHTML=(t.aci&&t.aci.m)?`Tracciato: <b>${t.aci.m} m</b> (ufficiale ACI)`:t.lenKm?`Tracciato OpenStreetMap: <b>${fmt(t.lenKm*1000,0)} m</b>`:(group.length?'Tracciato da OpenStreetMap':'Area della pista da OpenStreetMap (tracciato non mappato)');
   }catch(e){
     if(!t.geo){try{const r=await nomi('q='+encodeURIComponent(t.name)+`&viewbox=${t.lon-0.05},${t.lat+0.05},${t.lon+0.05},${t.lat-0.05}&bounded=1`);const g=r.find(x=>x.geo);if(g)t.geo=g.geo;}catch(_){}}
@@ -3962,6 +3981,139 @@ const hhmm=p=>p.label.slice(11,16);
 const dirTxt=d=>['N','NE','E','SE','S','SO','O','NO'][Math.round(((d%360)+360)%360/45)%8];
 
 // ================= Render =================
+// ================= Pista nella giornata: grip, tempo sul giro previsto e vento sui rettilinei =================
+// Modello indicativo. Riferimento = tempo ufficiale (o il tuo) fatto con pista gommata, asfalto nella finestra giusta e aria normale.
+// Gommatura R (0 = pista verde, 1 = gommata al massimo): sale nelle ore in cui la pista gira, la pioggia la lava via.
+// Vento: lo stesso modello del giro virtuale rifatto con il vento contro/a favore di ogni tratto (all'altezza del kart ~65% di quello a 10 m).
+const DAYUSE=[{id:'gara',n:'Giorno di gara · pista molto usata',k:0.07},{id:'prove',n:'Giorno di prove · uso medio',k:0.04},{id:'poca',n:'Pochi kart in pista',k:0.015}];
+const DAY={sel:null,key:'',res:null,rz:0};window.__tcDay=()=>({DAY,g3Profile,wp:dayWindProf});
+function dayModel(t){if(!t)return null;
+  if(P3.M&&P3.M.id===t.id&&P3.M.P&&P3.M.P.length>20)return P3.M;
+  const src=t.mainLine||t.shape;if(!src||!src.length)return null;if(t._dm!==undefined&&t._dmSrc===src)return t._dm;
+  let M=null;try{const raw=p3Chain(t.mainLine?[t.mainLine].concat((t.shape||[]).filter(l=>l!==t.mainLine)):(t.shape||[]),!!t.mainLine);
+    if(raw.length>=3){const lat0=raw.reduce((a,p)=>a+p[0],0)/raw.length,lon0=raw.reduce((a,p)=>a+p[1],0)/raw.length,kx=111320*Math.cos(lat0*Math.PI/180),ky=110540;
+      const XY=raw.map(p=>[(p[1]-lon0)*kx,(p[0]-lat0)*ky]);const closed=Math.hypot(XY[0][0]-XY[XY.length-1][0],XY[0][1]-XY[XY.length-1][1])<45;if(closed)XY.push(XY[0].slice());
+      const P=[{x:XY[0][0],y:XY[0][1],s:0}];let acc=0;
+      for(let i=1;i<XY.length;i++){const a=XY[i-1],b=XY[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(!d)continue;let u=(3-acc)/d;while(u<=1){P.push({x:a[0]+(b[0]-a[0])*u,y:a[1]+(b[1]-a[1])*u,s:P[P.length-1].s+3});u+=3/d;}acc=(acc+d)%3;}
+      if(closed&&P.length>2&&Math.hypot(P[0].x-P[P.length-1].x,P[0].y-P[P.length-1].y)<1.5)P.pop();
+      if(P.length>=30){for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-2)],b=P[Math.min(P.length-1,i+2)];P[i].hd=(Math.atan2(b.x-a.x,b.y-a.y)*180/Math.PI+360)%360;}
+        let area=0;for(let i=1;i<P.length;i++)area+=P[i-1].x*P[i].y-P[i].x*P[i-1].y;const lenM=P[P.length-1].s;
+        if(lenM>250&&lenM<4000)M={id:t.id,P,closed,ccw:area>0,lenM,lat0,lon0};}}}catch(e){M=null;}
+  t._dm=M;t._dmSrc=src;return M;}
+// vento su un tratto: dove il kart è limitato dal motore (non in curva né in frenata) la velocità segue l'equilibrio potenza = resistenze
+// f = quota dell'aria sulle resistenze (75% alla velocità massima); con il vento a favore non si supera la velocità massima (limitatore/rapporto)
+function dayWindProf(pr,hw,c,closed){const v=pr.v,vc=pr.vc,ds=pr.ds,n=v.length,vw=v.slice();let T0=0,T1=0;
+  for(let k=0;k<n;k++){const j=closed?(k+1)%n:Math.min(n-1,k+1),u=v[k],h=hw[k];let x=u;
+    if((j!==k&&v[j]>=u-0.05)&&(u<vc[k]-0.2||u>=c.vmax-0.15)&&u>8){const f=0.75*Math.min(1,(u/c.vmax)**2),g=Math.max(0,Math.min(1,(u-0.55*c.vmax)/(0.4*c.vmax))),u3=u*u*u;
+      for(let it=0;it<6;it++){const a=x+h,F=f*a*Math.abs(a)*x+(1-f)*u*u*x-u3,dF=f*(2*Math.abs(a)*x+a*Math.abs(a))+(1-f)*u*u;x-=F/Math.max(1e-6,dF);}
+      x=u+(Math.min(c.vmax,Math.max(0.5*u,x))-u)*g;}
+    else if(k>0&&j!==k&&v[j]<u&&vw[k-1]<v[k-1]-0.01)x=Math.min(u,vw[k-1]); // arrivato più piano: frena più tardi
+    vw[k]=x;}
+  for(let k=0;k<(closed?n:n-1);k++){const j=closed?(k+1)%n:k+1;T0+=ds[k]/((v[k]+v[j])/2);T1+=ds[k]/((vw[k]+vw[j])/2);}
+  return{v:vw,dt:T1-T0};}
+function dayTempPct(T,fam){const lo=fam==='mini'?24:27,hi=fam==='mini'?40:43;return T<lo?0.09*(lo-T):T>hi?0.05*(T-hi):0;}
+function dayTempF(T,fam){const lo=fam==='mini'?24:27,hi=fam==='mini'?40:43;return Math.max(0.6,1-(T<lo?0.011*(lo-T):T>hi?0.006*(T-hi):0));}
+function dayCompute(){if(!SIM||!CUR)return null;const S=SIM.S,a=tbMin(),b=S.length-1;if(b-a<8)return null;
+  const cat=store.get('tc_p3cat','kz2'),lvl=store.get('tc_p3lvl','fast'),use=store.get('tc_dayuse','prove'),ty=g3Tyre(cat),M=dayModel(CUR),rev=M?(p3Dir(CUR)==='cw')===M.ccw:false;
+  const mineK=M?'tc_p3lap_'+M.id+'_'+cat:'',mine=M?store.get(mineK,null):null;
+  const key=[CUR.id,SIM.nowTs,S.length,S[a].asph,S[b].asph,cat,lvl,use,ty.t[0],ty.w[0],M?M.P.length:0,rev,mine,(SIM.calib||{}).off].join('|');if(DAY.key===key&&DAY.res)return DAY.res;
+  const c=LAPCAT.find(x=>x.id===cat)||LAPCAT[0],fam=g3KartFam(cat);let LT;
+  if(M)LT=g3LapTarget(M,rev,cat,lvl);
+  else{const TM=timingFor(CUR),x=TM&&TM.t[cat];LT={c,tgt:x?x[0]:dryRef(),src:x?`cronometraggio ufficiale · ${x[1]}${x[2]?' '+x[2]:''}`:'stima dalla lunghezza della pista',scale:1,est:!x,pr:null};}
+  // gommatura
+  const k=(DAYUSE.find(x=>x.id===use)||DAYUSE[1]).k;let R=0.45;const Rs=[];
+  for(let i=0;i<S.length;i++){const p=S[i],h=+p.label.slice(11,13)+(+p.label.slice(14,16))/60,open=h>=8.5&&h<18.5;
+    if(p.pr>0.05||p.film>0.15)R*=Math.exp(-(p.pr*1.2+Math.max(0,p.film-0.15)*0.25));else if(open&&p.film<0.05)R+=k*(1-R);else if(!open)R+=(0.35-R)*0.004;Rs.push(R);}
+  const pr0=M?LT.pr:null,n=M?M.P.length:0,r=Math.PI/180,hdK=M?Array.from({length:n},(_,q)=>{const i=rev?n-1-q:q;return rev?(M.P[i].hd+180)%360:M.P[i].hd;}):null;
+  const rows=[];
+  for(let i=a;i<=b;i++){const p=S[i],T=p.asph,w=p.film,rub=0.9*(0.85-Rs[i]);
+    const ls=loss.slick(w,T)-loss.slick(0,T),lr=loss.rain(w,T)-loss.slick(0,T),tyre=ls<=lr?'slick':'rain',wet=Math.max(0,Math.min(ls,lr))*100;
+    const temp=tyre==='slick'?dayTempPct(T,fam):0,air=Math.max(-1,Math.min(2,0.12*(97-(p.air?p.air.pct:100))));
+    let wind=0,hw=null,wd=null;if(M&&p.ws>0.5){wd=p3Wind(p.ts);if(wd!=null){const ws=p.ws/3.6*0.65;hw=hdK.map(h=>ws*Math.cos((h-wd)*r));const prW=dayWindProf(pr0,hw,c,M.closed);wind=prW.dt/LT.scale;hw.prW=prW;}}
+    const lap=LT.tgt*(1+(rub+temp+air+wet)/100)+wind;
+    const grip=100*(0.82+0.18*Rs[i])*(tyre==='slick'?dayTempF(T,fam):1)*(1-0.42*(1-Math.exp(-w/0.3)));
+    rows.push({i,p,lap,R:Rs[i],grip,tyre,wd,hw,parts:{rub:LT.tgt*rub/100,temp:LT.tgt*temp/100,air:LT.tgt*air/100,wet:LT.tgt*wet/100,wind}});}
+  // ora migliore: da adesso, solo con la luce e nelle ore in cui la pista gira
+  const fut=rows.filter(x=>x.i>=SIM.ni&&x.p.day&&(()=>{const h=+x.p.label.slice(11,13);return h>=8&&h<19;})());const best=fut.length?fut.reduce((m,x)=>x.lap<m.lap?x:m,fut[0]):null;
+  // rettilinei: tratti in cui la curva non limita la velocità
+  const str=[];if(M){const vc=pr0.vc,ds=pr0.ds;let s0=-1;for(let q=0;q<=n;q++){const on=q<n&&vc[q]>=c.vmax*0.97;if(on&&s0<0)s0=q;if(!on&&s0>=0){let L=0;for(let j=s0;j<q;j++)L+=ds[j];if(L>=40)str.push({k0:s0,k1:q-1,L});s0=-1;}}
+    if(M.closed&&str.length>1&&str[0].k0===0&&str[str.length-1].k1===n-1){const l=str.pop();str[0]={k0:l.k0,k1:str[0].k1+n,L:l.L+str[0].L};}
+    str.forEach(s=>{let sx=0,sy=0;for(let j=s.k0;j<=s.k1;j++){const h=hdK[j%n]*r;sx+=Math.sin(h);sy+=Math.cos(h);}s.hd=(Math.atan2(sx,sy)/r+360)%360;});str.sort((x,y)=>y.L-x.L);}
+  DAY.key=key;DAY.res={rows,LT,M,rev,c,fam,best,str:str.slice(0,4),mine,mineK,hdK,use};return DAY.res;}
+const fmtSd=x=>(Math.abs(x)<0.005?'±':x>0?'+':'−')+fmt(Math.abs(x),2)+' s';
+function renderDay(i){const card=$('daycard');if(!card)return;if(!SIM||!CUR){card.style.display='none';return;}
+  let D;try{D=dayCompute();}catch(e){console.warn('[giornata]',e);D=null;}if(!D){card.style.display='none';return;}card.style.display='';
+  if(i!=null)DAY.sel=i;if(DAY.sel==null||DAY.sel<D.rows[0].i||DAY.sel>D.rows[D.rows.length-1].i)DAY.sel=SIM.ni;
+  const sel=D.rows.find(x=>x.i===DAY.sel)||D.rows[0],p=sel.p;
+  // controlli
+  const cs=$('dy-cat');if(!cs.options.length){cs.innerHTML=LAPCAT.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-lvl').innerHTML=LAPLVL.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-use').innerHTML=DAYUSE.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
+    const re=()=>{DAY.key='';renderDay();};cs.onchange=e=>{store.set('tc_p3cat',e.target.value);re();};$('dy-lvl').onchange=e=>{store.set('tc_p3lvl',e.target.value);re();};$('dy-use').onchange=e=>{store.set('tc_dayuse',e.target.value);re();};
+    $('dy-tyre').onchange=e=>{const fam=g3TyreFam(store.get('tc_p3cat','kz2'));store.set('tc_p3tyre_'+fam,e.target.value);re();};
+    $('dy-my').onclick=()=>{const R=DAY.res;if(!R||!R.M){alert('Per salvare il tuo tempo serve il disegno della pista: su questa pista non è disponibile.');return;}const cur=store.get(R.mineK,null),v=prompt(`Il tuo tempo sul giro in ${R.c.n} su questa pista (secondi, es. 46,2), fatto con pista gommata e asfalto tra 27 e 43 °C. Lascia vuoto per tornare al tempo stimato.`,cur?String(cur).replace('.',','):'');if(v===null)return;const x=parseFloat(String(v).replace(',','.'));if(x>15&&x<200)store.set(R.mineK,x);else localStorage.removeItem(R.mineK);re();};
+    addEventListener('resize',()=>{clearTimeout(DAY.rz);DAY.rz=setTimeout(()=>{if(card.style.display!=='none')renderDay();},200);});}
+  cs.value=D.c.id;$('dy-lvl').value=store.get('tc_p3lvl','fast');$('dy-use').value=D.use;
+  const ty=g3Tyre(D.c.id);$('dy-tyre').innerHTML=ty.L.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');$('dy-tyre').value=ty.t[0];
+  $('dy-src').innerHTML=`Riferimento <b>${fmt(D.LT.tgt,3)} s</b> · ${D.mine>0?'il tuo tempo':D.LT.src}`+(D.LT.est&&!(D.mine>0)?' · <span style="color:var(--warn)">nessun tempo ufficiale: stima approssimativa, inserisci il tuo con ✏️</span>':'');
+  // numeri dell'ora scelta
+  const ref=D.LT.tgt,dl=sel.lap-ref,hh=hhmm(p),when=sel.i===SIM.ni?'adesso':(sel.i<SIM.ni?'alle ':'previsto alle ')+(sel.i===SIM.ni?'':hh),day=new Date(p.label.slice(0,10)+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric'});
+  const main=D.str[0],wdT=sel.wd!=null?dirTxt(sel.wd):'—';let wtxt='poco vento';
+  if(main&&sel.wd!=null&&p.ws>=4){const comp=p.ws*Math.cos((main.hd-sel.wd)*Math.PI/180);wtxt=Math.abs(comp)<p.ws*0.35?'laterale sul rettilineo principale':comp>0?'contro sul rettilineo principale':'a favore sul rettilineo principale';}
+  const gripW=sel.grip>=95?'alto':sel.grip>=85?'buono':sel.grip>=72?'medio':'basso';
+  $('dy-kpi').innerHTML=`<div><div class="l">Tempo sul giro · ${when}</div><div class="big">${fmt(sel.lap,2)} s</div><div class="sub">${fmtSd(dl)} sul riferimento${sel.tyre==='rain'?' · con le rain':''}</div></div>
+    <div><div class="l">Grip della pista</div><div class="big">${Math.round(sel.grip)}%</div><div class="sub">${gripW} · gommatura ${Math.round(sel.R*100)}% · asfalto ${fmt(p.asph,0)}°</div></div>
+    <div><div class="l">Vento sul giro</div><div class="big">${D.M?fmtSd(sel.parts.wind):'—'}</div><div class="sub">${D.M?`da ${wdT} ${Math.round(p.ws)} km/h · ${wtxt}`:'serve il disegno della pista'}</div></div>
+    <div><div class="l">Ora migliore per girare</div><div class="big">${D.best?hhmm(D.best.p):'—'}</div><div class="sub">${D.best?`${fmt(D.best.lap,2)} s · ${new Date(D.best.p.label.slice(0,10)+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long'})}`:'nessuna ora di luce nei dati'}</div></div>`;
+  // da cosa dipende
+  const parts=[['Gommatura',sel.parts.rub,`pista ${sel.R<0.35?'verde':sel.R<0.65?'poco gommata':'gommata'} (${Math.round(sel.R*100)}%)`],['Temperatura asfalto',sel.parts.temp,sel.tyre==='rain'?'con le rain conta il bagnato':`${fmt(p.asph,1)} °C · finestra ${D.fam==='mini'?'24–40':'27–43'} °C`],
+    ['Aria (potenza motore)',sel.parts.air,`densità ${fmt(p.air?p.air.pct:100,1)}%`],['Pioggia e bagnato',sel.parts.wet,p.film>0.01?`velo ${fmt(p.film,2)} mm · ${sel.tyre==='rain'?'rain':'slick'}`:'asciutto'],['Vento',sel.parts.wind,D.M?`da ${wdT} ${Math.round(p.ws)} km/h`:'non calcolato']];
+  const mx=Math.max(0.3,...parts.map(x=>Math.abs(x[1])));
+  $('dy-parts').innerHTML=`<div class="dy-ph">Da cosa dipende, ${hh} ${day} <span>(rispetto al riferimento; + = più lento)</span></div>`+parts.map(([n,v,s])=>{const w=Math.min(50,Math.abs(v)/mx*50);return `<div class="dy-pr"><span class="n">${n}<i>${s}</i></span><span class="bar"><b style="${v>=0?`left:50%;width:${w}%;background:#e0803a`:`left:${50-w}%;width:${w}%;background:#2bb3a3`}"></b></span><span class="v">${fmtSd(v)}</span></div>`;}).join('');
+  dayChart(D);dayWind(D,sel);}
+function dayChart(D){const box=$('dy-chart'),W=Math.max(300,box.clientWidth||640),rows=D.rows,a=rows[0].i,b=rows[rows.length-1].i,pl=46,pr=12,H1=150,H2=96,gap=26,H=H1+gap+H2+22;
+  const X=i=>pl+(W-pl-pr)*(i-a)/((b-a)||1);
+  let lo=Math.min(...rows.map(x=>x.lap)),hi=Math.max(...rows.map(x=>x.lap));const pad=Math.max(0.1,(hi-lo)*0.12);lo-=pad;hi+=pad;
+  const Y1=v=>8+(H1-16)*(1-(v-lo)/(hi-lo));const g0=Math.max(0,Math.min(60,Math.floor(Math.min(...rows.map(x=>Math.min(x.grip,x.R*100)))/10)*10)),Y2=v=>H1+gap+8+(H2-14)*(1-(v-g0)/(100-g0));
+  let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;font:11px Inter,system-ui,sans-serif">`;
+  // notte e bagnato
+  let k0=null;const band=(f,st)=>{let o='';k0=null;rows.forEach((x,j)=>{const on=f(x);if(on&&k0==null)k0=x.i;if((!on||j===rows.length-1)&&k0!=null){const e=on?x.i:x.i-1;o+=`<rect x="${X(k0-0.5)}" y="0" width="${Math.max(2,X(e+0.5)-X(k0-0.5))}" height="${H-22}" style="${st}"/>`;k0=null;}});return o;};
+  s+=band(x=>!x.p.day,'fill:var(--ink3);opacity:.09')+band(x=>x.tyre==='rain'||x.p.film>0.05,'fill:var(--rain);opacity:.16');
+  // griglia e assi
+  const tk=v=>(v).toFixed(hi-lo<1.5?2:1).replace('.',',');for(let q=0;q<=2;q++){const v=lo+pad+(hi-lo-2*pad)*q/2,y=Y1(v);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" style="stroke:var(--line);stroke-width:1"/><text x="${pl-6}" y="${y+4}" text-anchor="end" style="fill:var(--ink3)">${tk(v)}</text>`;}
+  [g0,Math.round((g0+100)/2/5)*5,100].forEach(v=>{const y=Y2(v);s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" style="stroke:var(--line);stroke-width:1"/><text x="${pl-6}" y="${y+4}" text-anchor="end" style="fill:var(--ink3)">${v}%</text>`;});
+  s+=`<text x="${pl}" y="11" style="fill:var(--ink2);font-weight:600">Tempo sul giro previsto (s)</text><text x="${pl}" y="${H1+gap-6}" style="fill:var(--ink2);font-weight:600">Grip <tspan style="fill:var(--ink3);font-weight:400">· e gommatura (tratteggio)</tspan></text>`;
+  const pxh=(W-pl-pr)/((b-a)/4||1),stH=[1,2,3,4,6,12].find(h=>h*pxh>=52)||12;rows.forEach(x=>{const l=x.p.label;if(l.slice(14,16)==='00'&&(+l.slice(11,13))%stH===0){const xx=X(x.i),mid=l.slice(11,13)==='00';s+=`<text x="${xx}" y="${H-6}" text-anchor="middle" style="fill:var(--ink3)${mid?';font-weight:700':''}">${mid?new Date(l.slice(0,10)+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short'}):l.slice(11,16)}</text>`;}});
+  const path=(f,Y)=>rows.map((x,j)=>(j?'L':'M')+X(x.i).toFixed(1)+' '+Y(f(x)).toFixed(1)).join('');
+  s+=`<path d="${path(x=>x.lap,Y1)}" style="fill:none;stroke:var(--asph);stroke-width:2;stroke-linejoin:round"/>`;
+  s+=`<path d="${path(x=>x.R*100,Y2)}" style="fill:none;stroke:var(--ink3);stroke-width:1.5;stroke-dasharray:4 4"/><path d="${path(x=>x.grip,Y2)}" style="fill:none;stroke:#2bb3a3;stroke-width:2;stroke-linejoin:round"/>`;
+  const nx=X(SIM.ni);s+=`<line x1="${nx}" x2="${nx}" y1="0" y2="${H-22}" style="stroke:var(--accent);stroke-width:1.5"/>`;
+  if(D.best){const bx=X(D.best.i),by=Y1(D.best.lap);s+=`<circle cx="${bx}" cy="${by}" r="5" style="fill:var(--asph);stroke:var(--surface);stroke-width:2"/><text x="${Math.min(W-pr-4,Math.max(pl+4,bx))}" y="${Math.min(H1-4,by+18)}" text-anchor="${bx>W-80?'end':bx<pl+60?'start':'middle'}" style="fill:var(--ink);font-weight:700">migliore ${hhmm(D.best.p)}</text>`;}
+  const sx=X(DAY.sel),sr=rows.find(x=>x.i===DAY.sel);if(sr){s+=`<line x1="${sx}" x2="${sx}" y1="0" y2="${H-22}" style="stroke:var(--ink);stroke-width:1.2;opacity:.8"/><circle cx="${sx}" cy="${Y1(sr.lap)}" r="4" style="fill:var(--asph);stroke:var(--surface);stroke-width:2"/><circle cx="${sx}" cy="${Y2(sr.grip)}" r="4" style="fill:#2bb3a3;stroke:var(--surface);stroke-width:2"/>`;}
+  s+=`<rect id="dy-hit" x="${pl}" y="0" width="${W-pl-pr}" height="${H-22}" style="fill:transparent;cursor:crosshair"/></svg>`;
+  box.innerHTML=s+'<div class="actip" id="dy-tip" hidden></div>';
+  const hit=box.querySelector('#dy-hit'),tip=$('dy-tip'),at=e=>{const rc=hit.getBoundingClientRect(),u=(e.clientX-rc.left)/rc.width;return Math.max(a,Math.min(b,Math.round(a+u*(b-a))));};
+  hit.onpointermove=e=>{const i=at(e),x=rows.find(r=>r.i===i);if(!x)return;tip.hidden=false;tip.innerHTML=`<b>${hhmm(x.p)} · ${new Date(x.p.label.slice(0,10)+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short'})}</b><br>giro ${fmt(x.lap,2)} s<br>grip ${Math.round(x.grip)}% · gommatura ${Math.round(x.R*100)}%<br>asfalto ${fmt(x.p.asph,1)}° · vento ${Math.round(x.p.ws)} km/h${x.tyre==='rain'?'<br>gomme rain':''}`;
+    const bx=box.getBoundingClientRect(),px=e.clientX-bx.left;tip.style.left=Math.min(bx.width-150,Math.max(0,px+12))+'px';tip.style.top='34px';};
+  hit.onpointerleave=()=>{tip.hidden=true;};
+  hit.onclick=e=>{const i=at(e);if(i<=tbMax())showTime(i);else renderDay(i);};}
+function dayWind(D,sel){const el=$('dy-wind');if(!D.M){el.innerHTML='<div class="sub">Il vento sul giro si calcola sul disegno della pista, che qui non è disponibile (manca in OpenStreetMap).</div>';return;}
+  const M=D.M,P=M.P,n=P.length,p=sel.p,wd=sel.wd,W=300,Hh=220,pd=22;let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;P.forEach(q=>{mnx=Math.min(mnx,q.x);mxx=Math.max(mxx,q.x);mny=Math.min(mny,q.y);mxy=Math.max(mxy,q.y);});
+  const sc=Math.min((W-2*pd)/Math.max(1,mxx-mnx),(Hh-2*pd)/Math.max(1,mxy-mny)),X=q=>W/2+(q.x-(mnx+mxx)/2)*sc,Y=q=>Hh/2-(q.y-(mny+mxy)/2)*sc,r=Math.PI/180;
+  const hwKmh=q=>{if(wd==null)return 0;const h=D.hdK[q];return p.ws*Math.cos((h-wd)*r);};
+  const col=v=>Math.abs(v)<1.5?'var(--ink3)':v>0?`rgba(224,128,58,${Math.min(1,0.45+Math.abs(v)/20)})`:`rgba(43,179,163,${Math.min(1,0.45+Math.abs(v)/20)})`;
+  let s=`<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;max-width:340px;display:block;margin:0 auto">`;
+  for(let q=0;q<(M.closed?n:n-1);q++){const i=D.rev?n-1-q:q,j=D.rev?n-1-((q+1)%n):(q+1)%n,a=P[i],b=P[j];if(Math.hypot(a.x-b.x,a.y-b.y)>12)continue;s+=`<line x1="${X(a).toFixed(1)}" y1="${Y(a).toFixed(1)}" x2="${X(b).toFixed(1)}" y2="${Y(b).toFixed(1)}" style="stroke:${col(hwKmh(q))};stroke-width:6;stroke-linecap:round"/>`;}
+  // senso di marcia
+  const i0=D.rev?n-1:0,i1=D.rev?n-6:5;if(P[i1]){const a=P[i0],b=P[i1],ang=Math.atan2(Y(b)-Y(a),X(b)-X(a));s+=`<g transform="translate(${X(a)},${Y(a)}) rotate(${ang/r})"><rect x="-3" y="-7" width="6" height="14" style="fill:var(--ink)"/><path d="M8 -6 L18 0 L8 6Z" style="fill:var(--ink)"/></g>`;}
+  // freccia del vento (verso dove soffia)
+  if(wd!=null&&p.ws>=1){const to=(wd+180)%360,dx=Math.sin(to*r),dy=-Math.cos(to*r),cx=W-34,cy=30,L=16;s+=`<circle cx="${cx}" cy="${cy}" r="22" style="fill:var(--surface2,#0f1622);stroke:var(--line)"/><line x1="${cx-dx*L}" y1="${cy-dy*L}" x2="${cx+dx*(L-5)}" y2="${cy+dy*(L-5)}" style="stroke:var(--ink);stroke-width:2.5"/><path d="M${cx+dx*L} ${cy+dy*L} L${cx+dx*(L-8)-dy*6} ${cy+dy*(L-8)+dx*6} L${cx+dx*(L-8)+dy*6} ${cy+dy*(L-8)-dx*6}Z" style="fill:var(--ink)"/><text x="${cx}" y="${cy+36}" text-anchor="middle" style="fill:var(--ink2);font:600 11px Inter,sans-serif">N ↑</text>`;}
+  s+='</svg>';
+  const prW=sel.hw&&sel.hw.prW,pr0=D.LT.pr,li=D.str.map((t,j)=>{let vm0=0,vm1=0;for(let q=t.k0;q<=t.k1;q++){const k=q%n;vm0=Math.max(vm0,pr0.v[k]);vm1=Math.max(vm1,prW?prW.v[k]:pr0.v[k]);}
+    const comp=wd!=null?p.ws*Math.cos((t.hd-wd)*r):0,cross=wd!=null?Math.abs(p.ws*Math.sin((t.hd-wd)*r)):0,dv=(vm1-vm0)*3.6;
+    const what=Math.abs(comp)<1.5?(cross>=6?`vento laterale ${Math.round(cross)} km/h`:'quasi senza vento'):comp>0?`vento contro ${Math.round(comp)} km/h`:`vento a favore ${Math.round(-comp)} km/h`;
+    return `<li><b>${j?'Rettilineo '+(j+1):'Rettilineo principale'}</b> · ${Math.round(t.L)} m<br><span>${what}${Math.abs(dv)>=0.3?` · in fondo ${dv>0?'+':'−'}${fmt(Math.abs(dv),1)} km/h`:''}</span></li>`;}).join('');
+  el.innerHTML=`<div class="dy-wgrid"><div>${s}<div class="dy-wleg"><span><i style="background:#e0803a"></i>vento contro</span><span><i style="background:#2bb3a3"></i>a favore</span><span><i style="background:var(--ink3)"></i>laterale o debole</span></div></div>
+    <div><div class="sub" style="margin:0 0 6px">Alle ${hhmm(p)}: vento ${wd!=null?'da '+dirTxt(wd)+' ':''}${Math.round(p.ws)} km/h, raffiche ${Math.round(p.wg)} km/h. Effetto sul giro <b>${fmtSd(sel.parts.wind)}</b>.</div><ul class="dy-str">${li||'<li>Nessun rettilineo lungo su questa pista.</li>'}</ul>
+    <div class="sub" style="margin-top:6px">Senso di marcia come nel giro 3D (cambialo lì). Il vento contro frena più di quanto aiuta quello a favore, per questo anche il vento costante di solito rallenta un po' il giro.</div></div></div>`;}
 function renderNow(){
   if(!WX||!SIM)return;const c=WX.current,S=SIM.S,ni=SIM.ni,n=S[ni];
   const[,desc]=wmo(c.weather_code);
@@ -4037,6 +4189,7 @@ function showTime(i,quiet){
   renderNow();if(i!==SIM.ni)forecastKPIs(i);
   const sel=$('sstart');const v=String(Math.max(SIM.ni,i));if([...sel.options].some(o=>o.value===v))sel.value=v;
   renderSetup();drawT();drawR();drawTB();
+  try{renderDay(i);}catch(e){console.warn('[giornata]',e);}
   document.querySelectorAll('#strip .fc').forEach(el=>{const ts=+el.dataset.ts;el.classList.toggle('sel',Math.abs(ts-p.ts)<30*60e3&&i!==SIM.ni);});
 }
 $('tb-range').addEventListener('input',e=>{stopPlay();showTime(+e.target.value);});
