@@ -634,8 +634,8 @@ body.embed .wrap{padding-top:6px}
   <div class="seg" id="ac-tabs"><button data-g="h48" class="on">48 ore</button><button data-g="sun">Sole sull'asfalto</button><button data-g="dew">Umidità e condensa</button><button data-g="rho">Densità aria</button><button data-g="week">Giorni</button></div></div>
   <div class="sub" id="ac-sub" style="margin:8px 0 6px"></div><div class="acw" id="ac-w"><div id="ac-svg"></div><div class="actip" id="ac-tip" hidden></div></div><div class="ac-leg" id="ac-leg"></div></div>
 <div class="card" id="daycard" style="display:none"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">🏁 La pista nella giornata</h2><span class="sub" style="margin:0">tempo sul giro, grip e vento ora per ora</span></div>
-  <div class="dy-ctl"><select id="dy-cat" aria-label="Categoria"></select><select id="dy-lvl" aria-label="Livello"></select><select id="dy-tyre" aria-label="Gomme"></select><select id="dy-use" aria-label="Uso della pista"></select><select id="dy-asf" aria-label="Tipo di asfalto"></select><select id="dy-trk" aria-label="Gomme che girano in pista"></select><button class="btn" id="dy-my" type="button">✏️ Il mio tempo</button></div>
-  <div class="sub" id="dy-src" style="margin:6px 0 0"></div>
+  <div class="dy-ctl"><select id="dy-cat" aria-label="Categoria"></select><select id="dy-lvl" aria-label="Livello"></select><select id="dy-tyre" aria-label="Gomme"></select><select id="dy-use" aria-label="Uso della pista"></select><select id="dy-trk" aria-label="Gomme che girano in pista"></select><button class="btn" id="dy-my" type="button">✏️ Il mio tempo</button></div>
+  <div class="sub" id="dy-src" style="margin:6px 0 0"></div><div class="sub" id="dy-asfinfo" style="margin:2px 0 0"></div>
   <div class="kpi3" id="dy-kpi"></div>
   <div class="acw" id="dy-chart" style="position:relative"></div>
   <div class="sub" style="margin:4px 0 10px">Tocca il grafico per scegliere l'ora. Zone grigie: notte · zone blu: pista bagnata. La riga rossa è adesso.</div>
@@ -1066,7 +1066,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='15/12/2026 09:45';
+const TC_VER='15/12/2026 10:05';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -3990,7 +3990,13 @@ const DAYUSE=[{id:'gara',n:'Giorno di gara · pista molto usata',k:0.07},{id:'pr
 const DAYASF=[{id:'liscio',n:'Asfalto liscio / nuovo',e:1.4,k:1.2},{id:'medio',n:'Asfalto medio',e:1,k:1},{id:'abrasivo',n:'Asfalto abrasivo / vecchio',e:0.6,k:0.75}];
 // gomme che girano in pista: s = morbidezza, q = qualità della gomma che lasciano a terra, k = quanta ne lasciano
 const DAYTRK=[{id:'morbide',n:'In pista gomme morbide da gara',s:1,q:1,k:1.25},{id:'medie',n:'In pista gomme medie',s:0.7,q:0.85,k:1},{id:'miste',n:'In pista gomme miste',s:0.6,q:0.75,k:0.9},{id:'dure',n:'In pista gomme dure / noleggio',s:0.1,q:0.55,k:0.7}];
-function dayAsf(t){const v=store.get('tc_dayasf_'+(t?t.id:'x'),'auto');if(v!=='auto')return{a:DAYASF.find(x=>x.id===v)||DAYASF[1],auto:false};const al=t&&t.alb;return{a:al==null?DAYASF[1]:al<0.09?DAYASF[0]:al<0.14?DAYASF[1]:DAYASF[2],auto:true,known:al!=null};}
+// rifacimenti dell'asfalto verificati (notizie): un asfalto rifatto da meno di 2 anni è liscio, poi si usa la foto
+const ASFNEW=[{re:/\bala\b|chiesurone/i,y:2025,m:6,src:'circuito rifatto da novembre 2024 a giugno 2025 (Provincia di Trento, ottobre 2025)'}];
+// tipo di asfalto stimato dal sito, senza chiedere niente: 1) rifacimento noto e recente, 2) colore dell'asfalto nella foto satellitare, 3) medio
+function dayAsf(t){const k=((t&&t.name)||'')+' '+((t&&t.town)||'');const n=ASFNEW.find(x=>x.re.test(k));
+  if(n){const age=(Date.now()-Date.UTC(n.y,n.m-1,1))/(365.25*864e5);if(age<2)return{a:DAYASF[0],why:`asfalto nuovo: ${n.src}`};}
+  const al=t&&t.alb;if(al==null)return{a:DAYASF[1],why:'foto satellitare non disponibile: considerato medio'};
+  return{a:al<0.09?DAYASF[0]:al<0.14?DAYASF[1]:DAYASF[2],why:`stimato dal colore nella foto satellitare (${albWord(al)})`};}
 function dayTrk(use){const v=store.get('tc_daytrk','auto');if(v!=='auto')return{t:DAYTRK.find(x=>x.id===v)||DAYTRK[1],auto:false};return{t:use==='gara'?DAYTRK[0]:use==='poca'?DAYTRK[2]:DAYTRK[1],auto:true};}
 const DAY={sel:null,key:'',res:null,rz:0};window.__tcDay=()=>({DAY,g3Profile,wp:dayWindProf});
 function dayModel(t){if(!t)return null;
@@ -4054,14 +4060,14 @@ function renderDay(i){const card=$('daycard');if(!card)return;if(!SIM||!CUR){car
   const sel=D.rows.find(x=>x.i===DAY.sel)||D.rows[0],p=sel.p;
   // controlli
   const cs=$('dy-cat');if(!cs.options.length){cs.innerHTML=LAPCAT.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-lvl').innerHTML=LAPLVL.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-use').innerHTML=DAYUSE.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
-    const re=()=>{DAY.key='';renderDay();};cs.onchange=e=>{store.set('tc_p3cat',e.target.value);re();};$('dy-lvl').onchange=e=>{store.set('tc_p3lvl',e.target.value);re();};$('dy-use').onchange=e=>{store.set('tc_dayuse',e.target.value);re();};$('dy-asf').onchange=e=>{store.set('tc_dayasf_'+CUR.id,e.target.value);re();};$('dy-trk').onchange=e=>{store.set('tc_daytrk',e.target.value);re();};
+    const re=()=>{DAY.key='';renderDay();};cs.onchange=e=>{store.set('tc_p3cat',e.target.value);re();};$('dy-lvl').onchange=e=>{store.set('tc_p3lvl',e.target.value);re();};$('dy-use').onchange=e=>{store.set('tc_dayuse',e.target.value);re();};$('dy-trk').onchange=e=>{store.set('tc_daytrk',e.target.value);re();};
     $('dy-tyre').onchange=e=>{const fam=g3TyreFam(store.get('tc_p3cat','kz2'));store.set('tc_p3tyre_'+fam,e.target.value);re();};
     $('dy-my').onclick=()=>{const R=DAY.res;if(!R||!R.M){alert('Per salvare il tuo tempo serve il disegno della pista: su questa pista non è disponibile.');return;}const cur=store.get(R.mineK,null),v=prompt(`Il tuo tempo sul giro in ${R.c.n} su questa pista (secondi, es. 46,2), fatto con pista gommata e asfalto tra 27 e 43 °C. Lascia vuoto per tornare al tempo stimato.`,cur?String(cur).replace('.',','):'');if(v===null)return;const x=parseFloat(String(v).replace(',','.'));if(x>15&&x<200)store.set(R.mineK,x);else localStorage.removeItem(R.mineK);re();};
     addEventListener('resize',()=>{clearTimeout(DAY.rz);DAY.rz=setTimeout(()=>{if(card.style.display!=='none')renderDay();},200);});}
   cs.value=D.c.id;$('dy-lvl').value=store.get('tc_p3lvl','fast');$('dy-use').value=D.use;
-  $('dy-asf').innerHTML=`<option value="auto">Asfalto: automatico (${D.AF.auto?(D.AF.known?albWord(CUR.alb)+' → '+D.AF.a.n.toLowerCase().replace('asfalto ',''):'foto non disponibile → medio'):'dalla foto'})</option>`+DAYASF.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-asf').value=D.AF.auto?'auto':D.AF.a.id;
   $('dy-trk').innerHTML=`<option value="auto">Gomme in pista: automatico (${D.TK.auto?D.TK.t.n.replace('In pista gomme ',''):'dal tipo di giornata'})</option>`+DAYTRK.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');$('dy-trk').value=D.TK.auto?'auto':D.TK.t.id;
   const ty=g3Tyre(D.c.id);$('dy-tyre').innerHTML=ty.L.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');$('dy-tyre').value=ty.t[0];
+  $('dy-asfinfo').innerHTML=`<b>${D.AF.a.n}</b> · ${D.AF.why}`;
   $('dy-src').innerHTML=`Riferimento <b>${fmt(D.LT.tgt,3)} s</b> · ${D.mine>0?'il tuo tempo':D.LT.src}`+(D.LT.est&&!(D.mine>0)?' · <span style="color:var(--warn)">nessun tempo ufficiale: stima approssimativa, inserisci il tuo con ✏️</span>':'');
   // numeri dell'ora scelta
   const ref=D.LT.tgt,dl=sel.lap-ref,hh=hhmm(p),when=sel.i===SIM.ni?'adesso':(sel.i<SIM.ni?'alle ':'previsto alle ')+(sel.i===SIM.ni?'':hh),day=new Date(p.label.slice(0,10)+'T12:00:00').toLocaleDateString('it-IT',{weekday:'short',day:'numeric'});
