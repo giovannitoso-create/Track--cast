@@ -1066,7 +1066,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='15/12/2026 11:40';
+const TC_VER='16/12/2026 07:10';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -3132,7 +3132,7 @@ $('tg-3d').addEventListener('click',()=>p3Toggle($('pt-p3d').hidden));
   p3d:['#4ade80','Pista 3D','tracciato in 3D',P+'<path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/>'+E],
   report:['#e879f9','Report','PDF del weekend',P+'<path d="M6 2.5h8l4.5 4.5V20a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5z"/><path d="M14 2.5V7h4.5M8 12h8M8 15.5h8M8 19h5"/>'+E]};
  document.querySelectorAll('#pt-tabs button[data-t]').forEach(b=>{const d=I[b.dataset.t];if(!d)return;b.style.setProperty('--c',d[0]);b.title=d[2];b.innerHTML=`<span class="ti">${d[3]}</span><span class="tl">${d[1]}</span><span class="td">${d[2]}</span>`;});
- const T=$('pt-tabs'),G=[['In gara',['strat','weekend','box','live','avvisi']],['Analisi',['giri','storico','report']],['Garage',['cal','setup','motore']]];
+ const T=$('pt-tabs'),G=[['In gara',['strat','weekend','box','live','avvisi']],['Analisi',['giri','storico','report']],['Championships',['cal']],['Garage',['setup','motore']]];
  G.forEach(([n,ids])=>{const g=document.createElement('div');g.className='tg';g.innerHTML=`<div class="tgh">${n}</div><div class="tgb"></div>`;ids.forEach(id=>{const b=T.querySelector(`button[data-t="${id}"]`);if(b)g.lastChild.appendChild(b);});T.appendChild(g);});
  const fixG=()=>T.querySelectorAll('.tg').forEach(g=>g.style.display=[...g.querySelectorAll('button')].some(b=>!b.classList.contains('dash-off'))?'':'none');
  new MutationObserver(fixG).observe(T,{subtree:true,attributes:true,attributeFilter:['class']});fixG();})();
