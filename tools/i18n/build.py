@@ -1,6 +1,6 @@
 import json,importlib.util,re
 D={}
-for i in range(1,8):
+for i in range(1,9):
     sp=importlib.util.spec_from_file_location(f't{i}',f't{i}.py');m=importlib.util.module_from_spec(sp);sp.loader.exec_module(m)
     for k,v in m.T.items():
         k2=' '.join(k.replace("\\'","'").split());v=' '.join(v.split())
