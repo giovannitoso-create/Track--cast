@@ -21,9 +21,14 @@ json.dump(D,open('en.json','w'),ensure_ascii=False)
 rt=open('runtime.js').read()
 rt=rt.replace("  if(L!=='en'){window.tcTr=s=>s;return;}","""  document.addEventListener('DOMContentLoaded',()=>{const w=document.getElementById('langsw');if(!w)return;w.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.l===L);b.onclick=()=>{if(b.dataset.l!==L)window.tcSetLang(b.dataset.l);};});});
   if(L!=='en'){window.tcTr=s=>s;return;}""")
-rt=rt.replace("'(?<![\\\\p{L}\\\\p{N}])(?:'+parts.map(esc).join('|')+')(?![\\\\p{L}\\\\p{N}])'","'(?<![\\\\p{L}\\\\p{N}\\\\-.@/])(?:'+parts.map(esc).join('|')+')(?![\\\\p{L}\\\\p{N}\\\\-@/])'")
-assert '\\\\-.@/' in rt
-blob='<!--i18n--><script>window.__TC_EN='+json.dumps(D,ensure_ascii=False).replace('</','<\\/')+';</script><script>'+rt+'</script><!--/i18n-->'
+
+import hashlib
+dj=json.dumps(D,ensure_ascii=False)
+open('../../i18n-en.js','w').write('// TrackCast · dizionario italiano → inglese (generato da tools/i18n/build.py)\nwindow.__TC_EN='+dj+';\n')
+ver=hashlib.md5(dj.encode()).hexdigest()[:8]
+# il dizionario (circa 200 KB) si scarica solo con la pagina in inglese
+loader="(function(){var L=null;try{L=JSON.parse(localStorage.getItem('tc_lang'))}catch(e){}if(L!=='it'&&L!=='en')L=(navigator.language||'it').toLowerCase().indexOf('it')===0?'it':'en';if(L==='en')document.write('<script src=\"i18n-en.js?v="+ver+"\"><\\/script>');})();"
+blob='<!--i18n--><script>'+loader+'</script><script>'+rt+'</script><!--/i18n-->'
 p='../../index.html';s=open(p).read()
 if '<!--i18n-->' in s: s=re.sub(r'<!--i18n-->[\s\S]*?<!--/i18n-->',lambda m:blob,s,count=1)
 else:

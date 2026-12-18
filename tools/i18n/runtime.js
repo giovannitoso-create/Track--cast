@@ -14,7 +14,9 @@
   const KEEP=new Set(['Pista','Italia','Sole','Mare','Lago','Kartodromo','Circuito','Nuovo','Trevi','Arcobaleno','Paradiso','Winner','Azzurra','PISTA','ITALIA']);
   const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const parts=Object.keys(D).filter(k=>k.length>=3&&!KEEP.has(k)).sort((a,b)=>b.length-a.length);
-  const RE=parts.length?new RegExp('(?<![\\p{L}\\p{N}])(?:'+parts.map(esc).join('|')+')(?![\\p{L}\\p{N}])','gu'):null;
+  // il confine di parola serve solo dove la frase inizia o finisce con una lettera o una cifra
+  const AN=/^[\p{L}\p{N}]/u,ANe=/[\p{L}\p{N}]$/u,LB='(?<![\\p{L}\\p{N}\\-.@/])',LA='(?![\\p{L}\\p{N}\\-@/])';
+  const RE=parts.length?new RegExp(parts.map(k=>(AN.test(k)?LB:'')+esc(k)+(ANe.test(k)?LA:'')).join('|'),'gu'):null;
   const IT=/[A-Za-zÀ-ÿ]{2}/;
   function tr(s){if(!s||!IT.test(s))return s;const c=cache.get(s);if(c!==undefined)return c;
     const lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0],t=s.trim().replace(/\s+/g,' ');let o;
