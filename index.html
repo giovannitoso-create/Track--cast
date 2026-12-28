@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it">
-<head><!--i18n--><script>(function(){var L=null;try{L=JSON.parse(localStorage.getItem('tc_lang'))}catch(e){}if(L!=='it'&&L!=='en')L=(navigator.language||'it').toLowerCase().indexOf('it')===0?'it':'en';if(L==='en')document.write('<script src="i18n-en.js?v=eb40f938"><\/script>');})();</script><script>// ---- Lingua della pagina (italiano / inglese) ----
+<head><!--i18n--><script>(function(){var L=null;try{L=JSON.parse(localStorage.getItem('tc_lang'))}catch(e){}if(L!=='it'&&L!=='en')L=(navigator.language||'it').toLowerCase().indexOf('it')===0?'it':'en';if(L==='en')document.write('<script src="i18n-en.js?v=3fead079"><\/script>');})();</script><script>// ---- Lingua della pagina (italiano / inglese) ----
 // La pagina è scritta in italiano. Con l'inglese, un traduttore sostituisce i testi visibili usando il dizionario __TC_EN
 // (frasi intere prima, poi pezzi di frase), anche quando la pagina si aggiorna da sola, nei titoli, nei suggerimenti,
 // nelle finestre di avviso e nei testi disegnati nei grafici. Numeri e date passano al formato inglese.
@@ -53,7 +53,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrackCast Kart · Meteo reale per le piste di kart</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a0d12;--surface:#0f1319;--surface2:#151b24;--line:#222b37;--line2:#2c3746;--ink:#e8edf3;--ink2:#a8b3c2;--ink3:#6f7b8b;
   --slick:#c97a1c;--rain:#4a8ff0;--warn:#e6b422;--crit:#ef5350;--accent:#e10600;--asph:#ec8a2e}
@@ -533,21 +533,120 @@ body.embed .wrap{padding-top:6px}
 .g3m{animation:g3in .3s ease;transform:translateY(-4px);border:2px solid #fff;background:#ff3b30;color:#fff;width:30px;height:30px;border-radius:50% 50% 50% 4px;rotate:-45deg;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;padding:0;transition:transform .15s}.g3m b{rotate:45deg;font:800 13px Inter,system-ui,sans-serif}.g3m:hover{transform:translateY(-7px) scale(1.12)}
 .g3curves{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:thin}.g3c{flex:none;border:1px solid var(--line2);background:var(--surface);color:var(--ink2);border-radius:999px;padding:7px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}.g3c b{color:#fff;background:#ff3b30;border-radius:999px;padding:1px 7px;margin-right:4px}.g3c.on{background:#fff;color:#0a0f17;border-color:#fff}
 .maplibregl-ctrl-group{background:rgba(12,16,26,.6)!important;backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14)}.maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(1)}
-.p3wrap.g3fs{position:fixed!important;inset:0!important;z-index:9000;height:100vh!important;height:100dvh!important;margin:0!important;border-radius:0!important;border:0!important;max-height:none!important;width:100%!important;overscroll-behavior:contain}.p3wrap.g3fs .g3top{top:calc(12px + env(safe-area-inset-top))}.p3wrap.g3fs .g3side{top:calc(64px + env(safe-area-inset-top))}.p3wrap.g3fs .g3time{bottom:calc(12px + env(safe-area-inset-bottom))}.p3wrap.g3fs .g3card{bottom:calc(132px + env(safe-area-inset-bottom));max-height:calc(100% - 260px)}.p3wrap.g3fs .g3curves{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:3;padding:6px;border-radius:14px;background:rgba(10,14,22,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}body.g3fs-on{overflow:hidden}.g3lap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:4;padding:8px 10px;border-radius:14px;color:#fff;background:rgba(10,14,22,.66);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);font:600 12.5px Inter,system-ui,sans-serif;width:max-content;max-width:calc(100% - 24px)}.g3lr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.g3lr2{margin-top:6px;justify-content:space-between}.g3lap select{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:5px 6px;font:700 12.5px Inter,system-ui,sans-serif}.g3lap select option{color:#000}#g3tyre{max-width:190px}@media(max-width:560px){#g3tyre{max-width:150px}.g3lap select{font-size:11.5px;padding:4px 5px}}.g3lap button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:9px;padding:4px 7px;cursor:pointer}.g3clk{font:800 20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}.g3spd{font:800 15px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}.g3src{font-size:11px;color:#aab4c4}.g3note{margin-top:6px;max-width:440px;font:500 11.5px/1.35 Inter,system-ui,sans-serif;color:#ffd27a;background:rgba(255,190,60,.1);border:1px solid rgba(255,190,60,.25);border-radius:9px;padding:6px 8px}.p3wrap.g3touring .g3card{bottom:calc(150px + env(safe-area-inset-bottom));max-height:calc(100% - 280px)}@media(max-width:560px){.p3wrap.g3touring .g3card{display:none!important}}.p3wrap.g3fs .g3lap{bottom:calc(132px + env(safe-area-inset-bottom))}.g3kmh{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:4;padding:6px 14px;border-radius:12px;font:800 17px Inter,system-ui,sans-serif;color:#fff;background:rgba(10,14,22,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none;font-variant-numeric:tabular-nums}.g3vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 60%,rgba(0,0,0,.16) 100%);transition:background .8s}.g3vig[data-t=gold]{background:radial-gradient(ellipse at 50% 40%,rgba(255,170,90,.10),transparent 60%,rgba(40,10,0,.32) 100%)}.g3vig[data-t=night]{background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,10,.45) 100%)}button.g3apl{width:100%;cursor:pointer}.g3apl{display:block;margin-top:8px;text-align:center;border-radius:11px;padding:8px;font:700 13px Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);text-decoration:none}.g3aplb{display:inline-flex;align-items:center;text-decoration:none;color:#fff;font:700 12.5px Inter,system-ui,sans-serif}.g3aicmp{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:12.5px;color:#c9d2e0}.g3aiw .g3aicmp img{width:120px;height:120px;border-radius:10px;object-fit:cover;flex:none}.g3ai{margin-top:10px;width:100%;border:0;border-radius:11px;padding:9px;font:700 13px Inter,system-ui,sans-serif;color:#0a0f17;background:linear-gradient(90deg,#ffd60a,#ff9f0a);cursor:pointer}.g3aiov{position:fixed;inset:0;z-index:5000;background:rgba(3,6,12,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px}.g3aibox{position:relative;width:min(1000px,100%);background:#0d1422;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}.g3ait{font:800 17px Inter,system-ui,sans-serif;color:#fff;margin-bottom:10px}.g3aiw img{width:100%;border-radius:12px;display:block}.g3ain{font-size:12.5px;color:#ffcc33;margin-top:8px}.g3aix{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:15px;cursor:pointer}.g3spin{width:40px;height:40px;margin:30px auto 12px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#ffd60a;animation:g3sp 1s linear infinite}@keyframes g3sp{to{transform:rotate(360deg)}}</style>
+.p3wrap.g3fs{position:fixed!important;inset:0!important;z-index:9000;height:100vh!important;height:100dvh!important;margin:0!important;border-radius:0!important;border:0!important;max-height:none!important;width:100%!important;overscroll-behavior:contain}.p3wrap.g3fs .g3top{top:calc(12px + env(safe-area-inset-top))}.p3wrap.g3fs .g3side{top:calc(64px + env(safe-area-inset-top))}.p3wrap.g3fs .g3time{bottom:calc(12px + env(safe-area-inset-bottom))}.p3wrap.g3fs .g3card{bottom:calc(132px + env(safe-area-inset-bottom));max-height:calc(100% - 260px)}.p3wrap.g3fs .g3curves{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:3;padding:6px;border-radius:14px;background:rgba(10,14,22,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}body.g3fs-on{overflow:hidden}.g3lap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));z-index:4;padding:8px 10px;border-radius:14px;color:#fff;background:rgba(10,14,22,.66);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);font:600 12.5px Inter,system-ui,sans-serif;width:max-content;max-width:calc(100% - 24px)}.g3lr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.g3lr2{margin-top:6px;justify-content:space-between}.g3lap select{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:9px;padding:5px 6px;font:700 12.5px Inter,system-ui,sans-serif}.g3lap select option{color:#000}#g3tyre{max-width:190px}@media(max-width:560px){#g3tyre{max-width:150px}.g3lap select{font-size:11.5px;padding:4px 5px}}.g3lap button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:9px;padding:4px 7px;cursor:pointer}.g3clk{font:800 20px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}.g3spd{font:800 15px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}.g3src{font-size:11px;color:#aab4c4}.g3note{margin-top:6px;max-width:440px;font:500 11.5px/1.35 Inter,system-ui,sans-serif;color:#ffd27a;background:rgba(255,190,60,.1);border:1px solid rgba(255,190,60,.25);border-radius:9px;padding:6px 8px}.p3wrap.g3touring .g3card{bottom:calc(150px + env(safe-area-inset-bottom));max-height:calc(100% - 280px)}@media(max-width:560px){.p3wrap.g3touring .g3card{display:none!important}}.p3wrap.g3fs .g3lap{bottom:calc(132px + env(safe-area-inset-bottom))}.g3kmh{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom));z-index:4;padding:6px 14px;border-radius:12px;font:800 17px Inter,system-ui,sans-serif;color:#fff;background:rgba(10,14,22,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none;font-variant-numeric:tabular-nums}.g3vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 60%,rgba(0,0,0,.16) 100%);transition:background .8s}.g3vig[data-t=gold]{background:radial-gradient(ellipse at 50% 40%,rgba(255,170,90,.10),transparent 60%,rgba(40,10,0,.32) 100%)}.g3vig[data-t=night]{background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,10,.45) 100%)}button.g3apl{width:100%;cursor:pointer}.g3apl{display:block;margin-top:8px;text-align:center;border-radius:11px;padding:8px;font:700 13px Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);text-decoration:none}.g3aplb{display:inline-flex;align-items:center;text-decoration:none;color:#fff;font:700 12.5px Inter,system-ui,sans-serif}.g3aicmp{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:12.5px;color:#c9d2e0}.g3aiw .g3aicmp img{width:120px;height:120px;border-radius:10px;object-fit:cover;flex:none}.g3ai{margin-top:10px;width:100%;border:0;border-radius:11px;padding:9px;font:700 13px Inter,system-ui,sans-serif;color:#0a0f17;background:linear-gradient(90deg,#ffd60a,#ff9f0a);cursor:pointer}.g3aiov{position:fixed;inset:0;z-index:5000;background:rgba(3,6,12,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:14px}.g3aibox{position:relative;width:min(1000px,100%);background:#0d1422;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}.g3ait{font:800 17px Inter,system-ui,sans-serif;color:#fff;margin-bottom:10px}.g3aiw img{width:100%;border-radius:12px;display:block}.g3ain{font-size:12.5px;color:#ffcc33;margin-top:8px}.g3aix{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:15px;cursor:pointer}.g3spin{width:40px;height:40px;margin:30px auto 12px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#ffd60a;animation:g3sp 1s linear infinite}@keyframes g3sp{to{transform:rotate(360deg)}}
+/* ===================== TrackCast 2 · grafica "racing premium" (Taste Skill, direzione worktop) =====================
+   Design read: strumento da box per piloti e team di kart. La risposta (gomma, asfalto, pioggia) prima di tutto,
+   leggibile al sole; carattere Instrument Sans (OFL, fonts/OFL-instrument-sans.txt); un solo colore d'accento (rosso
+   segnale) per azioni e selezione; arancione asfalto e blu pioggia solo per i dati. Niente maiuscole decorative,
+   niente bagliori, niente gradienti. I vecchi nomi "Inter" e "Barlow Condensed" puntano allo stesso carattere. */
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-style:normal;font-display:swap;src:url("fonts/instrument-sans.woff2") format("woff2")}
+@font-face{font-family:"Inter";font-weight:400 800;font-style:normal;font-display:swap;src:url("fonts/instrument-sans.woff2") format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:400 800;font-style:normal;font-display:swap;src:url("fonts/instrument-sans.woff2") format("woff2")}
+:root{--bg:#0b0c0e;--surface:#131518;--surface2:#1b1e22;--line:#24282d;--line2:#30353b;--ink:#f3f2ee;--ink2:#bcc0c6;--ink3:#8a8f97;
+  --accent:#e2372b;--asph:#f28c2e;--slick:#e08a2f;--rain:#4b8cff;--warn:#e7b443;--crit:#f05a50;--r:16px;--r2:11px;
+  --ff:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+body.light{--bg:#f4f3ef;--surface:#ffffff;--surface2:#f0efea;--line:#e2e0d9;--line2:#d4d1c9;--ink:#141619;--ink2:#40454c;--ink3:#6b7078;--accent:#d22d22;--asph:#d9690f;--rain:#1f66d8}
+html,body{font-family:var(--ff);font-size:15.5px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body.light{font-family:var(--ff)}
+.wrap{max-width:1360px;padding:10px clamp(12px,2.4vw,28px) 48px}
+/* titoli: niente maiuscolo, spaziatura naturale */
+.card h2,.logo h1,.rb-tag,.nowc h3,.dl-kpi span,.sbox .t1,.g3g span,.dc-g,.wkc-nx .cd small,.kpi .l,.kpi3 .l{text-transform:none;letter-spacing:normal}
+.card h2{font:600 clamp(17px,1.05rem + .35vw,21px)/1.25 var(--ff);letter-spacing:-.012em;margin:0 0 4px}
+.kpi .l,.kpi3 .l,.dl-kpi span,.sbox .t1{font:500 12.5px/1.3 var(--ff);color:var(--ink3)}
+/* numeri: cifre tabellari, peso pieno, niente stringimento */
+.big,.v,.sv,.nowc .big,.kpi .v,.kpi3 .big,#casph,#ctemp,.tbvals b,.tbvals .v{font-family:var(--ff)!important;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+/* superfici: tono su tono, bordi leggeri, angoli morbidi, nessun bagliore */
+.card{border-radius:var(--r);border-color:var(--line);background:var(--surface);padding:16px clamp(14px,1.6vw,20px)}
+.card,.tcbar,.btn,.modesw,#nowcard .kpi>div,.kpi>div{box-shadow:none!important}
+.grid{gap:clamp(12px,1.4vw,20px);margin-top:clamp(12px,1.4vw,18px)}
+/* pulsanti: un solo accento, bersagli da 44 px */
+.btn{font:590 14px/1.2 var(--ff);border-radius:var(--r2);padding:10px 14px;min-height:42px;background:var(--surface2);border:1px solid var(--line2);transition:background .15s,border-color .15s,transform .1s}
+.btn:hover{border-color:var(--ink3)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:color-mix(in srgb,var(--accent) 88%,#fff);border-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.modesw{border-radius:12px;padding:3px;background:var(--surface2);border-color:var(--line2)}
+.modesw button{font:560 13px var(--ff);border-radius:9px;padding:7px 12px;min-height:34px}
+.modesw button.on,body.light .modesw button.on,body.mode-pro .modesw button.on{background:var(--ink);color:var(--bg)}
+/* barra in alto: un paese, poi le sezioni; la sezione attiva ha la riga rossa */
+.tcbar{border-radius:0 0 var(--r) var(--r);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);gap:4px;padding:6px 10px}
+.tcbar .tb{font:560 14px var(--ff);color:var(--ink2);border-radius:10px;padding:8px 12px;position:relative}
+.tcbar .tb:hover{color:var(--ink);background:var(--surface2)}
+.tcbar .tb.on{background:transparent;color:var(--ink)}
+.tcbar .tb.on::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:2px;background:var(--accent)}
+.tcbar .tb svg{width:18px;height:18px;opacity:.85}
+#ccmenu{border-radius:var(--r2)}
+/* intestazione: marchio, ricerca grande, comandi a destra */
+header{gap:10px 14px;padding:6px 0 14px;border-bottom:0}
+.logo{gap:10px}
+.logo .mark{background:var(--accent);border-radius:9px;font:700 15px var(--ff);letter-spacing:-.02em}
+.logo h1{font:640 clamp(22px,1.2rem + .6vw,28px)/1 var(--ff);letter-spacing:-.03em}
+.logo h1 span{font-weight:450;color:var(--ink3);letter-spacing:-.01em}
+.search{flex:1 1 420px;min-width:0}
+#q{font:450 15.5px var(--ff);border-radius:var(--r2);min-height:44px;padding:10px 14px;background:var(--surface);border:1px solid var(--line2)}
+#q:focus{border-color:var(--ink3);outline:none}
+#tcver{order:99}
+.status{font-size:13px}
+/* programma del weekend: niente tinta calda, più compatto quando è vuoto */
+.wkc{background:var(--surface);border-color:var(--line)}
+.wkc-nx{background:var(--surface2);border-color:var(--line2)}
+.wkc-tag{background:var(--surface2);color:var(--ink);font:600 12.5px var(--ff)}
+/* scheda "adesso": l'asfalto è il dato principale */
+#casph{font-weight:640;letter-spacing:-.035em}
+#nowcard .kpi>div,.kpi>div{border-radius:12px;background:var(--surface2);border-color:transparent}
+/* tabelle e piccoli testi più leggibili */
+.sub{font-size:12.75px;color:var(--ink3)}
+.btn .ic{width:17px;height:17px;vertical-align:-3px;margin-right:6px}#dashbtn .ic{margin:0}
+.btn .ic{display:inline-block}
+.sbox .t1,.k .l,.k>span:first-child,.rb-badge small,.forecast-tag,.badge,.sv,#boxscr .l,#boxscr .bx-cap,#boxscr .bx-st,.kpi3 .l,.kpi .l{text-transform:none!important;letter-spacing:normal!important}
+.sbox .t1,.k .l,.k>span:first-child{font:500 13px/1.3 var(--ff);color:var(--ink3)}
+@media(max-width:900px){
+  .wrap{display:flex;flex-direction:column}
+  .wrap>*{order:5}
+  .wrap>.tcbar,.wrap>#ccmenu{order:0}.wrap>header{order:1}.wrap>.near,.wrap>#gpsprob{order:2}
+  .wrap>.grid{order:3}.wrap>#tbar{order:4}
+  .wrap>#wkcard:has(.wkc-s){order:2}
+  #langsw button,#modesw button{padding:6px 10px;min-height:32px}
+}
+body.light .card h2{font:600 clamp(17px,1.05rem + .35vw,21px)/1.25 var(--ff);letter-spacing:-.012em;color:var(--ink)}
+body.light .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+body.light .seg button.on{background:var(--ink);color:var(--bg)}
+body.light .wkc{background:var(--surface);border-color:var(--line)}
+body.light .tcbar{background:color-mix(in srgb,var(--surface) 92%,transparent)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important}}
+/* telefono: prima la risposta, poi la mappa; intestazione su due righe */
+@media(max-width:900px){
+  .grid>#nowcard{order:-1}
+  header{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center}
+  header .logo{grid-column:1/3}
+  header .search{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:1fr auto;gap:8px}
+  header .search #q{grid-column:1/-1}
+  header .search #area{justify-self:start}
+  #langsw,#modesw{grid-row:3}
+  #modesw{grid-column:2/-1;justify-self:end}
+  header .status{grid-column:1/-1}
+  .wkc .wkc-h+div:not([class]){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+}
+@media(max-width:560px){
+  html,body{font-size:15px}
+  .card{padding:14px}
+  .tcbar .tb .tl{font-size:13.5px}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
-<nav class="tcbar" id="tcbar"><a class="tb pg on" href="index.html" title="Piste italiane"><span class="fl">🇮🇹</span><span class="tl">Italia</span></a><a class="tb pg" data-cc="FR" href="europa.html?paese=FR" title="Piste: Francia"><span class="fl">🇫🇷</span><span class="tl">Francia</span></a><a class="tb pg" data-cc="ES" href="europa.html?paese=ES" title="Piste: Spagna"><span class="fl">🇪🇸</span><span class="tl">Spagna</span></a><a class="tb pg" data-cc="GB" href="europa.html?paese=GB" title="Piste: UK"><span class="fl">🇬🇧</span><span class="tl">UK</span></a><a class="tb pg" data-cc="DE" href="europa.html?paese=DE" title="Piste: Germania"><span class="fl">🇩🇪</span><span class="tl">Germania</span></a><a class="tb pg" data-cc="BE" href="europa.html?paese=BE" title="Piste: Belgio"><span class="fl">🇧🇪</span><span class="tl">Belgio</span></a><a class="tb pg" data-cc="PT" href="europa.html?paese=PT" title="Piste: Portogallo"><span class="fl">🇵🇹</span><span class="tl">Portogallo</span></a><button class="tb pg" id="ccmore" type="button" title="Altri paesi"><span class="fl">🌍</span><span class="tl">Altri ▾</span></button><i class="sep"></i><button class="tb" data-go="#wkcard" title="Programma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m8.5 15 2.3 2.3L15.5 13"/></svg><span class="tl">Programma</span></button><button class="tb" data-go="#map" title="Radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.5 5.5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span class="tl">Radar</span></button><button class="tb" data-go="#mtx" title="Matrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg><span class="tl">Matrice</span></button><button class="tb" data-go="#nowcard" title="Meteo e gomme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg><span class="tl">Meteo e gomme</span></button><button class="tb" data-go="#aircard" title="Grafici"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg><span class="tl">Grafici</span></button><button class="tb" data-go="#procard" title="Strumenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3.8 17.2a1.8 1.8 0 0 0 2.5 2.5l5.7-5.7a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.5-.6-.6-2.5z"/></svg><span class="tl">Strumenti</span></button></nav><div id="ccmenu" hidden><a data-cc="NL" href="europa.html?paese=NL"><span>🇳🇱</span>Olanda</a><a data-cc="AT" href="europa.html?paese=AT"><span>🇦🇹</span>Austria</a><a data-cc="CZ" href="europa.html?paese=CZ"><span>🇨🇿</span>Rep. Ceca</a><a data-cc="PL" href="europa.html?paese=PL"><span>🇵🇱</span>Polonia</a><a data-cc="SK" href="europa.html?paese=SK"><span>🇸🇰</span>Slovacchia</a><a data-cc="HU" href="europa.html?paese=HU"><span>🇭🇺</span>Ungheria</a><a data-cc="HR" href="europa.html?paese=HR"><span>🇭🇷</span>Croazia</a><a data-cc="SE" href="europa.html?paese=SE"><span>🇸🇪</span>Svezia</a><a data-cc="DK" href="europa.html?paese=DK"><span>🇩🇰</span>Danimarca</a></div>
+<nav class="tcbar" id="tcbar"><a class="tb pg on" href="index.html" title="Piste italiane"><span class="fl">🇮🇹</span><span class="tl">Italia</span></a><button class="tb pg" id="ccmore" type="button" title="Altri paesi"><span class="fl">🌍</span><span class="tl">Paesi ▾</span></button><i class="sep"></i><button class="tb" data-go="#wkcard" title="Programma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="m8.5 15 2.3 2.3L15.5 13"/></svg><span class="tl">Programma</span></button><button class="tb" data-go="#map" title="Radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18.5 5.5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span class="tl">Radar</span></button><button class="tb" data-go="#mtx" title="Matrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg><span class="tl">Matrice</span></button><button class="tb" data-go="#nowcard" title="Meteo e gomme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/></svg><span class="tl">Meteo e gomme</span></button><button class="tb" data-go="#aircard" title="Grafici"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg><span class="tl">Grafici</span></button><button class="tb" data-go="#procard" title="Strumenti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3.8 17.2a1.8 1.8 0 0 0 2.5 2.5l5.7-5.7a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.5-.6-.6-2.5z"/></svg><span class="tl">Strumenti</span></button></nav><div id="ccmenu" hidden><a data-cc="FR" href="europa.html?paese=FR"><span>🇫🇷</span>Francia</a><a data-cc="ES" href="europa.html?paese=ES"><span>🇪🇸</span>Spagna</a><a data-cc="GB" href="europa.html?paese=GB"><span>🇬🇧</span>UK</a><a data-cc="DE" href="europa.html?paese=DE"><span>🇩🇪</span>Germania</a><a data-cc="BE" href="europa.html?paese=BE"><span>🇧🇪</span>Belgio</a><a data-cc="PT" href="europa.html?paese=PT"><span>🇵🇹</span>Portogallo</a><a data-cc="NL" href="europa.html?paese=NL"><span>🇳🇱</span>Olanda</a><a data-cc="AT" href="europa.html?paese=AT"><span>🇦🇹</span>Austria</a><a data-cc="CZ" href="europa.html?paese=CZ"><span>🇨🇿</span>Rep. Ceca</a><a data-cc="PL" href="europa.html?paese=PL"><span>🇵🇱</span>Polonia</a><a data-cc="SK" href="europa.html?paese=SK"><span>🇸🇰</span>Slovacchia</a><a data-cc="HU" href="europa.html?paese=HU"><span>🇭🇺</span>Ungheria</a><a data-cc="HR" href="europa.html?paese=HR"><span>🇭🇷</span>Croazia</a><a data-cc="SE" href="europa.html?paese=SE"><span>🇸🇪</span>Svezia</a><a data-cc="DK" href="europa.html?paese=DK"><span>🇩🇰</span>Danimarca</a></div>
 <header>
   <div class="logo"><div class="mark">TC</div><h1>TrackCast <span>· kart</span></h1></div>
   <div class="search">
     <input id="q" placeholder="Cerca una pista: nome o città (es. Lonato, Adria, Sarno…)" autocomplete="off">
     <div class="sugg" id="sugg"></div>
-    <button class="btn primary" id="gps">📍 Vicino a me</button>
+    <button class="btn primary" id="gps"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Vicino a me</button>
     <button class="btn" id="area" title="Cerca le piste di kart nella zona inquadrata dalla mappa">Cerca nella mappa</button>
   </div>
-  <span id="tcver" class="sub" style="margin:0 0 0 auto;font-size:11px;white-space:nowrap"></span>
-  <div class="modesw" id="langsw" title="Lingua · Language" translate="no"><button data-l="it">IT</button><button data-l="en">EN</button></div><div class="modesw" id="modesw" title="Cambia dashboard"><button data-m="am">🏁 Amatore</button><button data-m="pro">⭐ Team Pro</button></div><button class="btn" id="dashbtn" title="Scegli cosa vedere nella tua dashboard">⚙️</button><button class="btn" id="acctbtn">👤 Accedi</button>
+    <div class="modesw" id="langsw" title="Lingua · Language" translate="no"><button data-l="it">IT</button><button data-l="en">EN</button></div><div class="modesw" id="modesw" title="Cambia dashboard"><button data-m="am">Amatore</button><button data-m="pro">Team Pro</button></div><button class="btn" id="dashbtn" title="Scegli cosa vedere nella tua dashboard" aria-label="Scegli cosa vedere nella tua dashboard"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn" id="acctbtn">👤 Accedi</button>
   <div class="status" id="status">Caricamento della banca dati delle piste…</div>
 </header>
 <div class="near" id="near"></div>
@@ -617,7 +716,7 @@ body.embed .wrap{padding-top:6px}
       <div class="corr" id="corrbox"></div>
       <div class="condhead"><svg id="cicon" viewBox="0 0 48 48"></svg>
         <div><div class="big" id="ctemp">--°</div><div class="desc" id="cdesc"></div><div class="upd" id="cupd"></div></div>
-        <div style="margin-left:auto;text-align:right"><div class="sub" style="margin:0">ASFALTO ORA</div><div class="big" id="casph" style="color:var(--asph)">--°</div><div class="upd" id="caspd"></div><button class="chipb" id="vgunopen" style="margin-top:4px">🔫 Pistola virtuale</button></div>
+        <div style="margin-left:auto;text-align:right"><div class="sub" style="margin:0;font-size:13px">Asfalto ora</div><div class="big" id="casph" style="color:var(--asph)">--°</div><div class="upd" id="caspd"></div><button class="chipb" id="vgunopen" style="margin-top:4px">🔫 Pistola virtuale</button></div>
       </div>
       <div class="kpis">
         <div class="kpi"><div class="l"><svg viewBox="0 0 16 16"><path d="M7 2a1.5 1.5 0 0 1 3 0v7.5a3 3 0 1 1-3 0z"/></svg>Aria</div><div class="v" id="k-ta"></div><div class="d" id="k-ta2"></div></div>
@@ -734,7 +833,7 @@ body.embed .wrap{padding-top:6px}
   <p><b>Setup:</b> il getto segue la regola per cui la benzina deve seguire la massa d'aria (diametro proporzionale alla radice della densità). Pressioni e soglia slick/rain sono indicative: vanno tarate sul tuo motore e sulla tua mescola. I distacchi tra slick e rain sono calcolati in percentuale del tuo giro sull'asciutto (campo "giro asciutto"): rain su asciutto circa +3–6%, pieno bagnato con le rain circa +20%, slick sul bagnato circa 7–8 secondi più lente delle rain, cambio di convenienza con un velo d'acqua di circa 0,09 mm.</p>
 </details>
 
-<footer>Dati meteo <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · Piste © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributori OpenStreetMap</a> (ODbL) · Radar <a href="https://mappe.protezionecivile.gov.it/it/mappe-e-dashboard-rischi/piattaforma-radar/" target="_blank" rel="noopener">Radar-DPC Protezione Civile</a> (CC BY-SA) · Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Immagini satellitari © Esri. Previsioni indicative: la decisione in pista resta del pilota.</footer>
+<footer>Dati meteo <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) · Piste © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributori OpenStreetMap</a> (ODbL) · Radar <a href="https://mappe.protezionecivile.gov.it/it/mappe-e-dashboard-rischi/piattaforma-radar/" target="_blank" rel="noopener">Radar-DPC Protezione Civile</a> (CC BY-SA) · Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> · Immagini satellitari © Esri. Previsioni indicative: la decisione in pista resta del pilota. · <span id="tcver"></span></footer>
 </div>
 
 <div id="diary"><div class="box">
@@ -1115,7 +1214,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='18/12/2026 12:40';
+const TC_VER='28/12/2026 09:40';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
@@ -2845,7 +2944,7 @@ async function handlePos(p,manual){
 async function locate(manual){
   if(manual)status('Cerco la tua posizione…');
   let p=null,gpsErr='';
-  try{p=await gpsOnce(manual?15000:8000);hideGpsProblem();}catch(e){gpsErr=e.message;if(manual||e.code===1||!window.isSecureContext)showGpsProblem(gpsErr);}
+  try{p=await gpsOnce(manual?15000:8000);hideGpsProblem();}catch(e){gpsErr=e.message;if(manual)showGpsProblem(gpsErr);}
   if(!p){try{p=await netPosition();}catch(e){status(`Posizione non disponibile (GPS: ${gpsErr||'—'}). Cerca la pista per nome.`,true);return;}}
   handlePos(p,manual);
   // with GPS, keep following you: entering a kart track selects it automatically

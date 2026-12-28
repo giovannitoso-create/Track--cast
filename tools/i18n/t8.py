@@ -18,4 +18,5 @@ T={
 "Con pioggia leggera la pista si bagna quasi tutta; sotto gli alberi arriva meno acqua. Quote del terreno a circa 90 m: piccole pozze e pendenza trasversale non si vedono.":"In light rain almost the whole track gets wet; less water reaches the track under the trees. Terrain elevation at about 90 m: small puddles and cross-slope can't be seen.",
 "Mentre asciuga, i tratti al sole e al vento si asciugano prima; ombra e avvallamenti restano bagnati più a lungo. Quote del terreno a circa 90 m: piccole pozze e pendenza trasversale non si vedono.":"While drying, sections in sun and wind dry first; shade and dips stay wet longer. Terrain elevation at about 90 m: small puddles and cross-slope can't be seen.",
 "Pioggia leggera":"Light rain","asciutta":"dry","umida":"damp",
+"Paesi ▾":"Countries ▾","versione":"version",
 }
