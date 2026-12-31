@@ -736,6 +736,14 @@ body.embed #hero,body.embed #hx-intro,body.embed #hx-end{display:none}
   .hx-word .ch,.w,.rv{opacity:1!important;filter:none!important;transform:none!important}
   .hx-down i{animation:none}
 }
+/* programma del weekend: meteo per turno, cambi dall'ultimo controllo, riepilogo */
+.wkc-w{display:flex;flex-direction:column;gap:3px;margin-top:5px;font-size:12px;color:var(--ink2)}.wkc-w .pill-s{align-self:flex-start;font-size:11px;padding:1px 8px}
+.wkc-s.chg{border-color:var(--accent)}.wkc-chg{color:var(--accent);font:500 12px/1.35 var(--ff);margin-top:5px}.wkc-nx .wkc-chg{font-size:13px}
+.wkc-sum{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.wkc-sum:empty{display:none}
+.wkc-sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}.wkc-sh>span{font:italic 400 19px var(--fs)}.wkc-sh .chipb{margin-left:auto}
+.wkc-day{display:flex;flex-wrap:wrap;gap:3px 16px;padding:7px 0;font:400 13px/1.4 var(--ff);border-bottom:1px solid var(--line)}.wkc-day:last-child{border-bottom:0}.wkc-dl{flex:0 0 100%;font-weight:600}
+.wkc-chgbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font:500 13px var(--ff)}.wkc-chgbar .chipb{margin-left:auto}
+.wkc-prev{margin:8px 0;font-size:13px;max-height:220px;overflow:auto}.wkc-prev>div{padding:2px 0}.wkc-prev .dup{opacity:.5;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -780,7 +788,7 @@ body.embed #hero,body.embed #hx-intro,body.embed #hx-end{display:none}
 
 <div class="card wkc" id="wkcard" style="display:none"><div class="wkc-h"><h2 style="margin:0">📋 Programma del weekend</h2><span class="sub" id="wkc-trk" style="margin:0"></span>
   <div class="wkc-act"><button class="chipb" id="wkc-bell" title="Avviso 20 minuti prima di ogni turno">🔔 Avvisi</button><button class="chipb" id="wkc-paste">📋 Incolla programma</button><button class="chipb" id="wkc-add">＋ Turno</button><button class="chipb" id="wkc-full">Dossier ↗</button></div></div>
-  <div id="wkc-next"></div><div class="wkc-list" id="wkc-list"></div>
+  <div id="wkc-next"></div><div class="wkc-list" id="wkc-list"></div><div class="wkc-sum" id="wkc-sum"></div>
   <div class="wkc-form" id="wkc-form" hidden></div></div>
 <div class="card tbar" id="tbar" style="display:none">
   <div class="tbtop">
@@ -1819,7 +1827,8 @@ function renderStrat(){const P=$('pt-strat');if(!SIM){P.innerHTML='<div class="s
   $('st-start').onchange=calc;$('st-dur').onchange=calc;calc();}
 
 // ---------- 2) Dossier del weekend ----------
-const WK_TYPES=['Prove libere','Qualifica','Prefinale','Finale','Gara 1','Gara 2','Warm up'];
+const WK_TYPES=['Prove libere','Qualifica','Manche','Prefinale','Finale','Gara 1','Gara 2','Warm up'];
+const wkKind=t=>/qualif/i.test(t)?'quali':/(gara|final|prefinal|manche)/i.test(t)?'gara':'prove';
 const wkKey=()=>'tc_wknd_'+(CUR?CUR.id:'x');
 function wkList(){return store.get(wkKey(),[]);}
 async function wkForecast(t){const u=`https://api.open-meteo.com/v1/forecast?latitude=${t.lat}&longitude=${t.lon}&timezone=auto&current=${CURRENT}&hourly=${HOURLY}&forecast_days=16`;return await fetchJSON(u,{},15000);}
@@ -1835,14 +1844,14 @@ async function renderWeekend(){const P=$('pt-weekend');if(!CUR){P.innerHTML='<di
   const list=wkList();const today=new Date().toISOString().slice(0,10);
   P.innerHTML=`<div class="sub">Scrivi gli orari dei turni del weekend: per ognuno il sito calcola meteo, asfalto, gomma e pressioni (fino a 16 giorni prima).</div>
     <table><thead><tr><th>Giorno</th><th>Ora</th><th>Turno</th><th>Durata</th><th></th></tr></thead><tbody id="wk-rows">${list.map((x,i)=>`<tr><td><input type="date" data-i="${i}" data-k="day" value="${x.day}"></td><td><input type="time" data-i="${i}" data-k="time" value="${x.time}"></td>
-      <td><select data-i="${i}" data-k="type">${WK_TYPES.map(t=>`<option${t===x.type?' selected':''}>${t}</option>`).join('')}</select></td><td><input type="number" data-i="${i}" data-k="dur" value="${x.dur}" style="width:64px"> min</td><td><a href="#" data-del="${i}" style="color:#ff8f8f">×</a></td></tr>`).join('')}</tbody></table>
+      <td><select data-i="${i}" data-k="type">${(WK_TYPES.includes(x.type)?WK_TYPES:[x.type,...WK_TYPES]).map(t=>`<option${t===x.type?' selected':''}>${esc(t)}</option>`).join('')}</select></td><td><input type="number" data-i="${i}" data-k="dur" value="${x.dur}" style="width:64px"> min</td><td><a href="#" data-del="${i}" style="color:#ff8f8f">×</a></td></tr>`).join('')}</tbody></table>
     <div class="pt-row"><button class="btn" id="wk-add">＋ Aggiungi turno</button><button class="btn primary" id="wk-calc">Calcola il weekend</button><button class="btn" id="wk-pdf" disabled>📄 PDF del dossier</button></div><div id="wk-out"></div>`;
   P.querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{const L=wkList();L[+el.dataset.i][el.dataset.k]=el.dataset.k==='dur'?+el.value:el.value;store.set(wkKey(),L);});
   P.querySelectorAll('[data-del]').forEach(a=>a.onclick=e=>{e.preventDefault();const L=wkList();L.splice(+a.dataset.del,1);store.set(wkKey(),L);renderWeekend();});
   $('wk-add').onclick=()=>{const L=wkList(),last=L[L.length-1];L.push(last?{...last}:{day:PT.wkDay||today,time:'09:00',type:'Prove libere',dur:10});store.set(wkKey(),L);renderWeekend();};
   $('wk-calc').onclick=async()=>{const out=$('wk-out');out.innerHTML='<div class="sub">Calcolo…</div>';try{
       const j=await wkForecast(CUR),W=simulate(j);if(!W)throw new Error('previsione non disponibile');const dry=dryRef(),L=wkList().slice().sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time));
-      const rows=L.map(x=>{const ts=Date.parse(`${x.day}T${x.time}:00Z`),st=sessStats(W.S,ts,x.dur||10);if(!st)return{x,none:true};st.kind=/qualif/i.test(x.type)?'quali':/(gara|final|prefinal)/i.test(x.type)?'gara':'prove';return{x,st,adv:sessAdvice(st,dry)};});
+      const rows=L.map(x=>{const ts=Date.parse(`${x.day}T${x.time}:00Z`),st=sessStats(W.S,ts,x.dur||10);if(!st)return{x,none:true};st.kind=wkKind(x.type);return{x,st,adv:sessAdvice(st,dry)};});
       PT.wk={rows,track:CUR.name,dry,made:new Date()};
       out.innerHTML=`<table style="margin-top:8px"><thead><tr><th>Turno</th><th>Meteo</th><th>Asfalto</th><th>Gomma</th><th>Pressioni a freddo</th><th>Giro</th></tr></thead><tbody>${rows.map(r=>r.none?`<tr><td><b>${r.x.type}</b><br>${lblDay(r.x.day+'T00:00')} ${r.x.time}</td><td colspan="5" class="sub">Nessuna previsione per quest'ora: i dati arrivano fino a 16 giorni prima.</td></tr>`:
         `<tr><td><b>${r.x.type}</b><br>${lblDay(r.x.day+'T00:00')} ${r.x.time}</td><td>${wIcon(r.st.code,1)} ${fmt(r.st.ta,0)} °C<br><span class="sub">pioggia ${r.st.pp}%${r.st.pr>0.05?' · '+fmt(r.st.pr,1)+' mm':''} · vento ${Math.round(r.st.ws)} km/h</span></td>
@@ -2213,34 +2222,122 @@ const wkNowP=()=>Date.now()-new Date().getTimezoneOffset()*60e3; // ora locale n
 const wkTs=x=>Date.parse(`${x.day}T${x.time}:00Z`);
 const wkDur=m=>{m=Math.round(m);if(m<60)return m+' min';const h=Math.floor(m/60);return h<24?`${h} h ${String(m%60).padStart(2,'0')}'`:`${Math.floor(h/24)} g ${h%24} h`;};
 function wkAdv(x){const ts=wkTs(x);let S=SIM&&SIM.S,st=S?sessStats(S,ts,x.dur||10):null;
-  if(!st&&WKC.W&&WKC.wTrk===(CUR&&CUR.id))st=sessStats(WKC.W.S,ts,x.dur||10);if(!st)return null;st.kind=/qualif/i.test(x.type)?'quali':/(gara|final|prefinal)/i.test(x.type)?'gara':'prove';
+  if(!st&&WKC.W&&WKC.wTrk===(CUR&&CUR.id))st=sessStats(WKC.W.S,ts,x.dur||10);if(!st)return null;st.kind=wkKind(x.type);
   try{return{st,adv:sessAdvice(st,dryRef())};}catch(e){return{st};}}
 async function wkcFar(){if(!CUR||WKC.loading)return;if(WKC.W&&WKC.wTrk===CUR.id&&Date.now()-WKC.wAt<30*60e3)return;WKC.loading=true;
   try{const W=simulate(await wkForecast(CUR));if(W){WKC.W=W;WKC.wAt=Date.now();WKC.wTrk=CUR.id;}}catch(e){}finally{WKC.loading=false;}renderWkCard();}
-function wkParse(txt,day){const out=[];String(txt).split(/\n+/).forEach(l=>{const m=l.match(/(\d{1,2})[:.](\d{2})/);if(!m)return;const h=+m[1],mi=+m[2];if(h>23||mi>59)return;
-  const low=l.toLowerCase(),dm=l.match(/(\d{1,2})\s*'|(\d{1,2})\s*(?:min|giri)/);let type=WK_TYPES.find(t=>low.includes(t.toLowerCase()))||(/qual|crono/.test(low)?'Qualifica':/pre.?final/.test(low)?'Prefinale':/final/.test(low)?'Finale':/warm/.test(low)?'Warm up':/(gara|race|manche|heat)/.test(low)?'Gara 1':/(prov|libere|practice|free)/.test(low)?'Prove libere':'Prove libere');
-  const cat=(l.replace(m[0],'').replace(/\d{1,2}\s*('|min|giri)/i,'').match(/\b(KZ2?|OK-?J(?:unior)?|OK-?N|OK|X30\s*\w*|Rotax\s*\w*|Mini\s*\w*|60\s*Mini|KZ2\s*Master|Senior|Junior)\b/i)||[])[0];
-  out.push({day,time:String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0'),type:cat?`${type} · ${cat.trim()}`:type,dur:dm?+(dm[1]||dm[2]):(type==='Finale'||type.startsWith('Gara')?20:10)});});return out;}
+// @wkparse-begin
+// Lettura dei programmi ufficiali incollati: più giorni (intestazioni «Sabato 14 giugno», «Dom 15/06»), orari «09:00», «9.20», «9h20»,
+// intervalli «09:00-09:12» (durata), «10'», «8 giri», categorie (KZ2, OK-N Junior, Mini U10…), righe da saltare (briefing, pranzo, premiazione).
+const WKP_CATS=[[/\bkz-?\s?2\s*master\b/i,'KZ2 Master'],[/\bkz-?\s?2\s*under\b/i,'KZ2 Under'],[/\bkz-?\s?2\b/i,'KZ2'],[/\bkz-?n\b/i,'KZN'],[/\bkz\b/i,'KZ'],
+  [/\bok-?\s?n\s*-?\s*j(?:unior|un|r)?\b/i,'OK-N Junior'],[/\bok-?\s?n\b/i,'OK-N'],[/\bok\s*-?\s*j(?:unior|un|r)?\b/i,'OK-Junior'],[/\bok\b/i,'OK'],
+  [/\bx-?30\s*(?:senior|sr)\b/i,'X30 Senior'],[/\bx-?30\s*(?:junior|jr)\b/i,'X30 Junior'],[/\bx-?30\s*mini\b/i,'X30 Mini'],[/\bx-?30\b/i,'X30'],
+  [/\brotax(?:\s*max)?(?:\s*(?:dd2\s*master|dd2|senior|junior|micro|mini|master))?\b/i,null],
+  [/\bmini\s*(?:u\.?\s?10|under\s*10)\b/i,'Mini U10'],[/\bu\.?10\b/i,'Mini U10'],[/\bmini\s*gr(?:uppo|\.)?\s*3\b/i,'Mini Gr.3'],[/\b(?:60\s*)?mini(?:kart)?\b/i,'Mini'],
+  [/\bcadett[ie]\b/i,'Cadetti'],[/\b(?:iame\s*)?(?:senior|junior)\b/i,null]];
+const WKP_SKIP=/\b(briefing|riunione|pranzo|pausa|premiazion\w*|podio|verific\w*|iscrizion\w*|accredit\w*|apertura|chiusura|cerimonia|parco chiuso|segreteria|punzonatur\w*|pesa|sorteggio|consegna|distribuzione|operazioni preliminari|lunch|break|prize ?giving|registration|scrutineering)\b/;
+const WKP_MON={gen:1,gennaio:1,jan:1,january:1,feb:2,febbraio:2,february:2,mar:3,marzo:3,march:3,apr:4,aprile:4,april:4,mag:5,maggio:5,may:5,giu:6,giugno:6,jun:6,june:6,lug:7,luglio:7,jul:7,july:7,
+  ago:8,agosto:8,aug:8,august:8,set:9,sett:9,settembre:9,sep:9,sept:9,september:9,ott:10,ottobre:10,oct:10,october:10,nov:11,novembre:11,november:11,dic:12,dicembre:12,dec:12,december:12};
+const WKP_WD={dom:0,domenica:0,sun:0,sunday:0,lun:1,lunedi:1,mon:1,monday:1,mar:2,martedi:2,tue:2,tuesday:2,mer:3,mercoledi:3,wed:3,wednesday:3,gio:4,giovedi:4,thu:4,thursday:4,ven:5,venerdi:5,fri:5,friday:5,sab:6,sabato:6,sat:6,saturday:6};
+function wkParse(txt,day,lapSec){lapSec=lapSec>15&&lapSec<200?lapSec:50;const out=[],seen=new Set(),iso=d=>d.toISOString().slice(0,10);
+  const base=/^\d{4}-\d{2}-\d{2}$/.test(day||'')?day:iso(new Date()),B=new Date(base+'T12:00:00Z');let cur=base;
+  const fromDM=(d,m,y)=>{if(d<1||d>31||m<1||m>12)return null;let yy=y?(y<100?2000+y:y):B.getUTCFullYear(),D=new Date(Date.UTC(yy,m-1,d,12));if(!y&&D-B<-120*864e5)D=new Date(Date.UTC(yy+1,m-1,d,12));return D.getUTCDate()===d?iso(D):null;};
+  const fromWD=w=>{let k=(w-B.getUTCDay()+7)%7;if(k>3)k-=7;return iso(new Date(+B+k*864e5));};
+  String(txt).replace(/\r/g,'').split(/\n+/).forEach(raw=>{
+    let s=' '+raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2013\u2014\u2212]/g,'-').replace(/[\u00a0\t|;]+/g,' ').toLowerCase()+' ';
+    // 1) giorno: data esplicita o nome del giorno
+    let dd=null,m;const WDR='(lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lun|mar|mer|gio|ven|sab|dom|mon|tue|wed|thu|fri|sat|sun)\\.?';
+    if((m=s.match(/(\d{4})-(\d{2})-(\d{2})/))){dd=fromDM(+m[3],+m[2],+m[1]);s=s.replace(m[0],' ');}
+    else if((m=s.match(/(?<![\d:.])(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{2,4})(?!\d)/))){dd=fromDM(+m[1],+m[2],+m[3]);s=s.replace(m[0],' ');}
+    else if((m=s.match(/(?<![\d:.])(\d{1,2})\s*\/\s*(\d{1,2})(?![\d\/])/))){dd=fromDM(+m[1],+m[2]);s=s.replace(m[0],' ');}
+    else if((m=s.match(new RegExp('\\b'+WDR+',?\\s+(\\d{1,2})\\.(\\d{1,2})(?![\\d.:])')))){dd=fromDM(+m[2],+m[3]);s=s.replace(m[0],' '+m[1]+' ');}
+    if(!dd)for(const x of s.matchAll(/(?<![\d:.])(\d{1,2})(?:\s*°)?\s+([a-z]{3,9})\b\.?(?:\s+(\d{4}))?/g))if(WKP_MON[x[2]]){dd=fromDM(+x[1],WKP_MON[x[2]],x[3]?+x[3]:0);s=s.replace(x[0],' ');break;}
+    const wm=s.match(new RegExp('\\b'+WDR+'(?![a-z])'));if(wm){if(!dd)dd=fromWD(WKP_WD[wm[1]]);s=s.replace(wm[0],' ');}
+    // 2) orari: inizio ed eventuale fine
+    const T=[];s=s.replace(/(?<![\d.,\/])([01]?\d|2[0-3])\s?[:.h]\s?([0-5]\d)(?![\d.,]?\d)(?:\s*h\b)?/g,(a,h,mi)=>{T.push(+h*60+ +mi);return' @ ';});
+    if(dd)cur=dd;if(!T.length)return;
+    if(WKP_SKIP.test(s))return;
+    let dur=0;if(T.length>1&&/@\s*(?:-|alle|a|to|>|fino alle)?\s*@/.test(s)){const d=T[1]-T[0];if(d>0&&d<=180)dur=d;}
+    // 3) categorie (tolte dal testo prima di cercare durate e tipo)
+    const cats=[];for(const[re,name]of WKP_CATS){const g=new RegExp(re.source,'gi');s=s.replace(g,a=>{const n=name||a.trim().replace(/\s+/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).replace(/\bdd2\b/i,'DD2');if(!cats.includes(n))cats.push(n);return' ';});}
+    // 4) durata scritta
+    if(!dur&&(m=s.match(/(?<![\w.])(\d{1,3})\s*(?:'|\u2019|\u2032|min\b|mins\b|minuti\b|minutes\b)/)))dur=+m[1];
+    if(!dur&&(m=s.match(/(?<![\w.])(\d{1,2})\s*(?:giri|laps?)\b/)))dur=Math.max(3,Math.round(+m[1]*lapSec/60));
+    // 5) tipo di turno
+    const num=re=>{const r=s.match(re);if(!r)return null;const a=s.slice(r.index+r[0].length).match(/^\s*(?:n\.?\s*|#\s*)?([1-9]|[ab])\b/);return a?' '+a[1].toUpperCase():'';};
+    let type,n;
+    if(/\bwarm[\s-]?up\b/.test(s))type='Warm up';
+    else if((n=num(/\bpre[\s-]?finale?\b/))!==null)type='Prefinale'+n;
+    else if((n=num(/\b(?:super\s*heats?|manche|manches|heats?|batteri[ae])\b/))!==null)type='Manche'+n;
+    else if(/\b(?:qualif\w*|crono\w*|qp|qualy|tempi)\b/.test(s))type='Qualifica';
+    else if((n=num(/\bfinal[ei]?\b/))!==null)type='Finale'+n;
+    else if((n=num(/\b(?:gara|race)\b/))!==null)type='Gara'+(n||' 1');
+    else if((n=num(/\b(?:prove\s+libere|libere|free\s+practice|practice|prove|prova)\b/))!==null)type='Prove libere'+n;
+    else if((m=s.match(/\b(?:pl|fp)\s*([1-9])\b/)))type='Prove libere '+m[1];
+    else type='Prove libere';
+    if(!dur)dur=/^(Finale|Gara)/.test(type)?20:/^Prefinale/.test(type)?15:/^Manche/.test(type)?12:/^Qualifica/.test(type)?8:10;
+    const time=String(Math.floor(T[0]/60)).padStart(2,'0')+':'+String(T[0]%60).padStart(2,'0'),full=cats.length?`${type} · ${cats.join(' / ')}`:type,id=cur+time+full;
+    if(seen.has(id))return;seen.add(id);out.push({day:cur,time,type:full,dur});});
+  return out;}
+// @wkparse-end
+// confronto con l'ultimo controllo: per ogni turno si ricorda la previsione vista l'ultima volta (pioggia, asfalto, vento, gomma)
+const wkSid=x=>x.day+'|'+x.time+'|'+x.type,wkRefKey=()=>'tc_wk_ref_'+(CUR?CUR.id:'x');
+const wkSnap=a=>({pp:a.st.pp,asph:Math.round(a.st.asph*10)/10,ws:Math.round(a.st.ws),best:a.adv?a.adv.best:'',at:Date.now()});
+const wkTyre=b=>b==='rain?'?'slick (rain pronte)':b;
+function wkDiff(r,a){if(!r||!a||!a.adv)return[];const c=[];
+  if(Math.abs(a.st.pp-r.pp)>=15)c.push(`pioggia ${r.pp}% → ${a.st.pp}%`);
+  if(r.best&&r.best!==a.adv.best)c.push(`gomma ${wkTyre(r.best)} → ${wkTyre(a.adv.best)}`);
+  if(Math.abs(a.st.asph-r.asph)>=4)c.push(`asfalto ${fmt(r.asph,0)} → ${fmt(a.st.asph,0)} °C`);
+  if(Math.abs(a.st.ws-r.ws)>=10)c.push(`vento ${r.ws} → ${Math.round(a.st.ws)} km/h`);return c;}
+function wkLoss(a){return a&&a.adv?Math.min(a.adv.L.slick,a.adv.L.rain):null;}
+// riepilogo per giorno: turno più a rischio pioggia, il più caldo e il più fresco, gomme
+function wkSummary(R){const days=[...new Set(R.map(r=>r.x.day))];return days.map(d=>{const D=R.filter(r=>r.x.day===d),lb=r=>`<b>${esc(r.x.type)}</b> ${esc(r.x.time)}`;
+  const wet=D.reduce((m,r)=>r.a.st.pp>m.a.st.pp?r:m,D[0]),hot=D.reduce((m,r)=>r.a.st.asph>m.a.st.asph?r:m,D[0]),cold=D.reduce((m,r)=>r.a.st.asph<m.a.st.asph?r:m,D[0]);
+  const nR=D.filter(r=>r.a.adv.best==='rain').length,nQ=D.filter(r=>r.a.adv.best==='rain?').length,nS=D.length-nR-nQ;
+  const ty=[nS?`${nS} slick`:'',nQ?`${nQ} slick con rain pronte`:'',nR?`${nR} rain`:''].filter(Boolean).join(' · ');
+  return`<div class="wkc-day"><span class="wkc-dl">${lblDay(d+'T00:00')}</span>
+    ${wet.a.st.pp>=15?`<span>🌧️ Più a rischio pioggia: ${lb(wet)} (${wet.a.st.pp}%)</span>`:`<span>🌤️ Nessun turno a rischio pioggia (max ${wet.a.st.pp}%)</span>`}
+    ${D.length>1?`<span>🔥 Asfalto più caldo: ${lb(hot)} (${fmt(hot.a.st.asph,0)} °C)</span><span>❄️ Più fresco: ${lb(cold)} (${fmt(cold.a.st.asph,0)} °C)</span>`:`<span>🛣️ Asfalto ${fmt(hot.a.st.asph,0)} °C</span>`}
+    <span>🛞 Gomme: ${ty}</span></div>`;}).join('');}
 function renderWkCard(){const C=$('wkcard');if(!C)return;if(!CUR){C.style.display='none';return;}C.style.display='';
   const L=wkList().slice().sort((a,b)=>(a.day+a.time).localeCompare(b.day+b.time)),now=wkNowP();$('wkc-trk').textContent=CUR.name;
   $('wkc-bell').classList.toggle('on',!!store.get('tc_wk_bell',false));
   const nxt=L.find(x=>wkTs(x)+(x.dur||10)*60e3>now),cur=nxt&&wkTs(nxt)<=now;
   if(L.some(x=>{const t=wkTs(x);return t>now&&!(SIM&&SIM.S&&SIM.S.length&&t<=SIM.S[SIM.S.length-1].ts);}))wkcFar();
-  if(!L.length){$('wkc-next').innerHTML=`<div class="sub" style="margin:10px 0 4px">Inserisci i turni del weekend (o incolla il programma ufficiale): qui vedrai il conto alla rovescia al prossimo turno con gomma, pressioni e pioggia già pronte, e il sito ti avvisa 20 minuti prima.</div>`;$('wkc-list').innerHTML='';}
-  else{if(nxt){const a=wkAdv(nxt),t=wkTs(nxt),mins=(t-now)/60e3,best=a&&a.adv?a.adv.best:'';
+  const ref=store.get(wkRefKey(),{}),A=new Map();let refCh=false;
+  L.forEach(x=>{const t=wkTs(x);if(t+(x.dur||10)*60e3<=now)return;const a=wkAdv(x);if(!a||!a.adv)return;const id=wkSid(x),r=ref[id];
+    A.set(x,{a,chg:wkDiff(r,a),r});if(!r){ref[id]=wkSnap(a);refCh=true;}});
+  if(refCh)store.set(wkRefKey(),ref);
+  const S=$('wkc-sum');
+  if(!L.length){$('wkc-next').innerHTML=`<div class="sub" style="margin:10px 0 4px">Inserisci i turni del weekend (o incolla il programma ufficiale): qui vedrai il conto alla rovescia al prossimo turno con gomma, pressioni e pioggia già pronte, e il sito ti avvisa 20 minuti prima.</div>`;$('wkc-list').innerHTML='';if(S)S.innerHTML='';}
+  else{if(nxt){const e=A.get(nxt),a=e?e.a:wkAdv(nxt),t=wkTs(nxt),mins=(t-now)/60e3,best=a&&a.adv?a.adv.best:'';
       $('wkc-next').innerHTML=`<div class="wkc-nx"><div class="cd">${cur?'IN PISTA':wkDur(mins)}<small>${cur?`finisce tra ${wkDur((t+(nxt.dur||10)*60e3-now)/60e3)}`:'al prossimo turno'}</small></div>
         <div style="flex:1;min-width:200px"><div class="tt">${esc(nxt.type)} · ${lblDay(nxt.day+'T00:00')} ${esc(nxt.time)} <span class="sub" style="margin:0">(${nxt.dur||10}')</span></div>
-        <div class="ad">${a?`<span class="wkc-tag ${best.startsWith('rain')?'rain':'slick'}">${best==='rain?'?'SLICK · rain pronte':best.toUpperCase()}</span><span class="wkc-tag${a.st.pp>=40?' warn':''}">🌧️ pioggia ${a.st.pp}%</span><span class="wkc-tag">🛣️ asfalto ${fmt(a.st.asph,0)} °C</span><span class="wkc-tag">🌡️ aria ${fmt(a.st.ta,0)} °C</span>${a.adv&&a.adv.press?`<span class="wkc-tag">🎈 ${a.adv.press}</span>`:''}`:`<span class="sub" style="margin:0">${WKC.loading?'Calcolo la previsione…':'Previsione non ancora disponibile per questo turno (arriva fino a 16 giorni prima).'}</span>`}</div></div></div>`;}
+        <div class="ad">${a?`<span class="wkc-tag ${best.startsWith('rain')?'rain':'slick'}">${best==='rain?'?'SLICK · rain pronte':best.toUpperCase()}</span><span class="wkc-tag${a.st.pp>=40?' warn':''}">🌧️ pioggia ${a.st.pp}%</span><span class="wkc-tag">🛣️ asfalto ${fmt(a.st.asph,0)} °C</span><span class="wkc-tag">🌡️ aria ${fmt(a.st.ta,0)} °C</span><span class="wkc-tag">💨 vento ${Math.round(a.st.ws)} km/h</span>${a.adv&&a.adv.press?`<span class="wkc-tag">🎈 ${a.adv.press}</span>`:''}`:`<span class="sub" style="margin:0">${WKC.loading?'Calcolo la previsione…':'Previsione non ancora disponibile per questo turno (arriva fino a 16 giorni prima).'}</span>`}</div>
+        ${e&&e.chg.length?`<div class="wkc-chg">Cambiato dall'ultimo controllo: ${e.chg.join(' · ')}</div>`:''}</div></div>`;}
     else $('wkc-next').innerHTML='<div class="sub" style="margin:10px 0 4px">Tutti i turni sono finiti. Aggiungi quelli del prossimo weekend.</div>';
-    $('wkc-list').innerHTML=L.map(x=>{const t=wkTs(x),past=t+(x.dur||10)*60e3<=now,isNow=t<=now&&!past,a=past?null:wkAdv(x),i=wkList().findIndex(y=>y.day===x.day&&y.time===x.time&&y.type===x.type);
-      return`<div class="wkc-s${past?' past':isNow?' now':x===nxt?' next':''}"><button class="x" data-wdel="${i}" title="Togli">✕</button><span class="sub" style="margin:0">${lblDay(x.day+'T00:00')}</span><div class="t">${esc(x.time)}</div><b>${esc(x.type)}</b>${a&&a.adv?`<span class="sub" style="margin:2px 0 0">${a.adv.best==='rain?'?'slick (rain pronte)':a.adv.best} · ${a.st.pp}% · ${fmt(a.st.asph,0)}°</span>`:''}</div>`;}).join('');}
+    $('wkc-list').innerHTML=L.map(x=>{const t=wkTs(x),past=t+(x.dur||10)*60e3<=now,isNow=t<=now&&!past,e=A.get(x),a=e&&e.a,i=wkList().findIndex(y=>y.day===x.day&&y.time===x.time&&y.type===x.type),lo=wkLoss(a);
+      return`<div class="wkc-s${past?' past':isNow?' now':x===nxt?' next':''}${e&&e.chg.length?' chg':''}"><button class="x" data-wdel="${i}" title="Togli">✕</button><span class="sub" style="margin:0">${lblDay(x.day+'T00:00')}</span><div class="t">${esc(x.time)}</div><b>${esc(x.type)}</b>${a?`<div class="wkc-w"><span class="pill-s ${a.adv.best.startsWith('rain')?'rain':'slick'}">${a.adv.best==='rain?'?'SLICK · rain pronte':a.adv.best.toUpperCase()}</span>
+        <span>🌧️ ${a.st.pp}% · 🛣️ ${fmt(a.st.asph,0)} °C · 💨 ${Math.round(a.st.ws)} km/h</span><span title="Rispetto al giro di riferimento sull'asciutto">${Math.abs(lo)<0.05?'giro come sull\'asciutto':'giro '+fmtS(lo)}</span></div>${e.chg.length?`<div class="wkc-chg">${e.chg.join('<br>')}</div>`:''}`:''}</div>`;}).join('');
+    if(S){const R=[...A.entries()].map(([x,e])=>({x,a:e.a})),nC=[...A.values()].filter(e=>e.chg.length).length,oldest=Math.min(...[...A.values()].filter(e=>e.chg.length&&e.r).map(e=>e.r.at));
+      S.innerHTML=R.length?`${nC?`<div class="wkc-chgbar"><span>La previsione è cambiata per ${nC===1?'1 turno':nC+' turni'} rispetto al controllo di ${new Date(oldest).toLocaleString(TC_LOC,{weekday:'short',hour:'2-digit',minute:'2-digit'})}.</span><button class="chipb" id="wkc-seen">✓ Visto</button></div>`:''}
+        <div class="wkc-sh"><span>Riepilogo dei turni</span><button class="chipb" id="wkc-copy" title="Copia il riepilogo da mandare al team">Copia per il team</button></div><div id="wkc-days">${wkSummary(R)}</div>
+        <div class="sub" style="margin:6px 0 0">Stime dal modello del sito (Open-Meteo e asfalto calcolato): ricontrolla la mattina stessa. Il giro è la differenza attesa rispetto al giro asciutto di riferimento.</div>`:'';
+      const sb=$('wkc-seen');if(sb)sb.onclick=()=>{const r=store.get(wkRefKey(),{});A.forEach((e,x)=>{r[wkSid(x)]=wkSnap(e.a);});store.set(wkRefKey(),r);renderWkCard();};
+      const cb=$('wkc-copy');if(cb)cb.onclick=async()=>{const txt=`${CUR.name}\n`+[...$('wkc-days').querySelectorAll('.wkc-day')].map(d=>[...d.children].map(c=>c.innerText.trim()).join('\n  ')).join('\n');
+        let ok=false;try{await navigator.clipboard.writeText(txt);ok=true;}catch(e){}cb.textContent=ok?'Copiato ✓':'Copia non riuscita';setTimeout(()=>{if(cb.isConnected)cb.textContent='Copia per il team';},2500);};}}
   C.querySelectorAll('[data-wdel]').forEach(b=>b.onclick=()=>{const l=wkList();l.splice(+b.dataset.wdel,1);store.set(wkKey(),l);renderWkCard();});
   const F=$('wkc-form'),today=new Date(wkNowP()).toISOString().slice(0,10);F.hidden=!WKC.form;
+  if(F.dataset.f===WKC.form)return; // il modulo aperto non si ridisegna (non perde quello che si sta scrivendo)
+  F.dataset.f=WKC.form;F.innerHTML='';
   if(WKC.form==='add')F.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="date" id="wf-day" value="${store.get('tc_wk_lastday',today)}"><input type="time" id="wf-time" value="09:00"><select id="wf-type">${WK_TYPES.map(t=>`<option>${t}</option>`).join('')}</select><input id="wf-cat" placeholder="categoria (es. KZ2)" style="width:130px"><input type="number" id="wf-dur" value="10" style="width:64px"> min <button class="btn primary" id="wf-ok">Aggiungi</button></div>`;
-  if(WKC.form==='paste')F.innerHTML=`<div class="sub" style="margin:0 0 6px">Incolla il programma ufficiale (una riga per turno con l'orario, es. «09:20 Prove libere KZ2 10'»). Giorno: <input type="date" id="wf-day" value="${store.get('tc_wk_lastday',today)}"></div><textarea id="wf-txt" rows="5" style="width:100%" placeholder="09:00 Prove libere OK 10'\n09:40 Qualifica KZ2 8'\n14:10 Prefinale KZ2\n16:30 Finale KZ2"></textarea><div class="row"><button class="btn primary" id="wf-ok">Aggiungi i turni</button><span class="sub" id="wf-msg" style="margin:0"></span></div>`;
+  if(WKC.form==='paste')F.innerHTML=`<div class="sub" style="margin:0 0 6px">Incolla il programma ufficiale, anche di più giorni: righe con l'orario («09:20 Prove libere KZ2 10'», «09:00-09:12 Qualifiche OK-N Junior») e righe del giorno («Sabato 14 giugno», «Dom 15/06»). Briefing, pranzo e premiazioni vengono saltati. Primo giorno (quando le righe non lo dicono): <input type="date" id="wf-day" value="${store.get('tc_wk_lastday',today)}"></div><textarea id="wf-txt" rows="7" style="width:100%" placeholder="Sabato\n09:00-09:10 Prove libere OK-N Junior\n09:40 Qualifiche KZ2 8'\nDomenica\n11:20 Prefinale KZ2\n15:30 Finale KZ2 20'"></textarea><div id="wf-prev" class="wkc-prev"></div><div class="row"><button class="btn primary" id="wf-ok">Aggiungi i turni</button><span class="sub" id="wf-msg" style="margin:0"></span></div>`;
+  if(WKC.form==='paste'){const prev=()=>{const r=wkParse($('wf-txt').value,$('wf-day').value||today,dryRef()),ex=new Set(wkList().map(wkSid)),nd=new Set(r.map(x=>x.day)).size;
+      $('wf-prev').innerHTML=r.length?`<div class="sub" style="margin:0 0 4px">Ho trovato ${r.length===1?'1 turno':r.length+' turni'}${nd>1?` in ${nd} giorni`:''}:</div>`+r.map(x=>`<div${ex.has(wkSid(x))?' class="dup" title="Già nel programma"':''}><span>${lblDay(x.day+'T00:00')}</span> <b>${esc(x.time)}</b> ${esc(x.type)} <span class="sub" style="margin:0">(${x.dur}')</span></div>`).join(''):'';};
+    $('wf-txt').oninput=prev;$('wf-day').onchange=prev;}
   if(WKC.form){$('wf-ok').onclick=()=>{const day=$('wf-day').value||today;store.set('tc_wk_lastday',day);const l=wkList();
     if(WKC.form==='add'){const c=$('wf-cat').value.trim();l.push({day,time:$('wf-time').value||'09:00',type:$('wf-type').value+(c?' · '+c:''),dur:+$('wf-dur').value||10});}
-    else{const add=wkParse($('wf-txt').value,day);if(!add.length){$('wf-msg').textContent='Non trovo orari: scrivi una riga per turno con l\'ora (es. 09:20).';return;}l.push(...add);}
+    else{const ex=new Set(l.map(wkSid)),all=wkParse($('wf-txt').value,day,dryRef()),add=all.filter(x=>!ex.has(wkSid(x)));if(!all.length){$('wf-msg').textContent='Non trovo orari: scrivi una riga per turno con l\'ora (es. 09:20).';return;}if(!add.length){$('wf-msg').textContent='Questi turni sono già nel programma.';return;}l.push(...add);}
     store.set(wkKey(),l);WKC.form='';renderWkCard();};}}
 $('wkc-add').onclick=()=>{WKC.form=WKC.form==='add'?'':'add';renderWkCard();};$('wkc-paste').onclick=()=>{WKC.form=WKC.form==='paste'?'':'paste';renderWkCard();};
 $('wkc-full').onclick=()=>{try{ptShow('weekend');$('procard').scrollIntoView({behavior:'smooth'});}catch(e){}};
@@ -3331,7 +3428,7 @@ function dayAsf(t){const k=((t&&t.name)||'')+' '+((t&&t.town)||'');const n=ASFNE
   return{a:al<0.09?DAYASF[0]:al<0.14?DAYASF[1]:DAYASF[2],why:`stimato dal colore nella foto satellitare (${albWord(al)})`};}
 function dayTrk(use){const v=store.get('tc_daytrk','auto');if(v!=='auto')return{t:DAYTRK.find(x=>x.id===v)||DAYTRK[1],auto:false};if(use==='auto')use=dayType(new Date().toISOString().slice(0,10)).id;return{t:use==='gara'?DAYTRK[0]:use==='poca'?DAYTRK[2]:DAYTRK[1],auto:true};}
 // giornata automatica: turni di gara nel Programma del weekend → gara; altri turni → prove; sabato e domenica → prove; feriali → pochi kart
-const WK_RACE=/qualific|prefinal|finale|gara/i;
+const WK_RACE=/qualific|prefinal|finale|gara|manche/i;
 function dayType(d){let L=[];try{L=wkList();}catch(e){}const ss=L.filter(x=>x.day===d);
   if(ss.some(x=>WK_RACE.test(x.type)))return{id:'gara',k:0.07,why:'gara nel tuo programma'};if(ss.length)return{id:'prove',k:0.05,why:'turni nel tuo programma'};
   const w=new Date(d+'T12:00:00').getDay();return w===0||w===6?{id:'prove',k:0.045,why:'fine settimana'}:{id:'poca',k:0.022,why:'giorno feriale'};}
