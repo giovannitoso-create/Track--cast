@@ -99,7 +99,10 @@ async function p3Build(t){
   const lenM=P[P.length-1].s,zs=P.map(p=>p.zr);
   return{id:t.id,al:AL,pits,P,grid,G,B,closed,flat,ccw:area>0,lenM,drop:Math.max(...zs)-Math.min(...zs),cx:(mnx+mxx)/2,cy:(mny+mxy)/2,size:Math.max(mxx-mnx,mxy-mny)+2*pad,lat0,lon0};}
 
-function p3State(){const S=SIM&&SIM.S;if(!S)return null;const i=Math.min(S.length-1,SIM.ni+P3.ti),p=S[i];
+// stato meteo all'ora scelta. Durante il timelapse P3.tf è un indice con la virgola (es. 7,35 = 7 passi da 15 min e un terzo):
+// i valori si interpolano tra i due passi vicini e il sole si calcola al minuto esatto, così luce, sole e pista bagnata cambiano piano, senza salti
+function p3State(){const S=SIM&&SIM.S;if(!S)return null;const tf=P3.tf!=null?P3.tf:P3.ti,a=Math.max(0,Math.min(S.length-1,SIM.ni+Math.floor(tf))),b=Math.min(S.length-1,a+1),u=b>a?Math.max(0,Math.min(1,tf-Math.floor(tf))):0;
+  let p=S[a];if(u>0.001){const q=S[b],o=Object.assign({},u<0.5?p:q);for(const k of['ts','ta','asph','film','pr','ws','wg','sw','cc','rh'])if(typeof p[k]==='number'&&typeof q[k]==='number')o[k]=p[k]+(q[k]-p[k])*u;p=o;}
   const real=Date.now()+(p.ts-SIM.nowTs);const sun=sunAzEl(P3.M.lat0,P3.M.lon0,real);const wd=p3Wind(p.ts);
   return{p,sun,wd,ws:p.ws,label:p.label};}
 
@@ -330,15 +333,27 @@ function g3Feat(M,st,rev){const P=M.P,F=[];P3.segInfo=[];
   for(let i=0;i<P.length-1;i++){const o=p3Seg(i,st,rev);P3.segInfo[i]=o;F.push({type:'Feature',properties:{c:g3Hex(p3Col(o)),i},geometry:{type:'LineString',coordinates:[g3LL(M,P[i]),g3LL(M,P[i+1])]}});}
   return{type:'FeatureCollection',features:F};}
 
-function g3Sky(st){const m=G3.map;if(!m)return;const el=st.sun.el,cc=st.p.cc||0,wet=(st.p.pr||0)>0.05,ov=cc>0.7||wet;
-  // cielo come in una foto vera: azzurro intenso di giorno, arancio-rosa al tramonto, blu notte con un filo di luce all'orizzonte
-  const T=el>25?'day':el>8?'low':el>-1?'gold':el>-7?'dusk':'night';
-  const S={day:ov?['#7d8a9c','#c2c9d2','#d9dee5']:['#2f78d6','#bfdcf7','#e4eef8'],low:ov?['#76839a','#c9c3bd','#d8d2cc']:['#3a7ccc','#f4d7ad','#f2e2cc'],
-    gold:ov?['#5a6278','#c49a80','#cfa38a']:['#3f5f9e','#ffb36b','#f6b98a'],dusk:['#1d2550','#d9786a','#7a5a78'],night:['#03060f','#16213a','#0c1426']}[T];
-  try{m.setSky({'sky-color':S[0],'horizon-color':S[1],'fog-color':S[2],'sky-horizon-blend':T==='day'?0.5:0.8,'horizon-fog-blend':0.6,'fog-ground-blend':T==='night'?0.4:0.15,'atmosphere-blend':['interpolate',['linear'],['zoom'],2,1,12,T==='night'?0.2:0.7,16,T==='night'?0.1:0.35]});}catch(e){}
-  try{m.setPaintProperty('sat','raster-brightness-max',{day:wet?0.82:ov?0.9:1,low:0.95,gold:0.85,dusk:0.62,night:0.5}[T]);m.setPaintProperty('sat','raster-brightness-min',T==='night'?0.02:0);
-    m.setPaintProperty('sat','raster-saturation',{day:ov||wet?-0.3:0.12,low:0.08,gold:0.05,dusk:-0.2,night:-0.5}[T]);m.setPaintProperty('sat','raster-contrast',{day:ov?0.02:0.1,low:0.1,gold:0.08,dusk:0,night:0}[T]);
-    m.setPaintProperty('sat','raster-hue-rotate',T==='gold'?-6:T==='dusk'?-10:T==='night'?8:0);}catch(e){}
+// ---- luce continua: valori a "fotogrammi chiave" sull'altezza del sole, interpolati (niente salti tra giorno, tramonto e notte) ----
+const g3Key=(K,x)=>{if(x<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(x<=K[i][0]){const a=K[i-1],b=K[i],u=(x-a[0])/(b[0]-a[0]);
+    return typeof a[1]==='number'?a[1]+(b[1]-a[1])*u:g3Mix(a[1],b[1],u);}return K[K.length-1][1];};
+const g3Mix=(a,b,u)=>{const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),c=s=>{const x=(A>>s)&255,y=(B>>s)&255;return Math.round(x+(y-x)*u);};return g3Hex([c(16),c(8),c(0)]);};
+// quanto è coperto il cielo (0 sereno … 1 grigio) e quanto è bagnata la pista (0 asciutta … 1 velo d'acqua), dai dati del modello
+const g3Ov=p=>Math.max(Math.max(0,Math.min(1,((p.cc||0)-0.55)/0.3)),Math.min(1,(p.pr||0)/0.1));
+const p3WetF=p=>{const f=p.film||0,r=p.pr||0;let w=f<=0.004?0:Math.pow(Math.min(1,(f-0.004)/0.25),0.6);if(r>0.02)w=Math.max(w,Math.min(1,0.3+r*2.5));return w;};
+// colori del cielo [cielo, orizzonte, nebbia] per altezza del sole, sereno e coperto
+const G3SKY={clear:[[-10,['#03060f','#16213a','#0c1426']],[-4,['#1d2550','#d9786a','#7a5a78']],[3.5,['#3f5f9e','#ffb36b','#f6b98a']],[16,['#3a7ccc','#f4d7ad','#f2e2cc']],[30,['#2f78d6','#bfdcf7','#e4eef8']]],
+  ov:[[-10,['#03060f','#16213a','#0c1426']],[-4,['#1d2550','#d9786a','#7a5a78']],[3.5,['#5a6278','#c49a80','#cfa38a']],[16,['#76839a','#c9c3bd','#d8d2cc']],[30,['#7d8a9c','#c2c9d2','#d9dee5']]]};
+function g3SkyPal(el,ov){return[0,1,2].map(j=>g3Mix(g3Key(G3SKY.clear.map(([e,c])=>[e,c[j]]),el),g3Key(G3SKY.ov.map(([e,c])=>[e,c[j]]),el),ov));}
+
+function g3Sky(st){const m=G3.map;if(!m)return;const el=st.sun.el,ov=g3Ov(st.p),wet=Math.min(1,(st.p.pr||0)/0.1);
+  // cielo come in una foto vera: azzurro intenso di giorno, arancio-rosa al tramonto, blu notte con un filo di luce all'orizzonte (sfumato col sole che scende)
+  const T=el>25?'day':el>8?'low':el>-1?'gold':el>-7?'dusk':'night',S=g3SkyPal(el,ov),night=1-Math.max(0,Math.min(1,(el+10)/6));
+  const K=k=>g3Key(k,el),bmax=K([[-10,0.5],[-4,0.62],[3.5,0.85],[16,0.95],[30,1]])-(el>16?Math.min(1,(el-16)/14)*(0.1*ov+0.08*wet):0);
+  const sat=K([[-10,-0.5],[-4,-0.2],[3.5,0.05],[16,0.08],[30,0.12]])-(el>16?Math.min(1,(el-16)/14)*0.42*ov:0),con=K([[-10,0],[-4,0],[3.5,0.08],[16,0.1],[30,0.1]])-(el>16?0.08*ov:0),hue=K([[-10,8],[-7,8],[-4,-10],[3.5,-6],[10,0]]);
+  const key=[S.join(),bmax.toFixed(2),sat.toFixed(2),con.toFixed(2),Math.round(hue),T,Math.round(st.sun.az/2)].join('|');if(G3.skyK===key)return;G3.skyK=key; // durante il timelapse si chiama a ogni fotogramma: solo se cambia qualcosa
+  try{m.setSky({'sky-color':S[0],'horizon-color':S[1],'fog-color':S[2],'sky-horizon-blend':K([[3.5,0.8],[25,0.5]]),'horizon-fog-blend':0.6,'fog-ground-blend':0.15+0.25*night,'atmosphere-blend':['interpolate',['linear'],['zoom'],2,1,12,0.7-0.5*night,16,0.35-0.25*night]});}catch(e){}
+  try{m.setPaintProperty('sat','raster-brightness-max',bmax);m.setPaintProperty('sat','raster-brightness-min',night>0.5?0.02:0);
+    m.setPaintProperty('sat','raster-saturation',sat);m.setPaintProperty('sat','raster-contrast',con);m.setPaintProperty('sat','raster-hue-rotate',hue);}catch(e){}
   try{m.setPaintProperty('bld','fill-extrusion-color',T==='night'?'#2a3142':T==='gold'||T==='dusk'?'#d9b79a':['interpolate',['linear'],['coalesce',['get','render_height'],6],3,'#d9cfbf',8,'#e6dfd3',20,'#cfd4da']);}catch(e){}
   try{m.setPaintProperty('hill','hillshade-illumination-direction',(st.sun.az+360)%360);m.setPaintProperty('hill','hillshade-exaggeration',el>0?0.35:0.1);}catch(e){}
   const v=document.getElementById('g3vig');if(v)v.dataset.t=T;}
@@ -486,12 +501,11 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
           u10:{s:0.8,body:0xff7a1a,body2:0xf4f4f2,plate:0xf4f4f2,suit:0x1d3f8f,suit2:0xff7a1a,hel:0xf4f4f2,wheel:0x1a1a1c,rad:0.65,eng:0.7,p:0.74,rw:0.15,num:9}};
         // i kart si costruiscono solo quando servono (uno per categoria), non tutti all'avvio
         this.kartCfg=F;this.karts={};this.kartG=null;}catch(e){console.warn('kart 3D',e);this.karts=null;}
-      this.mkEnv=()=>{try{const ce=document.createElement('canvas');ce.width=256;ce.height=128;const ge=ce.getContext('2d'),gg=ge.createLinearGradient(0,0,0,128);gg.addColorStop(0,'#5d86c4');gg.addColorStop(0.48,'#dfe8f2');gg.addColorStop(0.52,'#6f7563');gg.addColorStop(1,'#3c4232');
-        ge.fillStyle=gg;ge.fillRect(0,0,256,128);const et=new T.CanvasTexture(ce);et.mapping=T.EquirectangularReflectionMapping;et.colorSpace=T.SRGBColorSpace;const pm=new T.PMREMGenerator(this.r);this.scene.environment=pm.fromEquirectangular(et).texture;pm.dispose();}catch(e){}};
+      this.envWant=['#5d86c4','#dfe8f2','#6f7563']; // cielo riflesso di partenza (poi cambia con l'ora: vedi envSet)
     },
     // pista vera in 3D: nastro d'asfalto che segue il terreno, gommatura, righe bianche e cordoli con il profilo bombato
     track(M,rib,ev){if(this.trackG){this.trackG.forEach(x=>{this.scene.remove(x);x.geometry.dispose();});}this.trackG=[];if(!rib||rib.photo)return;
-      const P=rib.pts,n=P.length,last=rib.closed?n:n-1,Z0=P.map(p=>ev(p.x,p.y)),Z=new Array(n);
+      const P=rib.pts,n=P.length,last=rib.closed?n:n-1,Z0=P.map(p=>ev(p.x,p.y)),Z=new Array(n),evz=(x,y)=>{const v=ev(x,y);return v==null?0:v;};
       {const ok=Z0.map((v,i)=>v==null?-1:i).filter(i=>i>=0);if(!ok.length)for(let i=0;i<n;i++)Z[i]=0.04;else for(let i=0;i<n;i++){if(Z0[i]!=null){Z[i]=Z0[i]+0.04;continue;}
         let a=-1,b=-1;for(let d=1;d<n;d++){const ia=rib.closed?(i-d+n)%n:i-d,ib=rib.closed?(i+d)%n:i+d;if(a<0&&ia>=0&&Z0[ia]!=null)a=ia;if(b<0&&ib<n&&Z0[ib]!=null)b=ib;if(a>=0&&b>=0)break;}
         Z[i]=(a>=0&&b>=0?(Z0[a]+Z0[b])/2:(Z0[a>=0?a:b]??0))+0.04;}}let S=[0];for(let k=1;k<n;k++)S[k]=S[k-1]+Math.hypot(P[k].x-P[k-1].x,P[k].y-P[k-1].y);
@@ -564,7 +578,19 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
       const K=this.kartG;if(!K)return !on;K.visible=!!on;if(!on)return true;let z=null;try{const v=this.raw?this.raw(x,y):null;if(v!=null)z=v-this.e0;}catch(e){}
       z=z==null?(this.kz||0):(this.kz==null||Math.abs(z-this.kz)>3?z:this.kz+(z-this.kz)*0.25);this.kz=z;
       K.position.set(x,y,z+0.04);K.rotation.set(0,(roll||0),-hd*Math.PI/180,'ZXY');if(this.kSW)this.kSW.rotation.z=-steer*3;if(this.kD)this.kD.rotation.y=Math.max(-0.12,Math.min(0.12,-steer*0.35));if(this.kW){this.kW[0].rotation.z=-steer;this.kW[1].rotation.z=-steer;this.kW.forEach(w=>{w.children.forEach(c=>c.rotation.x=spin);});}return true;},
-    wet(on){if(!this.asphM)return;this.asphM.roughness=on?0.18:0.92;this.asphM.envMapIntensity=on?1.2:0.35;this.asphM.color.setScalar(on?0.62:1);this.asphM.needsUpdate=true;},
+    // pista bagnata in modo graduale (0 = asciutta, 1 = velo d'acqua): l'asfalto si scurisce, diventa lucido e riflette il cielo,
+    // la grana si "riempie" d'acqua; anche cordoli e righe si fanno lucidi. Solo valori del materiale: niente ricompilazione degli shader
+    wet(f){if(!this.asphM)return;f=typeof f==='number'?Math.max(0,Math.min(1,f)):(f?1:0);if(this.wf!=null&&Math.abs(this.wf-f)<0.004)return;this.wf=f;
+      const A=this.asphM;A.roughness=0.92-0.64*f;A.envMapIntensity=1-0.3*f;A.color.setScalar(1-0.5*f);if(A.normalScale)A.normalScale.set(0.6-0.38*f,0.6-0.38*f);
+      if(this.kerbM){this.kerbM.roughness=0.55-0.35*f;this.kerbM.envMapIntensity=1+0.3*f;}if(this.lineM){this.lineM.roughness=0.7-0.45*f;}if(this.rubM){this.rubM.opacity=0.32-0.14*f;}},
+    // cielo riflesso dall'asfalto bagnato: cambia con l'ora (azzurro, tramonto, notte), così di notte la pista non riflette un cielo di giorno
+    envSet(top,hor,gnd){const k=[top,hor,gnd].join();if(this.envK===k)return;this.envK=k;this.envWant=[top,hor,gnd];},
+    envMake(){const w=this.envWant;this.envWant=null;if(!w)return;try{const ce=document.createElement('canvas');ce.width=256;ce.height=128;const ge=ce.getContext('2d'),gg=ge.createLinearGradient(0,0,0,128);
+        gg.addColorStop(0,w[0]);gg.addColorStop(0.46,w[1]);gg.addColorStop(0.52,w[2]);gg.addColorStop(1,'#202418');ge.fillStyle=gg;ge.fillRect(0,0,256,128);
+        const et=new T.CanvasTexture(ce);et.mapping=T.EquirectangularReflectionMapping;et.colorSpace=T.SRGBColorSpace;const pm=new T.PMREMGenerator(this.r),rt=pm.fromEquirectangular(et);pm.dispose();et.dispose();
+        if(this.envRT)this.envRT.dispose();this.envRT=rt;this.scene.environment=rt.texture;
+        // da three r163 la forza dei riflessi (envMapIntensity) vale solo se la mappa è sul materiale: la mettiamo su asfalto, cordoli e righe
+        [this.asphM,this.kerbM,this.lineM].forEach(mt=>{if(mt){const had=!!mt.envMap;mt.envMap=rt.texture;if(!had)mt.needsUpdate=true;}});}catch(e){}},
     build(M,trees,tyres){const T2=T,G=this.G;this.meshes.forEach(x=>{this.scene.remove(x);});this.meshes=[];const kx=111320*Math.cos(M.lat0*Math.PI/180),ky=110540;
       // quota del terreno: se una tessera del rilievo non è ancora arrivata la quota manca (non zero!), e si ricostruisce quando arriva
       const raw=(x,y)=>{try{const v=G3.map.queryTerrainElevation([M.lon0+x/kx,M.lat0+y/ky]);return v==null||!isFinite(v)?null:v;}catch(e){return null;}};
@@ -586,13 +612,24 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
       [c1,c2,tr,ty,ti].forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.castShadow=true;});
       try{this.track(M,G3.rib,ev);}catch(e){this.trackOn=false;console.warn('[3D] pista',e&&e.message);}
       this.data={trees,tyres};try{this.r.shadowMap.needsUpdate=true;}catch(e){}},
-    light(st){if(!this.sun)return;const el=Math.max(-10,st.sun.el),az=st.sun.az*Math.PI/180,e=Math.max(0.05,el)*Math.PI/180;this.sun.position.set(Math.sin(az)*Math.cos(e)*600,Math.cos(az)*Math.cos(e)*600,Math.sin(e)*600);this.sun.target.position.set(0,0,0);
-      try{this.wet((st.p.film||0)>0.02||(st.p.pr||0)>0.05);this.sun.castShadow=el>3;this.r.shadowMap.needsUpdate=true;}catch(e){}
-      const day=el>8,dusk=el>-4;this.sun.intensity=day?((st.p.cc||0)>0.7?0.7:1.7):dusk?0.7:0.05;this.sun.color.set(day?0xfff3df:0xffa36b);this.hemi.intensity=day?1.0:dusk?0.6:0.22;this.hemi.color.set(day?0xdfeaff:dusk?0xffc9a0:0x5a6c99);},
-    render(gl,args){if(this.dead||!this.mc)return;try{if(G3.map&&G3.map.getZoom()<14)return;const mm=args&&args.defaultProjectionData?args.defaultProjectionData.mainMatrix:args;const P=new T.Matrix4().fromArray(mm);
-        const Lm=new T.Matrix4().makeTranslation(this.mc.x,this.mc.y,this.mc.z).scale(new T.Vector3(this.s,-this.s,this.s));this.cam.projectionMatrix=P.multiply(Lm);
+    // luce del sole che cambia piano con l'ora: posizione, colore (bianco a mezzogiorno, arancio al tramonto) e forza (meno con le nuvole)
+    light(st,force){if(!this.sun)return;const el=Math.max(-10,st.sun.el),az=st.sun.az*Math.PI/180,e=Math.max(0.05,el)*Math.PI/180;this.sun.position.set(Math.sin(az)*Math.cos(e)*600,Math.cos(az)*Math.cos(e)*600,Math.sin(e)*600);this.sun.target.position.set(0,0,0);
+      const ov=g3Ov(st.p),K=k=>g3Key(k,el);
+      try{this.wet(p3WetF(st.p));const cs=el>3;
+        // ombre: si ridisegnano solo se il sole si è spostato di almeno mezzo grado (nel timelapse non a ogni fotogramma: più fluido sui telefoni)
+        const sk=this.shK;if(force||!sk||sk.cs!==cs||Math.abs(sk.az-st.sun.az)>0.5||Math.abs(sk.el-el)>0.5){this.shK={cs,az:st.sun.az,el};this.sun.castShadow=cs;this.r.shadowMap.needsUpdate=true;}}catch(e){}
+      this.sun.intensity=K([[-10,0.05],[-4,0.3],[2,0.7],[10,1.5],[20,1.7]])*(1-0.6*ov);this.sun.color.set(K([[0,'#ff9a5c'],[4,'#ffa36b'],[15,'#fff3df']]));
+      this.hemi.intensity=K([[-10,0.22],[-4,0.45],[4,0.75],[12,1.0]]);this.hemi.color.set(K([[-8,'#5a6c99'],[0,'#ffc9a0'],[12,'#dfeaff']]));
+      // cielo riflesso: a gradini di 3° di sole, così non si rigenera a ogni fotogramma
+      // sotto la pioggia le nuvole sono scure: il riflesso sull'acqua si scurisce (l'asfalto bagnato si legge scuro e lucido, non argentato)
+      try{const q=g3SkyPal(Math.round(el/3)*3,Math.round(ov*4)/4),rk=Math.round(Math.min(1,(st.p.pr||0)/0.1)*4)/4*0.85,gd=g3Mix('#0e110c','#6f7563',Math.max(0,Math.min(1,(el+6)/16)));
+        this.envSet(g3Mix(q[0],'#3a4352',rk),g3Mix(q[1],'#646b75',rk),g3Mix(gd,'#2a2e28',rk));}catch(e){}},
+    render(gl,args){if(this.dead||!this.mc)return;try{if(G3.map&&G3.map.getZoom()<14)return;const mm=args&&args.defaultProjectionData?args.defaultProjectionData.mainMatrix:args;
+        // matrici riusate a ogni fotogramma (niente oggetti nuovi 60 volte al secondo: meno pause del garbage collector sui telefoni)
+        const X=this.mx||(this.mx={P:new T.Matrix4(),L:new T.Matrix4(),v:new T.Vector3()}),P=X.P.fromArray(mm);
+        const Lm=X.L.makeTranslation(this.mc.x,this.mc.y,this.mc.z).scale(X.v.set(this.s,-this.s,this.s));this.cam.projectionMatrix.copy(P.multiply(Lm));
         this.r.resetState();const cv=gl.canvas;if(this.cw!==cv.width||this.ch!==cv.height){this.cw=cv.width;this.ch=cv.height;this.r.setPixelRatio(1);this.r.setSize(cv.width,cv.height,false);}
-        if(this.mkEnv){const f=this.mkEnv;this.mkEnv=null;f();this.r.resetState();}try{if(this.A&&!this.A.done)this.animStep();}catch(e){console.warn('[3D] cantiere',e&&e.message);if(this.A){this.A.done=true;this.trackG.forEach(x=>x.geometry.setDrawRange(0,Infinity));this.meshes.forEach(x=>{if(x.userData.n!=null)x.count=x.userData.n;});}}this.r.render(this.scene,this.cam);}
+        if(this.envWant){this.envMake();this.r.resetState();}try{if(this.A&&!this.A.done)this.animStep();}catch(e){console.warn('[3D] cantiere',e&&e.message);if(this.A){this.A.done=true;this.trackG.forEach(x=>x.geometry.setDrawRange(0,Infinity));this.meshes.forEach(x=>{if(x.userData.n!=null)x.count=x.userData.n;});}}this.r.render(this.scene,this.cam);}
       catch(e){this.dead=true;console.warn('[3D] three',e&&e.message);setTimeout(()=>{try{G3.map.removeLayer('g3three');}catch(_){}g3ThreeFallback(true);},0);}}};
   try{map.addLayer(L,'m_kerb');}catch(e){try{map.addLayer(L);}catch(_){return;}}
   G3.three=L;g3ThreeFallback(false);g3ThreeData();}
@@ -748,7 +785,7 @@ async function g3AI(i){const m=G3.map,M=P3.M,st=p3State();if(!m||!M||!st)return;
   }catch(e){fail('Connessione non riuscita. Riprova tra poco.');}}
 
 function g3Tour(on){const m=G3.map,M=P3.M;const b=$('g3tour');if(on===false||(on==null&&G3.tour)){if(G3.tour){cancelAnimationFrame(G3.tour.raf);G3.tour=null;}try{G3.three&&G3.three.kart(false);}catch(e){}g3KartFallback(null);const sp=$('g3kmh');if(sp)sp.remove();const lb=$('g3lap');if(lb)lb.remove();document.querySelector('.p3wrap.g3')?.classList.remove('g3touring');if(b)b.innerHTML='▶︎<span class="g3lb"> Giro virtuale</span><span class="g3sh"> Giro</span>';return;}
-  if(!m||!M)return;const rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P,n=P.length;if(b)b.innerHTML='⏸ Ferma';$('g3card').hidden=false;
+  if(!m||!M)return;if(G3.lapse)g3Lapse(false,null,{keep:true});const rev=(p3Dir(CUR)==='cw')===M.ccw,P=M.P,n=P.length;if(b)b.innerHTML='⏸ Ferma';$('g3card').hidden=false;
   const cat=store.get('tc_p3cat','kz2'),lvl=store.get('tc_p3lvl','fast'),LT=g3LapTarget(M,rev,cat,lvl),S0=g3Start(M),k0=rev?n-1-S0.i:S0.i;
   const T={d:k0*3,d0:k0*3,bh:null,last:performance.now(),v:12,spin:0,kh:null,lt:0,lap:0,best:null,LT};G3.tour=T;g3LapBar(T);document.querySelector('.p3wrap.g3')?.classList.add('g3touring');
   // il kart gira sulla traiettoria (la gommatura), più veloce sui rettilinei e più lento nelle curve strette; la telecamera lo segue da dietro
@@ -969,14 +1006,82 @@ function g3WindLoop(){cancelAnimationFrame(G3.raf);const cv=$('g3wind'),m=G3.map
   if(!G3.wio&&window.IntersectionObserver){G3.wvis=true;G3.wio=new IntersectionObserver(es=>{G3.wvis=es.some(e=>e.isIntersecting);if(G3.wvis&&!G3.raf&&P3.gl)g3WindLoop();});G3.wio.observe(cv);}
   if(G3.wio&&G3.wobs!==cv){G3.wio.disconnect();G3.wio.observe(cv);G3.wobs=cv;}
   if(G3.wvis===false||G3.tour){if(!G3.wclr){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);G3.wclr=1;}G3.raf=0;return;}G3.wclr=0;
-  const tn=performance.now();if(!G3.wst||tn-G3.wst.t>500)G3.wst={t:tn,v:p3State()};
+  const tn=performance.now();if(!G3.wst||tn-G3.wst.t>(G3.lapse?120:500))G3.wst={t:tn,v:p3State()};
   const st=G3.wst.v,W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
   const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
   if(st&&st.wd!=null&&st.ws>0.5){const a=((st.wd+180)-m.getBearing())*Math.PI/180,vx=Math.sin(a),vy=-Math.cos(a)*Math.cos(m.getPitch()*Math.PI/180*0.6),sp=10+st.ws*2.2,now=performance.now(),dt=Math.min(0.05,(now-(G3.wind.t||now))/1000);G3.wind.t=now;
     if(G3.wind.parts.length!==90)G3.wind.parts=[...Array(90)].map(()=>({x:Math.random()*W,y:Math.random()*H,a:Math.random()}));
     g.lineCap='round';G3.wind.parts.forEach(q=>{q.x+=vx*sp*dt*3;q.y+=vy*sp*dt*3;q.a+=dt*0.6;if(q.x<-20||q.x>W+20||q.y<-20||q.y>H+20||q.a>3){q.x=Math.random()*W;q.y=Math.random()*H;q.a=0;}
       const al=Math.min(1,q.a)*Math.max(0,1-(q.a-2))*0.5;g.strokeStyle=`rgba(255,255,255,${al})`;g.lineWidth=1.3;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-vx*sp*0.9,q.y-vy*sp*0.9);g.stroke();});}
+  // pioggia: gocce che cadono quando il modello dà precipitazione all'ora scelta (più fitte se piove forte, inclinate dal vento)
+  const mmh=st?(st.p.pr||0)*4:0;if(mmh>0.08){const N=Math.min(240,Math.round(30+mmh*45)),now=performance.now(),dt=Math.min(0.05,(now-(G3.rainT||now))/1000);G3.rainT=now;
+    if(!G3.rain||G3.rain.length<N)G3.rain=[...Array(240)].map(()=>({x:Math.random()*W,y:Math.random()*H,v:650+Math.random()*350,l:9+Math.random()*9}));
+    let sx=0;if(st.wd!=null){const a=((st.wd+180)-m.getBearing())*Math.PI/180;sx=Math.sin(a)*Math.min(0.45,st.ws/40);}
+    g.strokeStyle=st.sun.el>0?'rgba(215,228,245,.42)':'rgba(170,190,220,.3)';g.lineWidth=1;g.beginPath();
+    for(let i=0;i<N;i++){const q=G3.rain[i];q.y+=q.v*dt;q.x+=q.v*dt*sx;if(q.y>H+20){q.y=-20-Math.random()*40;q.x=Math.random()*W;}if(q.x<-20)q.x+=W+40;else if(q.x>W+20)q.x-=W+40;g.moveTo(q.x,q.y);g.lineTo(q.x-sx*q.l,q.y-q.l);}g.stroke();}
+  else G3.rainT=0;
   G3.raf=requestAnimationFrame(g3WindLoop);}
+
+// ===== Timelapse della giornata: le prossime ore (fino a 12) in una ventina di secondi =====
+// Il tempo scorre "con la virgola" (P3.tf): sole, colore della luce, cielo e asfalto bagnato cambiano piano tra un passo da 15 minuti e l'altro.
+// La pista si bagna quando arriva la pioggia del modello e si asciuga dopo (velo d'acqua calcolato dal bilancio dell'asfalto);
+// quando piove o la pista è bagnata il tempo rallenta, per vedere bene quel momento. La camera entra e gira piano intorno alla pista.
+// cine=false: è il ▶︎ della barra dell'ora, lo stesso scorrimento morbido ma senza camera né riquadro, in ciclo.
+function g3LapseMax(){return SIM?Math.max(0,Math.min(48,SIM.S.length-1-SIM.ni)):0;}
+function g3LapseCss(){if(document.getElementById('g3lcss'))return;const st=document.createElement('style');st.id='g3lcss';
+  st.textContent='.g3lhud{position:absolute;left:12px;bottom:62px;z-index:6;width:min(560px,calc(100% - 24px));box-sizing:border-box;padding:10px 14px 9px;border-radius:16px;background:rgba(10,11,13,.6);color:#fff;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.1);font-family:var(--ff,Inter,system-ui,sans-serif);opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s;pointer-events:none}'+
+  '.g3lhud.on{opacity:1;transform:none}.g3lhud .lr{display:flex;align-items:flex-end;gap:16px}.g3lhud .lt{display:flex;flex-direction:column;gap:3px;flex:none}.g3lhud .lc{font:600 34px/1 var(--ff,Inter,system-ui,sans-serif);letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:#fff}'+
+  '.g3lhud .ld{font-size:11.5px;color:rgba(255,255,255,.72);white-space:nowrap}.g3lhud .lx{position:absolute;top:8px;right:8px;pointer-events:auto;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:9px;padding:4px 8px;font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}'+
+  '.g3lhud .lk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.45fr);gap:8px;flex:1;min-width:0;padding-top:22px}.g3lhud .lk>div{min-width:0}.g3lhud .lk b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 18px/1.1 var(--ff,Inter,system-ui,sans-serif);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fff!important}.g3lhud .lk span{display:block;font-size:10.5px;color:rgba(255,255,255,.66);margin-top:2px}'+
+  '.g3lhud .lb{position:relative;height:8px;border-radius:4px;overflow:hidden;margin-top:11px;display:flex}.g3lhud .lb i{flex:1;height:100%}.g3lhud .lh{position:absolute;top:-3px;width:3px;height:14px;border-radius:2px;background:#ffcc33;box-shadow:0 0 6px rgba(255,204,51,.8);transform:translateX(-1px)}'+
+  '.g3lhud .ll{display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.55);margin-top:4px}.g3lhud .lw{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}'+
+  '.g3time #g3lapse{white-space:nowrap}.g3time #g3lapse.on{background:#ffcc33;color:#111}@media(max-width:560px){.g3lhud{bottom:58px;padding:9px 11px 8px}.g3lhud .lr{display:block}.g3lhud .lt{flex-direction:row;align-items:baseline;gap:8px}.g3lhud .lc{font-size:28px}.g3lhud .lk{padding-top:7px;gap:6px;grid-template-columns:minmax(0,.85fr) minmax(0,.85fr) minmax(0,1.25fr) minmax(0,1.3fr)}.g3lhud .lk b{font-size:14px}.g3lhud .lk span{font-size:9.5px}.g3time #g3lapse .g3lb{display:none}}';document.head.appendChild(st);}
+
+function g3Lapse(on,cine,opt){const m=G3.map,Ls=G3.lapse;
+  if(!on){if(!Ls)return;cancelAnimationFrame(Ls.raf);clearTimeout(Ls.tm);G3.lapse=null;P3.play=false;
+    P3.ti=opt&&opt.keep?Math.max(0,Math.min(Ls.mx,Math.round(Ls.tf))):Ls.ti0;P3.tf=null;const s=$('p3t');if(s)s.value=P3.ti;const pb=$('p3play');if(pb)pb.textContent='▶︎';const lb=$('g3lapse');if(lb)lb.classList.remove('on');
+    if(Ls.hud){const h=Ls.hud;h.classList.remove('on');setTimeout(()=>h.remove(),650);}
+    if(Ls.cine&&m&&!Ls.touched){try{m.stop();}catch(e){}}
+    try{g3Update();if(G3.three&&!G3.three.dead)G3.three.light(p3State(),true);m&&m.triggerRepaint();}catch(e){}return;}
+  if(Ls)g3Lapse(false,null,{keep:!Ls.cine});const M=P3.M,mx=g3LapseMax();if(!m||!M||!SIM||mx<2)return;
+  if(G3.tour)g3Tour(false);
+  const L={cine:!!cine,mx,ti0:P3.ti,tf:cine?0:Math.min(P3.ti,mx),last:performance.now(),upd:0,lastI:-1,touched:false,raf:0,t0:performance.now(),small:Math.min(screen.width,screen.height)<700};G3.lapse=L;P3.play=true;
+  const pb=$('p3play');if(pb&&!cine)pb.textContent='⏸';const lb=$('g3lapse');if(lb&&cine)lb.classList.add('on');
+  if(cine){g3LapseCss();G3.sel=null;g3Pin(null);const cd=$('g3card');if(cd)cd.hidden=true;
+    const wrap=document.querySelector('.p3wrap.g3'),EN=window.TC_LANG==='en',S=SIM.S,seg=[];
+    // striscia delle prossime ore: blu = piove, azzurro = pista bagnata, scuro = notte
+    for(let k=0;k<mx;k++){const p=S[Math.min(S.length-1,SIM.ni+k)],sun=sunAzEl(M.lat0,M.lon0,Date.now()+(p.ts-SIM.nowTs));
+      seg.push(`<i style="background:${(p.pr||0)>0.02?'#3b82f6':(p.film||0)>0.02?'#7dd3fc':sun.el>0?'rgba(255,255,255,.28)':'rgba(255,255,255,.1)'}"></i>`);}
+    const t0=lblTime(S[SIM.ni].label),t1=lblTime(S[Math.min(S.length-1,SIM.ni+mx)].label);
+    if(wrap){const h=document.createElement('div');h.className='g3lhud';h.setAttribute('translate','no');
+      h.innerHTML=`<button class="lx" type="button">✕ ${EN?'Stop':'Ferma'}</button><div class="lr"><div class="lt"><span class="lc" data-k="c">${t0}</span><span class="ld" data-k="d"></span></div>
+        <div class="lk"><div><b data-k="a">–</b><span>${EN?'asphalt':'asfalto'}</span></div><div><b data-k="t">–</b><span>${EN?'air':'aria'}</span></div><div><b data-k="r">–</b><span>${EN?'rain':'pioggia'}</span></div><div><b data-k="w">–</b><span>${EN?'track':'pista'}</span></div></div></div>
+        <div class="lb">${seg.join('')}<span class="lh" data-k="h" style="left:0"></span></div>
+        <div class="ll"><span>${t0}</span><span><span class="lw" style="background:#3b82f6"></span>${EN?'rain':'pioggia'}<span class="lw" style="background:#7dd3fc"></span>${EN?'wet track':'pista bagnata'}</span><span>${t1}</span></div>`;
+      h.querySelector('.lx').onclick=()=>g3Lapse(false);wrap.appendChild(h);L.hud=h;requestAnimationFrame(()=>h.classList.add('on'));}
+    // camera: entra sulla pista vista d'insieme, poi gira piano intorno (se l'utente tocca la mappa, la camera resta a lui)
+    const cv=m.getCanvas(),tch=()=>{L.touched=true;};['pointerdown','wheel','touchstart'].forEach(e=>cv.addEventListener(e,tch,{once:true,passive:true}));
+    const busy=G3.three&&G3.three.A&&!G3.three.A.done;
+    if(!busy&&!matchMedia('(prefers-reduced-motion: reduce)').matches){try{const c=M.P.map(p=>g3LL(M,p)),b=c.reduce((a,p)=>[[Math.min(a[0][0],p[0]),Math.min(a[0][1],p[1])],[Math.max(a[1][0],p[0]),Math.max(a[1][1],p[1])]],[[180,90],[-180,-90]]),br=m.getBearing()||-20;
+      m.fitBounds(b,{padding:{top:70,bottom:200,left:40,right:40},pitch:62,bearing:br-25,duration:1500,essential:true});
+      L.tm=setTimeout(()=>{if(G3.lapse===L&&!L.touched&&G3.map===m){try{m.easeTo({bearing:br+50,pitch:64,duration:22000,easing:x=>x,essential:true});}catch(e){}}},1550);}catch(e){}}}
+  const fmtC=v=>fmt(v,1),EN=window.TC_LANG==='en',WW={asciutta:'dry',umida:'damp',bagnata:'wet','molto bagnata':'very wet','acqua ferma':'standing water'};
+  const fr=()=>{if(G3.lapse!==L)return;if(G3.map!==m){G3.lapse=null;P3.tf=null;P3.play=false;return;}const pane=$('pt-p3d');if(!pane||pane.hidden||document.hidden){g3Lapse(false,null,{keep:!L.cine});return;}
+    const now=performance.now(),dt=Math.min(0.1,(now-L.last)/1000);L.last=now;
+    let sp=L.cine?L.mx/16:1/0.7; // passi da 15 min al secondo: timelapse = tutte le ore in ~16 s; ▶︎ = come prima (un passo ogni 0,7 s) ma continuo
+    if(L.cine){const p0=p3State().p;if((p0.pr||0)>0.02||p3WetF(p0)>0.08)sp*=0.5;if(now-L.t0<1200)sp=0;} // all'inizio la camera entra, poi parte il tempo
+    L.tf+=sp*dt;if(L.tf>=L.mx){if(L.cine){L.tf=L.mx;L.endAt=L.endAt||now;if(now-L.endAt>2400){g3Lapse(false);return;}}else L.tf=L.tf-L.mx;}
+    P3.tf=L.tf;const st=p3State();if(!st){g3Lapse(false);return;}L.st=st;
+    try{if(G3.three&&!G3.three.dead)G3.three.light(st);}catch(e){}try{g3Sky(st);}catch(e){}
+    // aggiornamento completo (colori della pista, ombre degli alberi, scheda dati) solo a ogni passo nuovo e non troppo spesso
+    const I=Math.floor(L.tf);if(I!==L.lastI&&now-L.upd>(L.small?600:350)){L.lastI=I;L.upd=now;P3.ti=Math.min(L.mx,I);const s=$('p3t');if(s)s.value=P3.ti;try{g3Update();}catch(e){}}
+    const clk=new Date(st.p.ts).toISOString().slice(11,16),tl=$('g3tl'),mins=Math.round(L.tf*15);
+    if(tl)tl.textContent=`${clk} · ${mins?(EN?'in ':'tra ')+(mins>=60?Math.floor(mins/60)+' h '+(mins%60?String(mins%60).padStart(2,'0')+'′':''):mins+' min'):(EN?'now':'adesso')}`;
+    if(L.hud){const q=k=>L.hud.querySelector(`[data-k=${k}]`),p=st.p,ww=wetWord(p.film||0);q('c').textContent=clk;q('d').textContent=lblDay(st.label)+(st.sun.el>0?` · ☀️ ${fmt(st.sun.el,0)}°`:' · 🌙');
+      q('a').textContent=fmtC(p.asph)+'°';q('t').textContent=fmtC(p.ta)+'°';q('r').textContent=(p.pr||0)>0.005?fmt(p.pr*4,1)+' mm/h':'—';q('w').textContent=(EN?WW[ww]:ww)||ww;if((p.film||0)>=0.01)q('w').style.setProperty('color','#7dd3fc','important');else q('w').style.removeProperty('color');
+      q('h').style.left=(L.tf/L.mx*100).toFixed(2)+'%';}
+    m.triggerRepaint();L.raf=requestAnimationFrame(fr);};
+  L.raf=requestAnimationFrame(fr);}
 
 // vista 3D a tutto schermo (come la matrice "Apri in grande"): la stessa mappa, ingrandita sopra la pagina, con le curve in basso
 function g3Full(on){const wrap=document.querySelector('.p3wrap.g3'),m=G3.map;if(!wrap)return;const row=$('g3curves');
@@ -998,7 +1103,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
     <div class="g3top"><div class="g3modes" id="p3modes">${[['real','📷 Reale'],['asph','🌡️ Asfalto'],['wind','💨 Vento'],['glare','☀️ Sole'],['slope','⛰️ Pendenza'],['wet','💧 Bagnato']].map(([k,n])=>`<button class="${P3.mode===k?'on':''}" data-m="${k}">${n}</button>`).join('')}</div></div>
     <div class="g3side"><button id="g3earth" title="Vista dallo spazio">🌍</button><button id="g3all" title="Vista d'insieme">⤢</button><button id="g3tour">▶︎<span class="g3lb"> Giro virtuale</span><span class="g3sh"> Giro</span></button><button id="g3view" hidden title="Foto satellitare vera oppure modello disegnato">🛰️<span class="g3lb"> Foto vera</span></button><button id="g3fs" title="Apri la vista 3D a tutto schermo">🔍<span class="g3lb"> Apri in grande</span></button><button id="g3fsx" hidden title="Torna alla pagina">✕ Chiudi</button><a id="g3apple" class="g3aplb" href="${g3Apple(g3LL(M,{x:M.cx,y:M.cy}),CUR&&CUR.name,17)}" target="_blank" rel="noopener" title="Apri la pista in Apple Maps (vista satellitare 3D)">🗺️<span class="g3lb"> Apple Maps</span></a></div>
     <div class="g3leg" id="g3leg"></div><div class="g3card" id="g3card" hidden></div>
-    <div class="g3time"><button id="p3play">▶︎</button><input type="range" id="p3t" min="0" max="48" value="${P3.ti}"><span id="g3tl"></span></div>
+    <div class="g3time"><button id="p3play">▶︎</button><button id="g3lapse" title="${window.TC_LANG==='en'?'The next hours in 20 seconds: sun, light, rain and the track getting wet and drying':'Le prossime ore in 20 secondi: sole, luce, pioggia e pista che si bagna e si asciuga'}">🎬<span class="g3lb"> Timelapse</span></button><input type="range" id="p3t" min="0" max="48" value="${P3.ti}"><span id="g3tl"></span></div>
     <div class="p3msg" id="p3msg" style="display:none"></div>`;
   P.querySelectorAll('.pt-row').forEach(r=>{if(r.querySelector('#p3play')||r.id==='p3modes')r.remove();});const old=P.querySelector('.p3modes');if(old&&!old.closest('.p3wrap'))old.remove();
   if(!$('g3curves')){const row=document.createElement('div');row.className='g3curves';row.id='g3curves';wrap.after(row);}
@@ -1055,8 +1160,10 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
   map.on('mouseenter','trk-hit',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','trk-hit',()=>map.getCanvas().style.cursor='');
   map.on('dragstart',()=>g3Tour(false));
   $('p3modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;P3.mode=b.dataset.m;$('p3modes').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));g3Update();};
-  $('p3t').oninput=e=>{P3.ti=+e.target.value;P3.play=false;$('p3play').textContent='▶︎';g3Update();};
-  $('p3play').onclick=()=>{P3.play=!P3.play;$('p3play').textContent=P3.play?'⏸':'▶︎';if(P3.play){const tick=()=>{if(!P3.play||$('pt-p3d').hidden)return;const mx=+$('p3t').max;P3.ti=P3.ti>=mx?0:P3.ti+1;$('p3t').value=P3.ti;g3Update();setTimeout(tick,700);};tick();}};
+  $('p3t').oninput=e=>{if(G3.lapse)g3Lapse(false,null,{keep:true});P3.ti=+e.target.value;P3.play=false;$('p3play').textContent='▶︎';g3Update();};
+  // ▶︎ fa scorrere l'ora in modo continuo (luce e pista bagnata sfumano tra un quarto d'ora e l'altro); 🎬 è il timelapse con camera e numeri
+  $('p3play').onclick=()=>{if(G3.lapse&&!G3.lapse.cine){g3Lapse(false,null,{keep:true});return;}g3Lapse(true,false);};
+  $('g3lapse').onclick=()=>{if(G3.lapse&&G3.lapse.cine){g3Lapse(false);return;}g3Lapse(true,true);};g3LapseCss();
   $('g3all').onclick=g3Overview;$('g3fs').onclick=()=>g3Full(true);$('g3fsx').onclick=()=>g3Full(false);$('g3view').onclick=()=>{store.set('tc_p3view',store.get('tc_p3view','modello')==='foto'?'modello':'foto');g3SetModel();};$('g3earth').onclick=()=>{g3Tour(false);G3.sel=null;$('g3card').hidden=true;map.flyTo({center:ctr,zoom:2.2,pitch:0,bearing:0,duration:4000});};$('g3tour').onclick=()=>g3Tour(G3.tour?false:true);
   $('g3curves').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-all'))return g3Overview();if(b.hasAttribute('data-pit')){const M=P3.M,S=M.pits[0].pts,c=g3LL(M,S[Math.floor(S.length/2)]);g3Tour(false);$('g3card').hidden=true;map.flyTo({center:c,zoom:18.6,pitch:62,bearing:map.getBearing(),duration:2000,essential:true});document.querySelectorAll('#g3curves .g3c').forEach(x=>x.classList.toggle('on',x===b));return;}const c=G3.curves.find(x=>x.n===+b.dataset.c);if(c)g3Fly(c.apex,true);};
   const ex=$('p3ex');if(ex)ex.oninput=e=>{P3.ex=+e.target.value;$('p3exl').textContent='×'+P3.ex;try{map.setTerrain({source:'dem',exaggeration:P3.ex*0.5});}catch(_){}};
@@ -1066,7 +1173,7 @@ async function g3Init(P,t){const M=P3.M;if(!M)return false;if(!g3WebGL())return 
 
 async function renderP3D(){const P=$('pt-p3d');if(!P)return;const t=CUR;
   if(!t){P.innerHTML='<div class="sub">Scegli una pista.</div>';return;}
-  try{g3Full(false);}catch(e){}if(!P.querySelector('.p3wrap')||P3.id!==t.id){if(G3.map){try{G3.map.remove();}catch(e){}G3.map=null;g3Tour(false);}P3.gl=false;
+  try{g3Full(false);}catch(e){}if(!P.querySelector('.p3wrap')||P3.id!==t.id){if(G3.lapse)g3Lapse(false);if(G3.map){try{G3.map.remove();}catch(e){}G3.map=null;g3Tour(false);}P3.gl=false;
     P.innerHTML=`<div class="sub">La pista vera vista dall'alto in 3D: foto aerea sul rilievo del terreno, luce del sole e cielo dell'ora scelta. Trascina per girarlo, rotella o due dita per avvicinarti, doppio tocco per tornare alla vista iniziale. Scegli cosa colorare e l'ora con lo slider.</div>
     <div class="pt-row p3modes" id="p3modes">${[['real','📷 Reale'],['asph','🌡️ Asfalto'],['wind','💨 Vento contro / a favore'],['glare','☀️ Sole negli occhi'],['slope','⛰️ Pendenza'],['wet','💧 Bagnato']].map(([k,n])=>`<button class="chipb${P3.mode===k?' on':''}" data-m="${k}">${n}</button>`).join('')}</div>
     <div class="p3wrap"><canvas id="p3c"></canvas><div class="p3leg" id="p3leg"></div><div class="p3msg" id="p3msg">Preparo la pista in 3D…</div></div>
@@ -1104,7 +1211,7 @@ async function renderP3D(){const P=$('pt-p3d');if(!P)return;const t=CUR;
   const tl=$('p3tl');if(tl&&SIM){const p=SIM.S[Math.min(SIM.S.length-1,SIM.ni+P3.ti)];tl.textContent=P3.ti?'+'+fmt(P3.ti/4,P3.ti%4?2:0).replace(',00','')+' h':'adesso';}
   if(!P3.raf)p3Loop();}
 
-setInterval(()=>{if(P3.gl&&!$('pt-p3d').hidden&&G3.sel==null&&!G3.tour&&!P3.play&&Date.now()-(G3.upd||0)>60e3){G3.upd=Date.now();g3Update();}},5000);
+setInterval(()=>{if(P3.gl&&!$('pt-p3d').hidden&&G3.sel==null&&!G3.tour&&!P3.play&&!G3.lapse&&Date.now()-(G3.upd||0)>60e3){G3.upd=Date.now();g3Update();}},5000);
 
 setInterval(()=>{const tl=$('p3tl');if(tl&&SIM&&P3.M){tl.textContent=P3.ti?`tra ${P3.ti>=4?fmt(P3.ti/4,1).replace(',0','')+' h':P3.ti*15+' min'} (${lblTime(SIM.S[Math.min(SIM.S.length-1,SIM.ni+P3.ti)].label)})`:'adesso';}
   if(!$('pt-p3d').hidden&&CUR&&P3.id!==CUR.id)renderP3D();if(P3.M&&!P3.gl&&!P3.raf&&!$('pt-p3d').hidden)p3Loop();if(P3.gl&&!$('pt-p3d').hidden&&!G3.raf)g3WindLoop();},500);
@@ -1113,6 +1220,6 @@ setInterval(()=>{const tl=$('p3tl');if(tl&&SIM&&P3.M){tl.textContent=P3.ti?`tra 
 // pulsante "Pista 3D" nella scheda della mappa: al posto della mappa compare la vista 3D
 function p3Toggle(on){const pane=$('pt-p3d'),b=$('tg-3d');if(!pane||!b)return;if(!on)try{g3Full(false);}catch(e){}pane.hidden=!on;b.classList.toggle('on',on);
   ['map','radarbar'].forEach(id=>{const e=$(id);if(e)e.style.display=on?'none':'';});['mapov','rb-badge'].forEach(id=>{const e=$(id);if(e&&on)e.style.display='none';});
-  if(on){renderP3D();}else{cancelAnimationFrame(P3.raf);P3.raf=0;P3.play=false;try{g3Tour(false);cancelAnimationFrame(G3.raf);G3.raf=0;}catch(e){}try{map.invalidateSize();}catch(e){}}}
+  if(on){renderP3D();}else{try{if(G3.lapse)g3Lapse(false);}catch(e){}cancelAnimationFrame(P3.raf);P3.raf=0;P3.play=false;try{g3Tour(false);cancelAnimationFrame(G3.raf);G3.raf=0;}catch(e){}try{map.invalidateSize();}catch(e){}}}
 
 ;({p3Toggle,renderP3D})
