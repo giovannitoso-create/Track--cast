@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it">
-<head><!--i18n--><script>(function(){var L=null;try{L=JSON.parse(localStorage.getItem('tc_lang'))}catch(e){}if(L!=='it'&&L!=='en')L=(navigator.language||'it').toLowerCase().indexOf('it')===0?'it':'en';if(L==='en')document.write('<script src="i18n-en.js?v=3fead079"><\/script>');})();</script><script>// ---- Lingua della pagina (italiano / inglese) ----
+<head><!--i18n--><script>(function(){var L=null;try{L=JSON.parse(localStorage.getItem('tc_lang'))}catch(e){}if(L!=='it'&&L!=='en')L=(navigator.language||'it').toLowerCase().indexOf('it')===0?'it':'en';if(L==='en')document.write('<script src="i18n-en.js?v=31a91a7c"><\/script>');})();</script><script>// ---- Lingua della pagina (italiano / inglese) ----
 // La pagina è scritta in italiano. Con l'inglese, un traduttore sostituisce i testi visibili usando il dizionario __TC_EN
 // (frasi intere prima, poi pezzi di frase), anche quando la pagina si aggiorna da sola, nei titoli, nei suggerimenti,
 // nelle finestre di avviso e nei testi disegnati nei grafici. Numeri e date passano al formato inglese.
@@ -1350,7 +1350,7 @@ function sensorMatrix(frames,mf){
         if(along>0&&cross<Math.max(3,along*0.36)){hit=true;eta=along/sp*10;}}
       out.push({ri,di,brg,km,v,p:d.p,tr,hit,eta});}}
   return out;}
-const TC_VER='31/12/2026 16:20';
+const TC_VER='31/12/2026 16:45';
 function mtxMsg(t,retry){const l=$('mtx-l');if(!l)return;l.innerHTML=t+(retry?'<br><button class="chipb" id="mtx-retry" style="margin-top:6px">Riprova</button>':'');const b=$('mtx-retry');if(b)b.onclick=()=>runNowcast();
   const c=$('mtx-c');if(c&&!NC.res)c.getContext('2d').clearRect(0,0,c.width,c.height);}
 const MTXA={raf:0,base:null,hits:[],C:0,k:1,R0:0,RS:0,vis:true,t0:performance.now()};
