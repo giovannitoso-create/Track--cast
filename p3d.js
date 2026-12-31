@@ -499,12 +499,12 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
           pos.push(q.x+q.nx*a,q.y+q.ny*a,Z[k%n]+dz,q.x+q.nx*b,q.y+q.ny*b,Z[k%n]+dz);uv.push(0,s0/uvAcross,(b-a)/uvAcross,s0/uvAcross);if(k<last){const j=k*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}}
         const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setIndex(idx);G.computeVertexNormals();
         const m=new T.Mesh(G,mat);m.receiveShadow=true;m.frustumCulled=false;this.scene.add(m);this.trackG.push(m);return m;};
-      strip(k=>-P[k].hw,k=>P[k].hw,0,this.asphM,6);
+      strip(k=>-P[k].hw,k=>P[k].hw,0,this.asphM,6).userData.an='lay';
       (rib.pits||[]).forEach(pt=>{const A=pt.pts,m=A.length;if(m<2)return;const z=A.map(p=>evz(p.x,p.y)+0.03),pos=[],uv=[],idx=[];let s0=0;
         for(let i=0;i<m;i++){if(i)s0+=Math.hypot(A[i].x-A[i-1].x,A[i].y-A[i-1].y);const q=A[i];pos.push(q.x-q.nx*3,q.y-q.ny*3,z[i],q.x+q.nx*3,q.y+q.ny*3,z[i]);uv.push(0,s0/6,1,s0/6);if(i<m-1){const j=i*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}}
-        const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setIndex(idx);G.computeVertexNormals();const me=new T.Mesh(G,this.asphM);me.receiveShadow=true;me.frustumCulled=false;this.scene.add(me);this.trackG.push(me);});
-      strip(k=>P[k].ro-1.1,k=>P[k].ro+1.1,0.005,this.rubM,6);
-      strip(k=>P[k].hw-0.45,k=>P[k].hw-0.22,0.008,this.lineM,1);strip(k=>-P[k].hw+0.22,k=>-P[k].hw+0.45,0.008,this.lineM,1);
+        const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G.setIndex(idx);G.computeVertexNormals();const me=new T.Mesh(G,this.asphM);me.userData.an='pit';me.receiveShadow=true;me.frustumCulled=false;this.scene.add(me);this.trackG.push(me);});
+      strip(k=>P[k].ro-1.1,k=>P[k].ro+1.1,0.005,this.rubM,6).userData.an='lay';
+      strip(k=>P[k].hw-0.45,k=>P[k].hw-0.22,0.008,this.lineM,1).userData.an='lay';strip(k=>-P[k].hw+0.22,k=>-P[k].hw+0.45,0.008,this.lineM,1).userData.an='lay';
       // cordoli: 3 pezzi da 1 m per segmento, profilo bombato (alto) o piatto (basso), rosso mattone e bianco sporco
       const pos=[],colr=[],idx=[],R=[0.66,0.21,0.18],W=[0.85,0.84,0.8];
       (rib.kerbs||[]).forEach(({k,side,kind})=>{const q0=P[k],q1=P[(k+1)%n];if(!q1)return;const prof=kind==='alto'?[[-0.05,0],[0.05,0.05],[0.35,0.11],[0.7,0.13],[0.95,0.06],[1.0,0]]:[[-0.05,0],[0.08,0.025],[1.4,0.03],[1.5,0]];
@@ -513,14 +513,51 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
             prof.forEach(([o,h])=>{const off=side*(hw+o);pos.push(x+nx*off,y+ny*off,z+h);colr.push(...c);});});
           const m=prof.length;for(let j=0;j<m-1;j++){const a=base+j,b=base+j+1,c2=base+m+j,d=base+m+j+1;if(side>0)idx.push(a,c2,b,b,c2,d);else idx.push(a,b,c2,b,d,c2);}}});
       if(pos.length){const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(pos,3));G.setAttribute('color',new T.Float32BufferAttribute(colr,3));G.setIndex(idx);G.computeVertexNormals();
-        const m=new T.Mesh(G,this.kerbM);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;this.scene.add(m);this.trackG.push(m);}
+        const m=new T.Mesh(G,this.kerbM);m.userData.an='kerb';m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;this.scene.add(m);this.trackG.push(m);}
       // ombre: la "telecamera" del sole copre tutta la pista
       try{let mx=0;P.forEach(p=>{mx=Math.max(mx,Math.abs(p.x),Math.abs(p.y));});const c=this.sun.shadow.camera,e=mx+40;c.left=-e;c.right=e;c.top=e;c.bottom=-e;c.near=1;c.far=2000;c.updateProjectionMatrix();}catch(e){}
       // la pista si disegna sempre sopra il terreno: il rilievo della mappa cambia dettaglio con lo zoom (anche a tutto schermo)
       // e coprirebbe a tratti l'asfalto. Prima l'asfalto, poi linee e cordoli (che vi poggiano sopra); gommatura, kart e alberi col loro ordine normale
       [this.asphM,this.kerbM].forEach(mt=>{if(mt&&mt.depthFunc!==T.AlwaysDepth){mt.depthFunc=T.AlwaysDepth;mt.needsUpdate=true;}});
       this.trackG.forEach(m=>{m.renderOrder=m.material===this.asphM?-4:m.material===this.kerbM?-2:-3;});
+      // animazione "cantiere" (come il palazzo che sale piano per piano): la prima volta che si apre questa pista l'asfalto
+      // viene posato lungo il giro con un kart davanti, poi cordoli, alberi e barriere; i numeri contano i metri posati
+      try{const lenM=S[n-1]+(rib.closed?Math.hypot(P[0].x-P[n-1].x,P[0].y-P[n-1].y):0);let kM=0;(rib.kerbs||[]).forEach(({k})=>{const a=P[k],b=P[(k+1)%n];if(a&&b)kM+=Math.hypot(b.x-a.x,b.y-a.y);});
+        this.anInfo={lenM,kM,P,n,closed:rib.closed};G3.anDone=G3.anDone||{};const key=CUR&&CUR.id;
+        if(!this.A&&key&&!G3.anDone[key]&&!matchMedia('(prefers-reduced-motion: reduce)').matches){G3.anDone[key]=1;const M2=P3.M;
+          this.A={t0:null,D1:Math.max(3200,Math.min(5600,lenM*4.2)),rev:(p3Dir(CUR)==='cw')===!!(M2&&M2.ccw),touched:false};}}catch(e){this.A=null;}
       this.trackOn=true;},
+    animStep(){const A=this.A;if(!A||A.done||!this.anInfo)return;const m=G3.map;if(!m)return;
+      if(A.t0==null){if(this.trackOn&&m.getZoom()>=15.2&&!G3.tour)this.animStart();else{this.animApply(0,0,0);return;}}
+      const t=performance.now()-A.t0,D=A.D1,cl=x=>Math.max(0,Math.min(1,x)),fl=cl(t/D),el=(1-Math.cos(fl*Math.PI))/2,fk=cl((t-600)/D),fg=cl((t-D*0.5)/2200),fp=cl((t-D)/700);
+      this.animApply(el,fk,fg,fp);
+      // il kart davanti alla stesa d'asfalto, come il camion che attraversa lo schermo
+      const I=this.anInfo,n=I.n;if(!G3.tour&&fl<1){const u=(A.rev?1-el:el)*(n-1),i=Math.floor(u),f=u-i,a=I.P[i],b=I.P[Math.min(n-1,i+1)];
+        if(a&&b){const x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f,dx=(b.x-a.x)*(A.rev?-1:1),dy=(b.y-a.y)*(A.rev?-1:1),hd=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
+          A.kh=A.kh==null?hd:(A.kh+((hd-A.kh+540)%360-180)*0.25+360)%360;try{this.kart(true,x,y,A.kh,0,t/40,0);}catch(e){}}}
+      else if(!G3.tour&&!A.kOff){A.kOff=1;try{this.kart(false);}catch(e){}}
+      const ov=A.ov;if(ov){const f=v=>Math.round(v).toLocaleString(window.TC_LOC||'it-IT');ov.querySelector('[data-k=m]').textContent=f(I.lenM*el);ov.querySelector('[data-k=k]').textContent=f(I.kM*fk);ov.querySelector('[data-k=t]').textContent=f(A.nT*fg);
+        if(t>D+2600&&!A.ovOut){A.ovOut=1;ov.style.opacity='0';ov.style.transform='translateY(10px)';setTimeout(()=>ov.remove(),700);}}
+      if((A.fr=(A.fr||0)+1)%3===0){try{this.r.shadowMap.needsUpdate=true;}catch(e){}}
+      if(t>D+2800){A.done=true;this.trackG.forEach(x=>x.geometry.setDrawRange(0,Infinity));this.meshes.forEach(x=>{if(x.userData.n!=null)x.count=x.userData.n;});try{this.r.shadowMap.needsUpdate=true;}catch(e){}this.animEnd();}
+      m.triggerRepaint();},
+    animApply(el,fk,fg,fp){const A=this.A;this.trackG.forEach(x=>{const g=x.geometry,N=g.index?g.index.count:0,u=x.userData.an;const f=u==='lay'?el:u==='kerb'?fk:u==='pit'?(fp||0):1;
+        const c=Math.floor(N*f/6)*6;if(A.rev&&u!=='pit')g.setDrawRange(N-c,c);else g.setDrawRange(0,c);});
+      this.meshes.forEach(x=>{if(x.userData.n!=null)x.count=Math.floor(x.userData.n*fg);});},
+    animStart(){const A=this.A,m=G3.map;A.t0=performance.now();A.nT=((this.data&&this.data.trees)||[]).length+((this.data&&this.data.tyres)||[]).length;
+      const cv=m.getCanvas(),tch=()=>{A.touched=true;};['pointerdown','wheel','touchstart'].forEach(e=>cv.addEventListener(e,tch,{once:true,passive:true}));
+      const wrap=document.querySelector('.p3wrap.g3');if(wrap){if(!document.getElementById('g3bcss')){const st=document.createElement('style');st.id='g3bcss';
+          st.textContent='.g3build{position:absolute;left:12px;bottom:58px;z-index:6;display:flex;gap:18px;padding:12px 16px;border-radius:14px;background:rgba(10,11,13,.58);color:#fff;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s;font-family:var(--ff,system-ui)}.g3build.on{opacity:1;transform:none}.g3build b{color:#fff!important;display:block;font:600 clamp(22px,3vw,30px)/1 var(--ff,system-ui);letter-spacing:-.03em;font-variant-numeric:tabular-nums}.g3build span{display:block;margin-top:5px;font:400 11.5px/1.25 var(--ff,system-ui);color:rgba(255,255,255,.72);max-width:12ch}@media(max-width:560px){.g3build{gap:12px;padding:10px 12px;bottom:54px}.g3build b{font-size:20px}}';document.head.appendChild(st);}
+        const EN=window.TC_LANG==='en',ov=document.createElement('div');ov.className='g3build';ov.setAttribute('translate','no');
+        ov.innerHTML=`<div><b data-k="m">0</b><span>${EN?'m of asphalt laid':'m d\'asfalto posati'}</span></div><div><b data-k="k">0</b><span>${EN?'m of kerbs':'m di cordoli'}</span></div><div><b data-k="t">0</b><span>${EN?'trees and barriers':'alberi e barriere'}</span></div>`;
+        wrap.appendChild(ov);A.ov=ov;requestAnimationFrame(()=>ov.classList.add('on'));}
+      // la camera gira piano intorno alla pista mentre si costruisce
+      try{if(!m.isMoving())m.easeTo({bearing:m.getBearing()+55,duration:A.D1+2400,easing:x=>x,essential:true});}catch(e){}},
+    // alla fine la camera "entra" in pista: scende bassa sul rettilineo, poi torna alla vista d'insieme
+    animEnd(){const A=this.A,m=G3.map,M=P3.M,I=this.anInfo;if(!m||!M||!I||A.touched||G3.tour||G3.sel!=null)return;
+      try{const i0=A.rev?I.n-1:0,a=I.P[i0],b=I.P[A.rev?I.n-6:5]||a,hd=(Math.atan2(b.x-a.x,b.y-a.y)*180/Math.PI+360)%360,L0=Math.hypot(b.x-a.x,b.y-a.y)||1,c=g3LL(M,{x:a.x+(b.x-a.x)/L0*22,y:a.y+(b.y-a.y)/L0*22});
+        m.flyTo({center:c,zoom:18.5,pitch:72,bearing:hd,duration:3200,curve:1.3,essential:true});
+        m.once('moveend',()=>{setTimeout(()=>{if(G3.map===m&&!A.touched&&!G3.tour&&G3.sel==null)g3Overview();},1500);});}catch(e){}},
     kart(on,x,y,hd,steer,spin,roll,cat){if(this.karts){const f=g3KartFam(cat);
         if(on&&!this.karts[f]&&this.kartCfg){try{const r=g3KartBuild(window.__THREE,this.kartCfg[f]);this.scene.add(r.K);this.karts[f]=r;}catch(e){console.warn('kart 3D',e);this.karts[f]=null;}}
         Object.entries(this.karts).forEach(([k,v])=>{if(!v)return;v.K.visible=false;if(k===f){this.kartG=v.K;this.kW=v.W;this.kSW=v.SW;this.kD=v.D;}});if(on&&!this.karts[f])return false;}
@@ -535,7 +572,7 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
       this.miss=0;const ev0=(x,y)=>{const v=raw(x,y);if(v==null){this.miss++;return null;}return v;};
       // come nell'esempio ufficiale MapLibre: l'origine sta alla quota del terreno, ogni oggetto alla sua quota meno quella dell'origine
       this.e0=e0;this.raw=raw;this.mc=maplibregl.MercatorCoordinate.fromLngLat([M.lon0,M.lat0],e0);this.s=this.mc.meterInMercatorCoordinateUnits();this.M=M;const ev=(x,y)=>{const v=ev0(x,y);return v==null?null:v-e0;};const evz=(x,y)=>{const v=ev(x,y);return v==null?0:v;};
-      const leafy=trees.filter(t=>!t.conif),conif=trees.filter(t=>t.conif),mk=(geo,mat,n)=>{const m=new T2.InstancedMesh(geo,mat,Math.max(1,n));m.count=n;m.frustumCulled=false;this.scene.add(m);this.meshes.push(m);return m;};
+      const leafy=trees.filter(t=>!t.conif),conif=trees.filter(t=>t.conif),mk=(geo,mat,n)=>{const m=new T2.InstancedMesh(geo,mat,Math.max(1,n));m.count=n;m.userData.n=n;m.frustumCulled=false;this.scene.add(m);this.meshes.push(m);return m;};
       const c1=mk(G.crown,G.leaf,leafy.length*2),c2=mk(G.cone,G.leaf,conif.length*2),tr=mk(G.trunk,G.bark,trees.length),ty=mk(G.tyre,G.rub,tyres.length*3),ti=mk(G.tyreIn,G.dark,tyres.length*3);
       const o=new T2.Object3D(),C=new T2.Color();let a=0,b=0;
       const pal=[[0.2,0.3,0.17],[0.24,0.33,0.19],[0.18,0.27,0.16],[0.27,0.35,0.21],[0.25,0.31,0.18]],cpal=[[0.14,0.22,0.15],[0.16,0.25,0.17],[0.13,0.2,0.14]];
@@ -555,7 +592,7 @@ async function g3Three(map){const T=await g3ThreeLib();if(!T||G3.map!==map)retur
     render(gl,args){if(this.dead||!this.mc)return;try{if(G3.map&&G3.map.getZoom()<14)return;const mm=args&&args.defaultProjectionData?args.defaultProjectionData.mainMatrix:args;const P=new T.Matrix4().fromArray(mm);
         const Lm=new T.Matrix4().makeTranslation(this.mc.x,this.mc.y,this.mc.z).scale(new T.Vector3(this.s,-this.s,this.s));this.cam.projectionMatrix=P.multiply(Lm);
         this.r.resetState();const cv=gl.canvas;if(this.cw!==cv.width||this.ch!==cv.height){this.cw=cv.width;this.ch=cv.height;this.r.setPixelRatio(1);this.r.setSize(cv.width,cv.height,false);}
-        if(this.mkEnv){const f=this.mkEnv;this.mkEnv=null;f();this.r.resetState();}this.r.render(this.scene,this.cam);}
+        if(this.mkEnv){const f=this.mkEnv;this.mkEnv=null;f();this.r.resetState();}try{if(this.A&&!this.A.done)this.animStep();}catch(e){console.warn('[3D] cantiere',e&&e.message);if(this.A){this.A.done=true;this.trackG.forEach(x=>x.geometry.setDrawRange(0,Infinity));this.meshes.forEach(x=>{if(x.userData.n!=null)x.count=x.userData.n;});}}this.r.render(this.scene,this.cam);}
       catch(e){this.dead=true;console.warn('[3D] three',e&&e.message);setTimeout(()=>{try{G3.map.removeLayer('g3three');}catch(_){}g3ThreeFallback(true);},0);}}};
   try{map.addLayer(L,'m_kerb');}catch(e){try{map.addLayer(L);}catch(_){return;}}
   G3.three=L;g3ThreeFallback(false);g3ThreeData();}
